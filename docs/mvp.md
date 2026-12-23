@@ -48,7 +48,8 @@ source data; matching NAS receipts release only the spool.
 
 The receiver verifies every file before same-filesystem publication.
 Interruption can leave staging data, but the client queries offsets on retry.
-A conflicting event key cannot replace an archive. SQLite tracks pending,
+A conflicting event key cannot replace an archive; the conflicting spool is
+quarantined without blocking later pending events. SQLite tracks pending,
 verified, last verification, attempted payload, framed request bytes, reserved
 budget and warnings. Orphaned durable spools reconcile after restart.
 
@@ -73,8 +74,8 @@ serialized outbound request before transmission plus configurable per-request
 overhead, including retries. It is **not** measured carrier usage: framing,
 SSH handshakes, inbound messages, tunnel overhead and retransmissions require
 an interface-level byte counter in T03. Current base64 framing may limit
-throughput; T03 must compare to the reference transport. The policy model
-fails closed on unknown inputs; `--allow` is a manual bench permit, **not**
+throughput; T03 must compare to the reference transport. A bounded cooperative worker checks recording/thermal headroom before staging,
+and rechecks all signals before opening a connection. It fails closed on unknown inputs; `--allow` is a manual bench permit, **not**
 an unattended scheduler.
 
 ## Evidence matrix
@@ -82,10 +83,10 @@ an unattended scheduler.
 | Workstream | Implemented in this prototype | Remaining |
 |---|---|---|
 | #6 parser | Synthetic manifest validation, two independent view IDs, conflict detection | Real layout, view closure, media validation (T01) |
-| #7 policy | Fail-closed decision model | Fresh sensor adapter, throttling, automatic loop |
+| #7 policy | Fail-closed decision model and bounded cooperative worker | Fresh sensor adapter, throttling, automatic loop |
 | #8 queue | SQLite, durable spool, offsets, conservative application accounting | Meter interface, automatic reconnect, throughput |
 | #9 receiver | Strict paths, SHA-256, fsync+rename, idempotent receipt, restore | Restricted SSH/TLS route qualification, adversarial and full-disk tests |
-| #10/#13 QA | Actual subprocess transfers and filesystem/SQLite tests | Process crash at every boundary, real scenario adapter parity |
+| #10/#13 QA | Actual subprocess transfers, TCP loopback drops, filesystem/SQLite and worker tests | Process crash at every boundary, real scenario adapter parity |
 | #4/#5 USB | Reviewable lab-only gadget-plan generator | SuperSpeed UDC, safe power, disposable image snapshot consistency |
 | #1/#2 field | Owner test cards | Measured source and hotspot evidence |
 | #11/#12/#14 | Not tested | Bench, pilot and fixed-config 30-day test |

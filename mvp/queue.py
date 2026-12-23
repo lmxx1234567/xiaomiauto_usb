@@ -198,13 +198,17 @@ class Queue:
             if not row:
                 return done("idle")
             d,e,h = row
+            def quarantine(state):
+                self.db.execute("UPDATE events SET state='quarantined' WHERE device=? AND event=?",(d,e))
+                self._set("warning",state)
+                return done(state)
             path = self.spool / d / e
             try:
                 body = verify(path)
             except (ValueError,OSError):
-                return done("invalid_spool")
+                return quarantine("invalid_spool")
             if digest(body) != h:
-                return done("conflict")
+                return quarantine("conflict")
             _,obj = load(path)
             encoded = base64.b64encode(body).decode()
             def call(op, **args):
@@ -222,6 +226,8 @@ class Queue:
                 res = call("status")
                 if res["state"] == "receipt":
                     return receipt(res)
+                if res["state"] == "conflict":
+                    return quarantine("conflict")
                 if res["state"] != "pending":
                     return done(res["state"])
                 chunks = 0
@@ -239,6 +245,8 @@ class Queue:
                             if not data:
                                 return done("source_changed")
                             reply = call("put",name=name,offset=off,data=base64.b64encode(data).decode())
+                            if reply["state"] == "conflict":
+                                return quarantine("conflict")
                             if reply["state"] != "offset":
                                 return done(reply["state"])
                             if reply.get("offset") != off + len(data):
@@ -246,6 +254,8 @@ class Queue:
                             off += len(data)
                             chunks += 1
                 reply = call("commit")
+                if reply["state"] == "conflict":
+                    return quarantine("conflict")
                 return receipt(reply) if reply["state"] == "receipt" else done(reply["state"])
             except (OSError,ValueError,KeyError,TypeError,EOFError):
                 return done("transport_error")
@@ -256,6 +266,7 @@ class Queue:
             pending,oldest = self.db.execute("SELECT COUNT(*),MIN(created) FROM events WHERE state='pending'").fetchone()
             return dict(pending=pending,oldest_pending_age_seconds=max(0,time.time()-oldest) if oldest is not None else None,
                         verified=self.db.execute("SELECT COUNT(*) FROM events WHERE state='verified'").fetchone()[0],
+                        quarantined=self.db.execute("SELECT COUNT(*) FROM events WHERE state='quarantined'").fetchone()[0],
                         free_bytes=shutil.disk_usage(self.spool).free,
                         status=dict(self.db.execute("SELECT key,value FROM status")),
                         usage=[dict(zip(("period","payload_attempted","framed_request_bytes","reserved_bytes"),r))

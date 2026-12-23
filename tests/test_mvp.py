@@ -3,12 +3,16 @@ import base64
 import json
 import shutil
 import tempfile
+import threading
+from contextlib import nullcontext
 import unittest
 from pathlib import Path
 
 from mvp.manifest import digest, parse, verify
 from mvp.queue import Queue, local_transport
 from mvp.policy import decide
+from mvp.worker import iteration
+from mvp.loopback import Server, Transport
 from mvp.receiver import Receiver
 from sim.model import encode, manifest
 
@@ -84,6 +88,44 @@ class TestMVP(unittest.TestCase):
         self.assertEqual(Queue(self.queue).status()["pending"],1)
         self.assertEqual(self.transfer(),"verified")
         self.assertEqual(len(list((self.nas/"archive"/"demo").iterdir())),1)
+
+    def test_tcp_drop_resume_and_restore(self):
+        self.stage()
+        with Server(self.nas) as server:
+            thread=threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            try:
+                class DropAfterPut:
+                    def __init__(self,t): self.t=t
+                    def request(self,frame):
+                        reply=self.t.request(frame)
+                        if json.loads(frame)["op"]=="put":
+                            self.t.sock.shutdown(2)
+                            raise EOFError()
+                        return reply
+                with Transport(server.server_address[1]) as client:
+                    self.assertEqual(Queue(self.queue).transfer(DropAfterPut(client),allow=True,quota=10000000),"transport_error")
+                with Transport(server.server_address[1]) as client:
+                    self.assertEqual(Queue(self.queue).transfer(client,allow=True,quota=10000000),"verified")
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+        self.assertEqual(verify(self.nas/"archive"/"demo"/"sample"),self.body)
+
+    def test_worker_offline_stage_and_recording_priority(self):
+        self.seal()
+        q=Queue(self.queue)
+        signals=dict.fromkeys(("power","snapshot_safe","recording_headroom","thermal_headroom",
+                               "hotspot","internet","nas","quota"),True)
+        def forbidden(): self.fail("unexpected work while held")
+        signals["recording_headroom"]=False
+        self.assertEqual(iteration(q,lambda:signals,forbidden,forbidden,quota=10000000,reserve=0)["transfer"],"hold_recording_headroom")
+        signals["recording_headroom"]=True
+        signals["hotspot"]=False
+        self.assertEqual(iteration(q,lambda:signals,lambda:nullcontext((self.view,"a")),forbidden,quota=10000000,reserve=0)["capture"]["held"],1)
+        self.assertEqual(iteration(q,lambda:signals,lambda:nullcontext((self.view,"b")),forbidden,quota=10000000,reserve=0)["capture"]["staged"],1)
+        signals["hotspot"]=True
+        self.assertEqual(iteration(q,lambda:signals,lambda:nullcontext(None),lambda:local_transport(self.nas),quota=10000000,reserve=0,max_chunks=16)["transfer"],"verified")
 
     def test_actual_receiver_process_kill(self):
         self.stage()
@@ -164,6 +206,26 @@ class TestMVP(unittest.TestCase):
         q.db.commit()
         self.assertEqual(Queue(self.queue).status()["pending"],1)
         self.assertEqual(self.transfer(),"verified")
+
+    def test_remote_conflict_does_not_starve_later_event(self):
+        q=self.stage()
+        later=self.view/"later"
+        later.mkdir()
+        (later/"front.mp4").write_bytes(b"later")
+        (later/"manifest.json").write_bytes(encode(manifest("later",{"front.mp4":b"later"})))
+        q.observe(self.view,"third")
+        q.observe(self.view,"fourth")
+        receiver=Receiver(self.nas)
+        other=encode(manifest("sample",{"front.mp4":b"other"}))
+        req=dict(manifest=base64.b64encode(other).decode())
+        receiver.request(dict(req,op="status"))
+        receiver.request(dict(req,op="put",name="front.mp4",offset=0,data=base64.b64encode(b"other").decode()))
+        receiver.request(dict(req,op="commit"))
+        self.assertEqual(self.transfer(),"conflict")
+        self.assertEqual(q.status()["quarantined"],1)
+        self.assertEqual(self.transfer(),"verified")
+        self.assertEqual(verify(self.nas/"archive"/"demo"/"sample"),other)
+        self.assertTrue((self.queue/"spool"/"demo"/"sample").exists())
 
     def test_receiver_conflict_and_corrupt_archive(self):
         self.stage()
