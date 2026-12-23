@@ -114,3 +114,16 @@ jobs:
           test -z "$(ls -A "$root/xiaomiauto-bench-fixture")"
       - name: Virtual USB capability and disposable gadget smoke
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_usb.sh
+  usb-guest-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install disposable QEMU guest tools
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends qemu-system-x86 busybox-static cpio kmod zstd xz-utils exfatprogs
+      - name: Boot isolated generic-kernel virtual USB guest
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_usb_guest.sh
