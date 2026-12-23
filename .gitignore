@@ -16,3 +16,6 @@ secrets/
 captures/
 runs/
 .DS_Store
+
+dist/
+*.deb
