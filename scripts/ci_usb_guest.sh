@@ -113,8 +113,8 @@ for module in libcomposite usb_f_mass_storage usb_storage sd_mod exfat loop btrf
 done
 test -f "$root/modules/dummy_hcd.ko"
 # Fresh regular-file image; seed a read probe on the host before packing.
-mkdir "$work/source"
-image="$work/source/disposable.img"
+mkdir -p "$work/cow-volume/source"
+image="$work/cow-volume/source/disposable.img"
 python3 -m bench.prepare_image "$image" --size-mib 128
 mount -t exfat -o loop,nosuid,nodev,noexec "$image" "$work/mount"
 printf 'xiaomiauto disposable host probe\n' > "$work/mount/PROBE.TXT"
