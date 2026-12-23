@@ -213,8 +213,10 @@ class Queue:
         return transport.request(frame)
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
-                 max_chunks=16, allow=False, reason="policy_unknown", permit=None):
-        if min(quota,overhead,max_chunks) < 0:
+                 max_chunks=16, allow=False, reason="policy_unknown", permit=None,
+                 payload_limit=None):
+        if min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
+                (type(payload_limit) is not int or payload_limit <= 0)):
             raise ValueError("invalid limits")
         with self.locked():
             self._recover()
@@ -266,6 +268,7 @@ class Queue:
                 if res["state"] != "pending":
                     return done(res["state"])
                 chunks = 0
+                remaining = payload_limit
                 for f in obj["files"]:
                     name = f["name"]
                     off = res["offsets"][name]
@@ -274,9 +277,12 @@ class Queue:
                     with checked_path(path,name).open("rb") as src:
                         src.seek(off)
                         while off < f["bytes"]:
-                            if chunks >= max_chunks:
+                            if chunks >= max_chunks or remaining == 0:
                                 return done("partial")
-                            data = src.read(min(MAX_CHUNK,f["bytes"]-off))
+                            size = min(MAX_CHUNK,f["bytes"]-off)
+                            if remaining is not None:
+                                size = min(size,remaining)
+                            data = src.read(size)
                             if not data:
                                 return done("source_changed")
                             reply = call("put",name=name,offset=off,data=base64.b64encode(data).decode())
@@ -288,6 +294,8 @@ class Queue:
                                 return done("offset_changed")
                             off += len(data)
                             chunks += 1
+                            if remaining is not None:
+                                remaining -= len(data)
                 reply = call("commit")
                 if reply["state"] == "conflict":
                     return quarantine("conflict")

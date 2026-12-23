@@ -6,6 +6,7 @@ case "${1:-}" in
   daemon) shift; exec python3 -P -m mvp.daemon "$@" ;;
   demo) shift; exec python3 -P -m mvp.demo "$@" ;;
   selftest) shift; cd "$LIB"; exec python3 -P -m unittest "$@" ;;
+  scenario-parity) shift; exec python3 -P -m bench.scenario_parity "$@" ;;
   scale-test) shift; exec python3 -P -m bench.transfer_scale "$@" ;;
   usb-plan) shift; exec python3 -P -m bench.usb_plan "$@" ;;
   usb-prepare) shift; exec python3 -P -m bench.prepare_image "$@" ;;

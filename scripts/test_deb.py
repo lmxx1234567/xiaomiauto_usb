@@ -28,6 +28,10 @@ def test(artifact):
         command("daemon","--help")
         tests=command("selftest","-v")
         print(tests.stderr)
+        reports=[json.loads(line) for line in command("scenario-parity").stdout.splitlines()]
+        assert {r["scenario"] for r in reports}=={"recovery.json","integrity.json"}
+        assert all(r["reference"]==a["trace"] and len(a["restored"])==1
+                   for r in reports for a in r["adapters"].values())
         demo=json.loads(command("demo","--out",str(root/"demo")).stdout)
         assert demo["restored_files"]==9 and demo["queue"]["verified"]==1
         assert demo["queue"]["pending"]==0
