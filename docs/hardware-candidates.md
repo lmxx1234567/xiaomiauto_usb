@@ -1,32 +1,95 @@
-# M0 hardware shortlist (unqualified)
+# M0 hardware shortlist and candidate bench BOM (unqualified)
 
-Do not purchase solely from this table. CAP-001 and the field power envelope
-are first gates. The goal is a USB **peripheral** at 5 Gbit/s with independent
-storage and dual-band Wi-Fi. Host-only ports cannot meet it.
+The objective is a true USB 3 peripheral negotiated at 5 Gbit/s or faster, with
+independent data storage, 2.4/5 GHz client Wi-Fi, separate system storage,
+reliable power loss recovery and a documented operating envelope. This is
+a **paper selection for the bench**, not a purchase instruction or declaration
+of automotive qualification. Actual YU7 capture and power evidence remain
+later qualification gates; software development does not wait for those tests.
 
-| Part | Preferred field candidate | Alternative bench candidate |
-|---|---|---|
-| SBC | Radxa ROCK 4D v1.12 industrial RK3576J, 4 GB | FriendlyELEC NanoPC-T6, 2301 schematic revision, 4 GB |
-| USB | Upper USB-A port advertised OTG/5 Gbit/s; actual device-mode link and VBUS/backfeed protection TBD | USB-C USB3 with device-mode documentation; Linux UDC SuperSpeed measurement TBD |
-| Storage | PCIe Gen2 x1 FPC-to-M.2 M-key adapter; separate eMMC/UFS system | Independent M-key PCIe3 x4, E-key Wi-Fi; separate eMMC system |
-| Wi-Fi | Onboard Wi-Fi 6; verify 2.4/5 GHz client, firmware and temperature | Supported RTL8822CE module, antenna; verify driver, rated temperature |
-| Temperature | Vendor lists industrial SKU −40 to 85 °C. Confirm **exact** board SKU and all accessories, SSD and enclosure ratings | Vendor specifies 0 to 70 °C: **cannot qualify −25 °C**, bench only |
-| Power | Separate 5 V input, vendor recommends 3 A for typical complete board. Actual inrush and peak load TBD | Separate regulated 12 V bench supply; peak load TBD |
-| Candidate data SSD | 512 GB or 1 TB industrial high-endurance NVMe with published −40 to 85 °C operating rating and TBW; exact SKU pending measured recording and snapshot workload | Spare NVMe on bench, report exact SKU and endurance; not vehicle qualified |
-| Cable/enclosure | Manufacturer-approved OTG data cable and verified backfeed protection; nonconductive mounting, heat spreader, strain relief | USB3 C data cable, separate protected bench supply and enclosure |
+| Candidate (exact revision to confirm) | USB peripheral evidence | Storage / network | Vendor ambient rating | Disposition |
+|---|---|---|---|---|
+| Radxa CM4 RK3576J industrial SoM + CM4 IO v1.10 | Type-C OTG/HOST, 5 Gbit/s specified; documented USB device-mode procedure; schematic separates OTG and PCIe; real UDC negotiation untested | M.2 2280 NVMe, separate onboard eMMC, optional integrated Wi-Fi 6 | Industrial combination −40 to 85 °C | Preferred bench candidate: strong power-path documentation and separate DC power |
+| Firefly ROC-RK3588J-RT PCB v1.1 | USB3 Type-C OTG/DP; upstream board DTS supports dual role, DWC3 OTG and role switching; actual speed untested | M.2 2242 SATA/NVMe (verify stock firmware's mode; default SATA reported), eMMC, independent 2230 Wi-Fi slot | −40 to 85 °C | Alternative; separate wide-voltage DC input, actual USB-C power-policy qualification required |
+| ROCK 4D RK3576J v1.12 | USB-A upper OTG port; hardware schematic and optional peripheral overlay; stock device tree evidence defaults to host | PCIe2 x1 FPC-to-NVMe adapter, onboard Wi-Fi | Industrial −40 to 85 °C | Bench fallback only until VBUS source and cable safety proved; do not use generic A-to-A cable |
+| FriendlyELEC NanoPC-T6 PCB 2301 / LTS 2310 | USB-C device-mode documentation; upstream Type-C role switch and independent PCIe lanes | PCIe3 x4 M.2 2280; M.2 E-key Wi-Fi | 0 to 70 °C | Room-temperature bench only; fails cold requirement on paper |
 
-Sources: [ROCK 4D product](https://docs.radxa.com/en/rock4/rock4d),
-[USB-A port](https://docs.radxa.com/en/rock4/rock4d/hardware-use/usb-type-a),
-[FPC](https://docs.radxa.com/en/rock4/rock4d/hardware-use/fpc-connector),
-[schematics](https://docs.radxa.com/en/rock4/rock4d/download),
-[power](https://docs.radxa.com/en/rock4/rock4d/getting-started/quickly_start),
-[UMS](https://docs.radxa.com/en/e/e25/radxa-os/ums),
-[NanoPC-T6 wiki](https://wiki.friendlyelec.com/wiki/index.php/NanoPC-T6),
-[T6 schematic](https://wiki.friendlyelec.com/wiki/images/9/97/NanoPC-T6_2301_SCH.PDF).
+## Preferred bench configuration
 
-The ROCK 4D PCIe Gen2 x1 link has 500 MB/s theoretical payload capacity before
-protocol/implementation overhead. This does not prove 150 MB/s concurrent
-recording and backup. Device tree/UDC checks and actual USB speed remain open
-on both boards. Do not connect two powered host ports with a generic A-to-A
-cable. Use only a supported peripheral cable/power arrangement verified by
-schematic review and current measurement.
+| Component | Candidate |
+|---|---|
+| System module | Radxa CM4 RK3576J industrial, 4 GB RAM, 32/64 GB eMMC and integrated Wi-Fi option (exact industrial SKU, radio and antenna rating to confirm) |
+| Carrier | CM4 IO v1.10 with 12 V DC input |
+| Data SSD | Transcend TS512GMTE662P-I or TS1TMTE662P-I, M.2 2280 industrial NVMe; wide-temperature version, hardware PLP, rated 3.4 W operating (not maximum current) |
+| Bench supply | Current-limited regulated 12 V, nominal 2 A or higher if measured startup/peak load calls for it; no vehicle-power connection until qualified |
+| Data cable | Known 5 Gbit/s data cable matched to verified host/Type-C roles and mechanical strain relief; verify complete VBUS direction behavior |
+| Enclosure | Rigid insulated mount, thermal spreader/heatsink and metal enclosure evaluated in chamber; verify antenna signal and component/accessory ratings |
+
+The CM4 IO v1.10 schematic (sheets 3, 4, 19) routes PCIe independently of the
+Type-C OTG path. FUSB302 handles USB-C role control, and FPF2595UCX is a
+VBUS load switch with reverse-current blocking specified by its manufacturer.
+This is a useful board-level design clue, **not** evidence that every power
+state is safe: the forward direction, default USB-C power source preference,
+reset, VBUS presence detection and transient overlap all require measurement.
+Do not connect a potentially sourcing board to a powered host until verified.
+Advertised PCIe lanes and SSD peak ratings do not prove sustainable system
+performance; measure negotiated PCIe width and USB link on the exact SKU.
+
+## Alternative configuration
+
+Firefly PCB v1.1 and RK3588J industrial, 4 GB + eMMC; the manufacturer lists
+9–36 V input and 13.2 W maximum board consumption, but adding SSD/Wi-Fi can
+change peaks. Use only a current-limited bench supply until vehicle envelope,
+transient/load-dump and sleep behavior are characterized. The upstream board
+DTS has an OTG-capable controller, a separate SATA and WLAN PCIe controller,
+as well as a role preference for sourcing VBUS; the last is another reason
+to verify power roles. If using the default SATA configuration, use an
+industrial 2242 Transcend TS512GMTS580P or TS1TMTS580P (PLP, −40 to 85 °C;
+vendor operating consumption 0.73 W, not maximum). Verify exact SSD SKU and
+TBW. Candidate industrial WLAN module Advantech AIW-166K3 (AX210 family,
+M.2 E-key) requires validation of ARM firmware, drivers, antenna and
+dual-band association.
+
+## Board and SSD evidence
+
+- [CM4 product specs](https://docs.radxa.com/en/som/cm/cm4),
+  [USB port and OTG](https://docs.radxa.com/en/som/cm/cm4/hardware-use/usb),
+  [CM4 IO v1.10 schematic](https://dl.radxa.com/cm4/cm4-io-board/docs/hw/radxa_cm4_io_schematic_v1.10.pdf),
+  [CM4 SoM v1.20 schematic](https://dl.radxa.com/cm4/docs/hw/radxa_cm4_schematic_v1.20.pdf),
+  [FPF2595 data sheet](https://www.onsemi.com/pdf/datasheet/fpf2595-d.pdf).
+- [Transcend MTE662P-I](https://transcend-info.com/embedded/product/embedded-ssd-solutions/mte662p-mte662p-i):
+  use the `-I` wide-temperature SKU, not the standard extended-temperature
+  version; TBW advertised is maximum-capacity rating, not every SKU.
+- [Firefly product specs](https://www.t-firefly.com/products/roc-rk3588j-rt-industrial-single-board-computer),
+  [board spec PDF](https://download.t-firefly.com/Spec/Mainboards/ROC-RK3588-RT_ROC-RK3588J-RT_Specification_EN.pdf),
+  [upstream DTS](https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux.git/+/master/arch/arm64/boot/dts/rockchip/rk3588-roc-rt.dts),
+  [default SATA documentation](https://wiki.t-firefly.com/en/ROC-RK3588-RT/usage_sata.html),
+  [MTS580P industrial SATA](https://transcend-info.com/embedded/product/embedded-ssd-solutions/mts580p),
+  [Advantech AIW-166](https://www.advantech.com/en-us/products/1-2r51yz/aiw-166k1-aiw-166k2/mod_a587dd65-ea22-4186-9f45-edac5919740f).
+- [ROCK 4D spec](https://docs.radxa.com/en/rock4/rock4d),
+  [v1.12 schematic](https://dl.radxa.com/rock4/4d/docs/hw/Radxa_ROCK_4D_SCH_V1.12.pdf),
+  [USB port](https://docs.radxa.com/en/rock4/rock4d/hardware-use/usb-type-a),
+  [FPC connector](https://docs.radxa.com/en/rock4/rock4d/hardware-use/fpc-connector),
+  [mainline board patch](https://marc.info/?l=devicetree&m=175129780811860&w=2),
+  [Radxa UMS guide](https://docs.radxa.com/en/e/e25/radxa-os/ums). Do not copy
+  the example's FUA-ignore setting into a recording design.
+- [NanoPC-T6 specs](https://wiki.friendlyelec.com/wiki/index.php/NanoPC-T6),
+  [2301 schematic](https://wiki.friendlyelec.com/wiki/images/9/97/NanoPC-T6_2301_SCH.PDF),
+  [upstream DTS](https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux.git/+/master/arch/arm64/boot/dts/rockchip/rk3588-nanopc-t6.dtsi).
+
+## Required bench gates, not passed by this comparison
+
+1. Verify exact industrial board/SoM/accessory revisions and all component ratings.
+2. Inspect actual UDC/device tree, board power roles and VBUS current in each
+   power sequence on protected bench equipment. No backfeed or unsafe source
+   negotiation; do not assume the car USB port can power the complete assembly.
+3. Measure cold-start USB readiness and negotiated 5 Gbit/s on reference host,
+   SSD link, sustained read/write separately and during snapshots/backups per T02.
+4. Measure idle, inrush and simultaneous recording/transfer peak, voltage sag,
+   temperatures and available heat rejection; compare with actual vehicle envelope.
+5. Repeat power-loss recovery and thermal tests on expendable media within
+   verified component limits. Calculate service life from measured daily host
+   writes and the exact SSD's rated host TBW. Test Wi-Fi client both bands and
+   compare effective upload throughput under recording load.
+6. Keep the original drive intact and do not claim vehicle suitability until
+   T01/T02/T03/T06/T07 and final 30-day qualification pass.
