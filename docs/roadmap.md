@@ -20,9 +20,10 @@ Each row can start immediately. The last column states what must be true before 
 1. **M0 · Feasibility and interfaces.** Run the two vehicle investigations in parallel with board selection and offline software tests. The first software demo is a synthetic multi-view event that survives an outage, is published once and can be restored. If only manual export works, document that limitation and reassess unattended capture before committing to hardware.
 2. **M1 · Bench integration.** Join the gadget and snapshot path to the software demo. Measure sustained throughput under concurrent backup, thermal behavior and power loss recovery. Use the [bench checklist](vehicle-check.md#bench-qualification).
 3. **M2 · Vehicle pilot.** With an approved power and thermal envelope, compare the original drive, recording alone and recording with backup enabled. Publish a compatibility report tied to the vehicle and firmware version, including rollback instructions.
+4. **M3 · Unattended release qualification.** Complete [30 consecutive days of unattended operation](https://github.com/lmxx1234567/xiaomiauto_usb/issues/14), reconcile the full cohort and publish the measured operating envelope.
 
 ## Story tracking
 
 Use an issue for each independently testable story. Record blockers by issue number, assign the contributor and link the implementing PR. Close only when the story's acceptance evidence is attached. Use Todo, In Progress and Done on GitHub Projects, with Labels and Milestone visible.
 
-A maintainer with GitHub CLI Projects access can run `python3 scripts/sync_project.py` to create or reuse the user project, link this repository and import missing open stories. Reruns preserve existing item status. If needed, grant the local CLI the project scope with `gh auth refresh -h github.com -s project`. Repository and project visibility are separate settings.
+Use [stable requirement IDs](requirements.md) and attach [acceptance evidence](acceptance.md) to the owning issue. The [milestone list](https://github.com/lmxx1234567/xiaomiauto_usb/milestones) groups stories by release gate.

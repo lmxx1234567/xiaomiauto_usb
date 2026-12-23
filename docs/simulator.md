@@ -1,5 +1,7 @@
 # Offline simulation
 
+[Release requirements](requirements.md) · [Acceptance tests](acceptance.md)
+
 Run the commands in the [README](../README.md). Python unit tests use byte fixtures. The scenario runner creates a one-second test pattern with FFmpeg, writes real MP4 bytes in two stages and uses a local receiver. The synthetic completion marker is a test convention. No real car layout is assumed.
 
 ## Timeline

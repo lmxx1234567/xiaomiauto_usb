@@ -1,5 +1,7 @@
 # System design
 
+[Release requirements](requirements.md) · [Acceptance tests](acceptance.md)
+
 The design below is proposed. The simulator implements a subset of the [interfaces](../contracts/README.md). Protect the vehicle write path even if every network service fails.
 
 ## Data source decision

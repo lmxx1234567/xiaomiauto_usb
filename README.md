@@ -4,6 +4,8 @@ Back up completed Xiaomi EV sentry events over the vehicle's Wi-Fi hotspot to a 
 
 **Development status** · The local simulator runs today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
 
+[Product vision](VISION.md) · [Performance and reliability requirements](docs/requirements.md) · [Acceptance tests](docs/acceptance.md) · [Roadmap](docs/roadmap.md)
+
 ## Try a backup without a car
 
 Use Python 3.10+ and FFmpeg on your PATH. No credentials, privileged mounts or network access are needed.
@@ -36,7 +38,7 @@ The project adopts the owner-supplied manual recommendations for the exposed USB
 ## Join a workstream
 
 - [Roadmap and parallel stories](docs/roadmap.md) · [Issues](https://github.com/lmxx1234567/xiaomiauto_usb/issues) · [Milestones](https://github.com/lmxx1234567/xiaomiauto_usb/milestones)
-- [Design and acceptance criteria](docs/design.md) · [Interface agreements](contracts/README.md)
+- [System design](docs/design.md) · [Interface agreements](contracts/README.md)
 - [Vehicle test sheet](docs/vehicle-check.md) · [Simulator and fault coverage](docs/simulator.md)
 
 Pick an issue by its `area:*` label. Include a reproduction command and distinguish synthetic, bench and vehicle evidence. Keep footage, VINs, locations, network identifiers and credentials out of this public repository.

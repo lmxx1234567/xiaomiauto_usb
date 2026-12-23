@@ -1,5 +1,7 @@
 # Vehicle and bench evidence sheet
 
+[Release requirements](requirements.md) · [Acceptance tests](acceptance.md)
+
 Use one report per model, firmware and board revision. Record only relative times and anonymous aliases. Exclude video, precise location, VIN, plates, network identifiers and secrets.
 
 ## Source test
