@@ -37,7 +37,7 @@ The project adopts the owner-supplied manual recommendations for the exposed USB
 
 ## Join a workstream
 
-- [Roadmap and parallel stories](docs/roadmap.md) · [Issues](https://github.com/lmxx1234567/xiaomiauto_usb/issues) · [Milestones](https://github.com/lmxx1234567/xiaomiauto_usb/milestones)
+- [Project board](https://github.com/users/lmxx1234567/projects/3/views/1) · [Roadmap and parallel stories](docs/roadmap.md) · [Issues](https://github.com/lmxx1234567/xiaomiauto_usb/issues) · [Milestones](https://github.com/lmxx1234567/xiaomiauto_usb/milestones)
 - [System design](docs/design.md) · [Interface agreements](contracts/README.md)
 - [Vehicle test sheet](docs/vehicle-check.md) · [Simulator and fault coverage](docs/simulator.md)
 

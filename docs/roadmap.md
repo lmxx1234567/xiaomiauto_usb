@@ -22,8 +22,33 @@ Each row can start immediately. The last column states what must be true before 
 3. **M2 · Vehicle pilot.** With an approved power and thermal envelope, compare the original drive, recording alone and recording with backup enabled. Publish a compatibility report tied to the vehicle and firmware version, including rollback instructions.
 4. **M3 · Unattended release qualification.** Complete [30 consecutive days of unattended operation](https://github.com/lmxx1234567/xiaomiauto_usb/issues/14), reconcile the full cohort and publish the measured operating envelope.
 
+## Integration dependencies
+
+GitHub's **Blocked by** relationships track the prerequisites for each qualification gate. Prototype work and test preparation can begin while a gate is blocked.
+
+```mermaid
+flowchart LR
+    Components["Hardware, software and regression tests #3–#10"] --> Bench["Bench qualification #11"]
+    Field["Vehicle evidence #1 and #2"] --> Pilot["Vehicle pilot #12"]
+    Bench --> Pilot
+    Pilot --> Release["30-day qualification #14"]
+    Sim["Simulator extensions #13"] -. supports .-> Components
+```
+
+The simulator extensions can progress independently. The dotted line indicates shared test tooling.
+
 ## Story tracking
 
-Use an issue for each independently testable story. Record blockers by issue number, assign the contributor and link the implementing PR. Close only when the story's acceptance evidence is attached. Use Todo, In Progress and Done on GitHub Projects, with Labels and Milestone visible.
+[Project board](https://github.com/users/lmxx1234567/projects/3/views/1) · [Critical issues](https://github.com/lmxx1234567/xiaomiauto_usb/issues?q=is%3Aissue%20is%3Aopen%20label%3Apriority%3Acritical) · [All milestones](https://github.com/lmxx1234567/xiaomiauto_usb/milestones)
+
+Use one `area:*` label for ownership and one priority label for triage. Milestones determine when work is due.
+
+| Label | Meaning |
+|---|---|
+| `priority:critical` | Resolve an uncertainty that could prevent capture or interrupt recording. |
+| `priority:high` | Deliver the backup path, regression checks or qualification evidence. |
+| `priority:normal` | Extend test coverage alongside the core delivery path. |
+
+Use an issue for each independently testable story. Record blockers with native issue dependencies, assign the contributor and link the implementing PR. Close only when the story's acceptance evidence is attached. Keep Labels and Milestone visible when reviewing the board.
 
 Use [stable requirement IDs](requirements.md) and attach [acceptance evidence](acceptance.md) to the owning issue. The [milestone list](https://github.com/lmxx1234567/xiaomiauto_usb/milestones) groups stories by release gate.
