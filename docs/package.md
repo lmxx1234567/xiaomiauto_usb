@@ -245,8 +245,11 @@ required. Do not feed synthetic affirmative observations to a vehicle worker.
 On the dedicated Linux board, the independent kernel interface counter ledger
 reads RX + TX bytes for the selected interface, without modifying networking.
 It conservatively includes unrelated traffic on that interface, and is not
-the carrier's billed byte count. First use and every UTC month rollover
-require an explicit conservative reconciled usage baseline; unknown identity,
+the carrier's billed byte count. First use requires an explicit conservative reconciled usage baseline. At
+a UTC month rollover with proven continuous counters, all bytes since the last
+prior-period sample are conservatively charged to the new month and work can
+resume automatically. If continuity is unknown, a fresh reconciled baseline
+is required. Unknown identity,
 counter reset, or missing sample pauses transfers. Restarting the worker or
 ledger cannot silently clear an existing usage value. A reset that happened
 and recovered to larger counters between polls is not necessarily detectable.

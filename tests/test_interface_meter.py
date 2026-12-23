@@ -36,6 +36,20 @@ class TestInterfaceMeter(unittest.TestCase):
                 ledger.poll(period,limit,guard=0)
             ledger.db.close()
 
+    def test_rollover_counts_entire_gap_and_resumes(self):
+        with TemporaryDirectory() as d:
+            path=Path(d)/"db"
+            c=[Counters("boot",2,100,100)]
+            ledger=Ledger(path,"test",lambda _:c[0])
+            ledger.poll("2026-01",1000,guard=0,reconciled_used=950)
+            c[0]=Counters("boot",2,120,140)
+            self.assertFalse(ledger.poll("2026-01",1000,guard=0)["quota"])
+            c[0]=Counters("boot",2,130,150)
+            new=ledger.poll("2026-02",1000,guard=0)
+            self.assertEqual(new["observed_used_bytes"],20)
+            self.assertTrue(new["quota"])
+            ledger.db.close()
+
     def test_meter_only_restricts_other_quota(self):
         with TemporaryDirectory() as d:
             c=[Counters("boot",1,10,10)]

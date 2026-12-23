@@ -94,6 +94,19 @@ class Ledger:
                 state="counter_discontinuity"
             elif not row:
                 state="unknown_baseline"
+                if newest and c is not None:
+                    prior=self.db.execute(
+                        "SELECT interface,boot,ifindex,rx,tx,used,uncertain FROM meters WHERE period=?",
+                        (newest,)).fetchone()
+                    if (prior[0]==self.interface and not prior[6] and c.boot==prior[1] and
+                            c.ifindex==prior[2] and c.rx>=prior[3] and c.tx>=prior[4]):
+                        # The exact boundary sample may be missing. Charge ALL
+                        # traffic since the last prior-period sample to the new
+                        # period, rather than drop possible post-reset bytes.
+                        known=c.rx-prior[3]+c.tx-prior[4]
+                        if known>=2**63:
+                            raise ValueError("accounting overflow")
+                        state="ready"
             if c is None:
                 state="unavailable"
             if reconciled_used is not None and c is not None:
