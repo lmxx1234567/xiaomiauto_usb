@@ -1,0 +1,23 @@
+[Unit]
+Description=XiaomiAuto USB software bench worker (%i)
+ConditionPathExists=/etc/xiaomiauto-usb/%i-bench.env
+After=network.target
+
+[Service]
+Type=simple
+User=%i
+EnvironmentFile=/etc/xiaomiauto-usb/%i-bench.env
+ExecStart=/usr/bin/xiaomiauto-usb daemon --queue ${QUEUE} --inbox ${INBOX} --signals ${SIGNALS} --candidate-profile ${PROFILE} --local ${NAS_TEST_DIR} --quota ${QUOTA} --reserve ${RESERVE}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

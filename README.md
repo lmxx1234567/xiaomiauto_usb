@@ -21,6 +21,10 @@ The [M0 software prototype](docs/mvp.md) also exercises a real filesystem, SQLit
 
 The first scenario generates MP4 clips for two views, queues them offline, simulates source overwrite, interrupts an upload and loses the first receipt. Inspect `runs/demo/nas/archive/one/` and the final JSON trace. Use a new output directory each run or omit `--out` for automatic cleanup.
 
+## Bench package
+
+See [Debian package build and verification](docs/package.md) for the portable Pi 5 / CM4 software preview.
+
 ## How the proposed device works
 
 ```mermaid

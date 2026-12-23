@@ -1,0 +1,43 @@
+name: Bench software and package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install bench dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 ffmpeg openssh-client dpkg-dev
+      - name: Run deterministic scenarios
+        run: |
+          python3 -m sim scenarios/recovery.json
+          python3 -m sim scenarios/integrity.json
+      - name: Build and check extracted package
+        run: |
+          python3 scripts/build_deb.py --out dist
+          python3 scripts/test_deb.py dist/*.deb
+          python3 scripts/build_deb.py --out dist/repro
+          cmp dist/*.deb dist/repro/*.deb
+          (cd dist && sha256sum *.deb > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xiaomiauto-usb-${{ matrix.runner }}
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
