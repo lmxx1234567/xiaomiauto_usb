@@ -134,9 +134,11 @@ not yet release-passed.
 `python3 -m mvp.daemon` supplies the process loop for a trusted external
 snapshot and signal provider. For a disposable test inbox, publish
 directories with strictly increasing 20-digit sequence numbers, such as
-`00000000000000000001/view/` and `00000000000000000002/view/`; create a
-`READY` regular file beside each view only after the immutable source view
-is genuinely available. Do not use symlinks or link a live recording volume.
+`00000000000000000001/view/` and `00000000000000000002/view/`; use the fixture provider to create
+`READY` and `FIXTURE` files beside each view only after the immutable source view
+is genuinely available. For actual loop views select loop mode (the default);
+the exact live read-only mount and backing image must verify before observation
+and cursor acknowledgement. An unmounted READY view is held for recovery. Do not use symlinks or link a live recording volume.
 The daemon records the last processed sequence in SQLite after staging returns.
 An incomplete lower sequence is not skipped; the provider must supply
 monotonic sequences, manage view storage and release acknowledged snapshots.
@@ -163,7 +165,7 @@ time. Missing, future, stale or non-Boolean signals fail closed. Actual
 vehicle sensor thresholds and snapshot lifecycle remain unqualified.
 
 ```sh
-python3 -m mvp.daemon --queue QUEUE --inbox INBOX --signals SIGNALS_JSON \
+python3 -m mvp.daemon --queue QUEUE --inbox INBOX --snapshot-kind fixture --signals SIGNALS_JSON \
   --candidate-profile contracts/examples/micam-candidate-profile.json \
   --local NAS_TEST_DIRECTORY --quota 10000000 --reserve 0 --iterations 10
 ```

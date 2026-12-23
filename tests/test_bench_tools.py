@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from bench.prepare_image import prepare
-from bench.storage_plan import snapshot_commands,release_commands
+from bench.storage_plan import snapshot_commands,release_commands,remount_commands
 from bench.usb_plan import commands,teardown_commands
 
 class TestBenchTools(unittest.TestCase):
@@ -55,3 +55,18 @@ class TestBenchTools(unittest.TestCase):
             cmds=release_commands(root,snap.name,snap.name)
             subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(cmds),text=True,check=True)
             self.assertTrue((snap/"READY").exists())
+
+    def test_remount_plan_requires_isolated_snapshot(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            item=root/"00000000000000000001"
+            (item/"snapshot").mkdir(parents=True)
+            (item/"view").mkdir()
+            (item/"READY").touch()
+            with self.assertRaises(ValueError):
+                remount_commands(root,item.name)
+            (item/"snapshot/disposable.img").touch()
+            plan=remount_commands(root,item.name)
+            self.assertTrue(any("fsck.exfat -n" in line for line in plan))
+            self.assertTrue(any("xiaomiauto-usb snapshot-check" in line for line in plan))
+            subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(plan),text=True,check=True)

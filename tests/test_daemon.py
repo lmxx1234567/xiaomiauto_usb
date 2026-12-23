@@ -5,7 +5,10 @@ import time
 import unittest
 from pathlib import Path
 
-from mvp.daemon import Inbox, SIGNALS, SignalFile
+from mvp.daemon import Inbox, SIGNALS, SignalFile, run
+from mvp.snapshot_mount import SnapshotMountUnavailable
+from contextlib import redirect_stdout
+from io import StringIO
 from mvp.queue import Queue
 
 class TestDaemon(unittest.TestCase):
@@ -34,29 +37,53 @@ class TestDaemon(unittest.TestCase):
     def publish(self,i,ready=True):
         folder=self.inbox/f"{i:020}"
         (folder/"view").mkdir(parents=True)
+        (folder/"FIXTURE").touch()
         if ready: (folder/"READY").touch()
         return folder
 
     def test_sequence_restart_and_failed_processing(self):
         first=self.publish(1)
         second=self.publish(2)
-        with Inbox(self.queue,self.inbox).next() as snap:
+        with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
             self.assertEqual(snap,(first/"view",first.name))
         # A failed processing context must not acknowledge the view.
         with self.assertRaises(RuntimeError):
-            with Inbox(self.queue,self.inbox).next() as snap:
+            with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
                 self.assertEqual(snap,(second/"view",second.name))
                 raise RuntimeError()
-        with Inbox(self.queue,self.inbox).next() as snap:
+        with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
             self.assertEqual(snap,(second/"view",second.name))
-        with Inbox(self.queue,self.inbox).next() as snap:
+        with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
             self.assertIsNone(snap)
 
     def test_not_ready_lower_sequence(self):
         first=self.publish(1,False)
         self.publish(2)
-        with Inbox(self.queue,self.inbox).next() as snap:
+        with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
             self.assertIsNone(snap)
         (first/"READY").touch()
-        with Inbox(self.queue,self.inbox).next() as snap:
+        with Inbox(self.queue,self.inbox,kind="fixture").next() as snap:
             self.assertEqual(snap[1],first.name)
+
+    def test_detached_loop_holds_sequence_even_with_healthy_signals(self):
+        first=self.publish(1)
+        (first/"FIXTURE").unlink()
+        (first/"snapshot").mkdir()
+        (first/"snapshot/disposable.img").touch()
+        self.publish(2)
+        with self.assertRaises(SnapshotMountUnavailable):
+            with Inbox(self.queue,self.inbox).next():
+                self.fail("detached backing view must not be observed")
+        log=StringIO()
+        with redirect_stdout(log):
+            run(self.queue,Inbox(self.queue,self.inbox),lambda:dict.fromkeys(SIGNALS,True),
+                lambda:self.fail("must not connect"),profile=None,quota=10000,reserve=0,iterations=1)
+        self.assertEqual(json.loads(log.getvalue())["transfer"],"snapshot_mount_unavailable")
+        status=self.queue.status()["status"]
+        self.assertNotIn("last_snapshot_sequence",status)
+        self.assertEqual(status["warning"],"snapshot_mount_unavailable")
+        # Explicit fixture mode may never accept a storage snapshot.
+        (first/"FIXTURE").touch()
+        with self.assertRaises(SnapshotMountUnavailable):
+            with Inbox(self.queue,self.inbox,kind="fixture").next():
+                self.fail("loop snapshot in fixture mode")

@@ -15,6 +15,7 @@ from pathlib import Path
 from .micam import Profile
 from .queue import Queue, local_transport, ssh_transport
 from .worker import iteration
+from .snapshot_mount import SnapshotMountUnavailable, verified_view
 
 SIGNALS=("power","snapshot_safe","recording_headroom","thermal_headroom",
          "hotspot","internet","nas","quota")
@@ -42,7 +43,11 @@ class SignalFile:
 
 
 class Inbox:
-    def __init__(self,queue,root):
+    def __init__(self,queue,root,*,kind="loop",verify=verified_view):
+        if kind not in ("loop","fixture"):
+            raise ValueError("explicit snapshot kind required")
+        self.kind=kind
+        self.verify=verify
         self.queue=queue
         self.root=Path(root)
         if (self.root.is_symlink() or not self.root.is_dir() or
@@ -66,7 +71,15 @@ class Inbox:
                 # Producer must publish monotonically; do not skip an unfinished
                 # lower sequence and accidentally break consecutive validation.
                 break
-            yield view,item.name
+            if self.kind=="loop":
+                with self.verify(item) as pinned:
+                    yield pinned,item.name
+            else:
+                marker=item/"FIXTURE"
+                if (marker.is_symlink() or not marker.is_file() or
+                    (item/"snapshot").exists() or (item/"snapshot").is_symlink()):
+                    raise SnapshotMountUnavailable("snapshot_mount_unavailable")
+                yield view,item.name
             # Commit only after a successful observe return. A crash before this
             # point replays the same snapshot ID; staging remains idempotent.
             with q.locked():
@@ -86,6 +99,11 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0)
             try:
                 result=iteration(queue,signals,inbox.next,connect,
                                  quota=quota,reserve=reserve,max_chunks=16,profile=profile)
+            except SnapshotMountUnavailable:
+                with queue.locked():
+                    queue._set("warning","snapshot_mount_unavailable")
+                    queue.db.commit()
+                result={"capture":None,"transfer":"snapshot_mount_unavailable"}
             except (OSError,ValueError):
                 # Do not log paths, credentials or source metadata.
                 with queue.locked():
@@ -103,6 +121,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--queue",required=True)
     p.add_argument("--inbox",required=True)
+    p.add_argument("--snapshot-kind",choices=("loop","fixture"),default="loop")
     p.add_argument("--signals",required=True)
     p.add_argument("--candidate-profile",required=True)
     p.add_argument("--quota",type=int,required=True)
@@ -121,7 +140,7 @@ def main():
     if a.ssh and not (a.known_hosts and a.identity):
         p.error("--ssh requires --known-hosts and --identity")
     queue=Queue(a.queue)
-    inbox=Inbox(queue,a.inbox)
+    inbox=Inbox(queue,a.inbox,kind=a.snapshot_kind)
     signals=SignalFile(a.signals,a.max_age)
     def connect():
         return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)

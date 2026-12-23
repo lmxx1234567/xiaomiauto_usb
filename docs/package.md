@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench3_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench4_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench3_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench4_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -126,3 +126,25 @@ isolated image. Inspect the job result; the presence of the job is not itself
 a pass. Concurrent host writes, actual board power/USB and full COW reserve
 qualification still require physical testing. No physical T02/T04/T06 pass
 is asserted.
+
+### Recover a detached isolated view
+
+A persisted READY directory is not evidence that its exFAT loop mount survived
+a reboot. The daemon defaults to `--snapshot-kind loop`; it verifies the exact
+live read-only mount and its snapshot backing file, holds an open directory
+descriptor during processing, and does not acknowledge an unverified sequence.
+If `snapshot_mount_unavailable` is reported, stop the worker if needed and review
+this plan on the disposable bench:
+
+```sh
+xiaomiauto-usb storage-plan remount INBOX 00000000000000000001 > remount.sh
+sh -n remount.sh
+# Review, then run on the dedicated disposable bench.
+```
+
+Remount verifies the read-only Btrfs snapshot, runs exFAT check without repair,
+and mounts only the isolated image. An already mounted wrong view fails without
+unmounting it. Directory-only synthetic fixtures require
+`--snapshot-kind fixture` and the FIXTURE marker written by the fixture provider.
+Do not switch a physical snapshot to fixture mode to bypass a hold. A restored
+mount is not evidence of live USB capture or power-off durability.

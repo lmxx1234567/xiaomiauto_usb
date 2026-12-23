@@ -52,6 +52,7 @@ def snapshot_commands(image,inbox,sequence):
         "mount -t exfat -o loop,ro,nosuid,nodev,noexec "+q(str(snap/image.name))+" "+q(str(view)),
         "mountpoint -q "+q(str(view)),
         "findmnt -n -M "+q(str(view))+" -o OPTIONS | tr , '\\n' | grep -Fx ro >/dev/null",
+        "xiaomiauto-usb snapshot-check "+q(str(tmp)),
         "touch -- "+q(str(tmp/"READY")),
         "sync -f "+q(str(tmp)),
         "mv -T -- "+q(str(tmp))+" "+q(str(target)),
@@ -75,6 +76,7 @@ def release_commands(inbox,sequence,consumed):
     return [
         "test -f "+q(str(ready)),
         "test \"$(btrfs property get -ts "+q(str(snap))+" ro)\" = ro=true",
+        "xiaomiauto-usb snapshot-check "+q(str(target)),
         "umount "+q(str(view)),
         "btrfs subvolume delete "+q(str(snap)),
         "rm -- "+q(str(ready)),
@@ -82,6 +84,29 @@ def release_commands(inbox,sequence,consumed):
         "sync -f "+q(str(inbox.resolve())),
     ]
 
+
+
+def remount_commands(inbox,sequence):
+    inbox=Path(inbox)
+    if inbox.is_symlink() or not inbox.is_dir() or not re.fullmatch(r"[0-9]{20}",sequence):
+        raise ValueError("invalid inbox or sequence")
+    target=inbox.resolve(strict=True)/sequence
+    snap=target/"snapshot"
+    view=target/"view"
+    ready=target/"READY"
+    if any(p.is_symlink() for p in (target,snap,view,ready)) or not ready.is_file() or not view.is_dir():
+        raise ValueError("not a published disposable snapshot")
+    image=image_path(snap/"disposable.img")
+    q=shlex.quote
+    return [
+        "test -f "+q(str(ready)),
+        "test \"$(btrfs property get -ts "+q(str(snap))+" ro)\" = ro=true",
+        "if mountpoint -q "+q(str(view))+"; then xiaomiauto-usb snapshot-check "+q(str(target))+"; exit; fi",
+        "test -z \"$(ls -A -- "+q(str(view))+")\"",
+        "fsck.exfat -n "+q(str(image)),
+        "mount -t exfat -o loop,ro,nosuid,nodev,noexec "+q(str(image))+" "+q(str(view)),
+        "xiaomiauto-usb snapshot-check "+q(str(target)),
+    ]
 
 def main():
     p=argparse.ArgumentParser()
@@ -95,8 +120,16 @@ def main():
     s.add_argument("sequence")
     s.add_argument("--consumed-sequence",required=True)
     s.add_argument("--confirm-disposable",action="store_true",required=True)
+    m=sub.add_parser("remount")
+    m.add_argument("inbox")
+    m.add_argument("sequence")
     a=p.parse_args()
-    lines=snapshot_commands(a.image,a.inbox,a.sequence) if a.action=="snapshot" else release_commands(a.inbox,a.sequence,a.consumed_sequence)
+    if a.action=="snapshot":
+        lines=snapshot_commands(a.image,a.inbox,a.sequence)
+    elif a.action=="release":
+        lines=release_commands(a.inbox,a.sequence,a.consumed_sequence)
+    else:
+        lines=remount_commands(a.inbox,a.sequence)
     print("#!/bin/sh\nset -eu\n# Disposable bench only. Review before running as root.\n"+"\n".join(lines))
 
 if __name__=="__main__":

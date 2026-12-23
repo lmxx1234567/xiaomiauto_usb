@@ -48,6 +48,14 @@ xiaomiauto-usb usb-prepare "$image" --size-mib 128
 write_fixture() {
   mount -t exfat -o loop,nosuid,nodev,noexec "$image" "$live"
   printf '%s\n' "$1" > "$live/test.txt"
+  local event="$live/MiCam/SentryClips/fixture-event"
+  if [[ ! -d "$event" ]]; then
+    mkdir -p "$event"
+    for camera in Front Back LeftBack RightBack; do
+      cp "$work/fixture.mp4" "$event/2026-01-01_01-00-00_$camera.mp4"
+    done
+    printf '{"synthetic":true}\n' > "$event/loc.json"
+  fi
   sync -f "$live"
   umount "$live"
 }
@@ -63,6 +71,7 @@ release() {
   sh "$work/release.sh"
   test ! -e "$inbox/$1"
 }
+ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x120:rate=10 -t 1 -c:v mpeg4 "$work/fixture.mp4"
 write_fixture original
 publish "$one"
 test "$(cat "$inbox/$one/view/test.txt")" = original
@@ -70,6 +79,69 @@ write_fixture changed
 publish "$two"
 test "$(cat "$inbox/$one/view/test.txt")" = original
 test "$(cat "$inbox/$two/view/test.txt")" = changed
+# Reboot-equivalent detach with persisted READY + later valid snapshot.
+umount "$inbox/$one/view"
+worker_user=${SUDO_USER:?hosted runner invoking sudo required}
+test "$(id -u "$worker_user")" != 0
+chmod 0755 "$work"
+install -d -m 0700 -o "$worker_user" "$work/worker"
+signal="$work/signals.json"
+queue="$work/worker/queue"
+receiver="$work/worker/receiver"
+profile=/usr/lib/xiaomiauto-usb/contracts/examples/micam-candidate-profile.json
+daemon_once() {
+  python3 - "$signal" <<'PY_SIGNAL'
+import json,sys,time
+from pathlib import Path
+p=Path(sys.argv[1])
+p.write_text(json.dumps(dict.fromkeys(("power","snapshot_safe","recording_headroom",
+    "thermal_headroom","hotspot","internet","nas","quota"),True) |
+    {"observed_at_unix":time.time()}))
+PY_SIGNAL
+  runuser -u "$worker_user" -- xiaomiauto-usb daemon --queue "$queue" --inbox "$inbox" --signals "$signal" \
+    --snapshot-kind loop --candidate-profile "$profile" --local "$receiver" \
+    --quota 10000000 --reserve 0 --iterations 1
+}
+assert_hold() {
+  daemon_once | tee "$work/daemon.json"
+  xiaomiauto-usb status "$queue" > "$work/status.json"
+  python3 - "$work/daemon.json" "$work/status.json" <<'PY_HOLD'
+import json,sys
+from pathlib import Path
+d,s=(json.loads(Path(p).read_text()) for p in sys.argv[1:])
+assert d=={"capture":None,"transfer":"snapshot_mount_unavailable"},d
+assert "last_snapshot_sequence" not in s["status"],s
+assert s["verified"]==0 and s["pending"]==0,s
+PY_HOLD
+}
+assert_hold
+# Even a different read-only exFAT image mounted at the exact path must fail.
+mount -t exfat -o loop,ro,nosuid,nodev,noexec "$inbox/$two/snapshot/disposable.img" "$inbox/$one/view"
+assert_hold
+umount "$inbox/$one/view"
+xiaomiauto-usb storage-plan remount "$inbox" "$one" > "$work/remount.sh"
+sh "$work/remount.sh"
+# Re-open on every daemon invocation, exactly as after a process restart.
+daemon_once
+daemon_once
+xiaomiauto-usb status "$queue" > "$work/status.json"
+PYTHONPATH=/usr/lib/xiaomiauto-usb python3 - "$work" "$inbox/$one/view/MiCam/SentryClips/fixture-event" "$profile" "$two" <<'PY_VERIFY'
+import json,sys
+from pathlib import Path
+from mvp.micam import Profile,event_manifest
+from mvp.manifest import verify,digest
+from mvp.receiver import Receiver
+work,event,profile=map(Path,sys.argv[1:4])
+status=json.loads((work/"status.json").read_text())
+assert status["verified"]==1 and status["pending"]==0,status
+assert status["status"]["last_snapshot_sequence"]==sys.argv[4],status
+body,manifest=event_manifest(event,Profile.load(profile))
+receipt=Receiver(work/"worker/receiver").restore(manifest["device"],manifest["event"],work/"restored")
+assert receipt==digest(body)
+assert verify(work/"restored")==body
+assert len(manifest["files"])==5
+print("Reboot-equivalent detach/wrong backing fail-closed; remount and restart restored exactly five files")
+PY_VERIFY
 # Destroy only the NEW disposable image's contents for a negative test.
 truncate -s 0 "$image"
 truncate -s 128M "$image"

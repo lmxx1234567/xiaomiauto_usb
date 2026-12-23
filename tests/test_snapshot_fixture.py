@@ -20,13 +20,13 @@ class TestSnapshotFixture(unittest.TestCase):
                 raise OSError("injected copy failure")
             with self.assertRaises(OSError):
                 publish(src,inbox,"00000000000000000001",copy=fail)
-            with Inbox(queue,inbox).next() as value:
+            with Inbox(queue,inbox,kind="fixture").next() as value:
                 self.assertIsNone(value)
             one=publish(src,inbox,"00000000000000000001")
             self.assertTrue((one/"READY").is_file())
             (src/"data").write_bytes(b"new")
             self.assertEqual((one/"view/data").read_bytes(),b"data")
-            with Inbox(queue,inbox).next() as value:
+            with Inbox(queue,inbox,kind="fixture").next() as value:
                 self.assertEqual(value[1],one.name)
             with self.assertRaises(ValueError):
                 publish(src,inbox,one.name)
