@@ -1,0 +1,128 @@
+"""Disposable GitHub-hosted CI OpenSSH integration check (loopback only).
+
+Never run on the owner's NAS or board. The runner job installs openssh-server
+and creates /run/sshd. All key material is freshly generated in a private
+temporary directory and the test server binds only 127.0.0.1.
+"""
+import getpass
+import json
+import os
+from pathlib import Path
+import shlex
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+from mvp.queue import Queue, ssh_transport
+from mvp.manifest import verify
+from sim.model import encode, manifest
+
+
+def key(path):
+    subprocess.run(["ssh-keygen","-q","-t","ed25519","-N","","-f",str(path)],check=True)
+
+
+def run():
+    if os.environ.get("GITHUB_ACTIONS")!="true" or not os.environ.get("RUNNER_TEMP") or os.getuid()==0:
+        raise RuntimeError("this integration test is restricted to disposable GitHub-hosted CI")
+    runner=Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    user=getpass.getuser()
+    with tempfile.TemporaryDirectory(dir=runner,prefix="usb-ssh-test-") as d:
+        root=Path(d)
+        host,client,wrong=root/"host",root/"client",root/"wrong"
+        for keypath in (host,client,wrong):
+            key(keypath)
+        auth=root/"authorized_keys"
+        auth.write_text("restrict "+(root/"client.pub").read_text())
+        auth.chmod(0o600)
+        nas=root/"nas"
+        wrapper=root/"forced-receiver"
+        repo=Path(__file__).resolve().parents[1]
+        wrapper.write_text("#!/bin/sh\nset -eu\nexport PYTHONPATH="+shlex.quote(str(repo))+
+                           "\nexec "+shlex.quote(sys.executable)+" -P -m mvp serve "+shlex.quote(str(nas))+"\n")
+        wrapper.chmod(0o700)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0))
+            port=sock.getsockname()[1]
+        config=root/"sshd_config"
+        config.write_text(f"""Port {port}
+ListenAddress 127.0.0.1
+HostKey {host}
+PidFile {root/"sshd.pid"}
+AuthorizedKeysFile {auth}
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers {user}
+StrictModes yes
+UsePAM yes
+PermitTTY no
+DisableForwarding yes
+PermitUserEnvironment no
+ForceCommand {wrapper}
+LogLevel ERROR
+""")
+        known=root/"known_hosts"
+        wrong_known=root/"wrong_hosts"
+        known.write_text(f"[127.0.0.1]:{port} "+(root/"host.pub").read_text())
+        wrong_known.write_text(f"[127.0.0.1]:{port} "+(root/"wrong.pub").read_text())
+        subprocess.run(["sudo","-n","/usr/sbin/sshd","-t","-f",str(config)],check=True)
+        log=root/"sshd.log"
+        with log.open("wb") as err:
+            server=subprocess.Popen(["sudo","-n","/usr/sbin/sshd","-D","-e","-f",str(config)],
+                                    stdin=subprocess.DEVNULL,stdout=err,stderr=err)
+            try:
+                for _ in range(50):
+                    if server.poll() is not None: raise RuntimeError("isolated sshd failed to start")
+                    try:
+                        with socket.create_connection(("127.0.0.1",port),0.1): pass
+                        break
+                    except OSError:
+                        time.sleep(0.1)
+                else: raise RuntimeError("loopback sshd never listened")
+                view=root/"view"
+                event=view/"ssh-event";event.mkdir(parents=True)
+                clips={"front.mp4":b"x"*400000,"rear.mp4":b"y"*300000}
+                for name,data in clips.items(): (event/name).write_bytes(data)
+                body=encode(manifest("ssh-event",clips))
+                (event/"manifest.json").write_bytes(body)
+                queue=Queue(root/"queue")
+                queue.observe(view,"one")
+                assert queue.observe(view,"two")["staged"]==1
+                for kh,identity in ((wrong_known,client),(known,wrong)):
+                    with ssh_transport("127.0.0.1",kh,identity,user,port) as t:
+                        assert queue.transfer(t,quota=10000000,allow=True)=="transport_error"
+                    assert queue.status()["pending"]==1
+                # Try a remote shell command with the authorized key: the
+                # fixed forced receiver sees EOF and produces no shell output.
+                cmd=["ssh","-F","/dev/null","-T","-p",str(port),"-o","BatchMode=yes",
+                     "-o","StrictHostKeyChecking=yes","-o","UserKnownHostsFile="+str(known),
+                     "-o","GlobalKnownHostsFile=/dev/null","-o","IdentitiesOnly=yes",
+                     "-i",str(client),"-l",user,"127.0.0.1","printf UNAUTHORIZED_SHELL"]
+                result=subprocess.run(cmd,input=b"",capture_output=True,timeout=10)
+                assert result.returncode==0 and b"UNAUTHORIZED_SHELL" not in result.stdout
+                with ssh_transport("127.0.0.1",known,client,user,port) as t:
+                    assert queue.transfer(t,quota=10000000,allow=True,max_chunks=1)=="partial"
+                queue.db.close()
+                queue=Queue(root/"queue")
+                with ssh_transport("127.0.0.1",known,client,user,port) as t:
+                    assert queue.transfer(t,quota=10000000,allow=True)=="verified"
+                assert verify(nas/"archive"/"demo"/"ssh-event")==body
+                queue.db.close()
+                return {"wrong_host_pin":"rejected","wrong_client_key":"rejected",
+                        "arbitrary_shell":"forced receiver only","restored_bytes":700000,
+                        "scope":"isolated OpenSSH on GitHub-hosted loopback, not production NAS"}
+            finally:
+                if server.poll() is None:
+                    server.terminate()
+                    try: server.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        subprocess.run(["sudo","-n","kill","-TERM",str(server.pid)],check=False)
+                        server.wait(timeout=10)
+
+
+if __name__=="__main__":
+    print(json.dumps(run(),indent=2))

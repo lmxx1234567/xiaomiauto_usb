@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench1_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench3_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench1_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench3_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -119,8 +119,10 @@ sh -n release.sh
 
 A consumed sequence is not proof of archival. Release only a disposable or
 verified no-longer-needed isolated view. If the COW store is exhausted or
-the isolated image is inconsistent, do not expose READY. Real Btrfs/loop
-mount, mount-containing-directory publication, host concurrent writes, and
-power-off isolation still require actual Linux board tests. This version
-validates the plans and fixture-level failure behavior but does not report
-physical T02/T04/T06 passes.
+the isolated image is inconsistent, do not expose READY. The privileged CI storage job exercises Btrfs/loop read-only publication and
+release using a new disposable regular-file filesystem on an ephemeral
+runner, including subsequent source overwrite and rejection of an invalid
+isolated image. Inspect the job result; the presence of the job is not itself
+a pass. Concurrent host writes, actual board power/USB and full COW reserve
+qualification still require physical testing. No physical T02/T04/T06 pass
+is asserted.

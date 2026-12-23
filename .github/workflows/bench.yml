@@ -20,8 +20,10 @@ jobs:
           persist-credentials: false
       - name: Install bench dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3 ffmpeg openssh-client dpkg-dev
+          if ! command -v ffmpeg || ! command -v ssh || ! command -v dpkg-deb; then
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends python3 ffmpeg openssh-client dpkg-dev
+          fi
       - name: Run deterministic scenarios
         run: |
           python3 -m sim scenarios/recovery.json
@@ -33,6 +35,17 @@ jobs:
           python3 scripts/build_deb.py --out dist/repro
           cmp dist/*.deb dist/repro/*.deb
           (cd dist && sha256sum *.deb > SHA256SUMS)
+      - name: Install and verify package on hosted Linux
+        run: |
+          sudo dpkg -i dist/*.deb
+          sudo systemctl daemon-reload
+          for unit in xiaomiauto-usb-bench@runner.service xiaomiauto-usb-ssh@runner.service; do
+            test "$(systemctl is-enabled "$unit" || true)" = disabled
+            test "$(systemctl is-active "$unit" || true)" = inactive
+          done
+          (cd /tmp && xiaomiauto-usb selftest -v)
+          sudo dpkg -r xiaomiauto-usb
+          test ! -e /usr/bin/xiaomiauto-usb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: xiaomiauto-usb-${{ matrix.runner }}
@@ -41,3 +54,32 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+  ssh-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install isolated CI SSH server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openssh-server openssh-client
+          sudo install -d -m 0755 /run/sshd
+      - name: Verify pinned SSH and restricted forced receiver
+        run: python3 -m bench.ssh_loopback
+  storage-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install disposable filesystem tools
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends btrfs-progs exfatprogs ffmpeg openssh-client
+          python3 scripts/build_deb.py --out dist
+          sudo dpkg -i dist/*.deb
+      - name: Verify Btrfs and exFAT on disposable loop files
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_storage.sh

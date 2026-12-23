@@ -6,7 +6,7 @@ folder layout. No vehicle support or performance gate is claimed.
 
 ## Run
 
-Python 3.10+ on Linux. The standard library is sufficient for the MVP.
+Python 3.11+ on Linux. The standard library is sufficient for the MVP.
 The pre-existing MP4 scenario runner also needs FFmpeg.
 
 ```sh
@@ -186,3 +186,14 @@ Run `python3 -m bench.transfer_scale` for a 100 MiB local subprocess bench.
 Review evidence: 25 receiver starts across 400 payload chunks, zero repeated
 sender hash bytes during transfer, no starts on three idle polls, and a
 byte-verified archive. Cloud filesystem timing is not vehicle throughput.
+
+
+For an isolated SSH verification in the hosted CI job, the test starts a
+dedicated loopback OpenSSH server with disposable host and client keys and a
+fixed forced receiver. A wrong server pin or unauthorized client key must
+fail; a shell command must not execute with the restricted key. The queue
+then resumes after a partial encrypted transfer and verifies the archive.
+The test is guarded against execution on normal machines and does not alter
+user/NAS SSH configuration. Production account permissions and the vehicle
+tunnel remain separate qualification. For a non-default server port use
+`--ssh-port` and pin the host entry in the corresponding bracketed port form.

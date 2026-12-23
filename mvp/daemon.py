@@ -113,6 +113,7 @@ def main():
     g=p.add_mutually_exclusive_group(required=True)
     g.add_argument("--local")
     g.add_argument("--ssh")
+    p.add_argument("--ssh-port",type=int,default=22)
     p.add_argument("--known-hosts")
     p.add_argument("--identity")
     p.add_argument("--user",default="backup")
@@ -123,7 +124,7 @@ def main():
     inbox=Inbox(queue,a.inbox)
     signals=SignalFile(a.signals,a.max_age)
     def connect():
-        return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user)
+        return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
     run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
         quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations)
 
