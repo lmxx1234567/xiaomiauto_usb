@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench5_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench6_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench5_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench6_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -183,3 +183,14 @@ logging/cleanup even when dummy_hcd is unavailable.
 References: [Linux gadget configfs](https://docs.kernel.org/usb/gadget_configfs.html),
 [Linux dummy_hcd source](https://github.com/torvalds/linux/blob/master/drivers/usb/gadget/udc/dummy_hcd.c),
 [fio completion logs](https://fio.readthedocs.io/en/latest/fio_doc.html#log-file-formats).
+
+When the hosted Azure kernel lacks dummy_hcd, the independent QEMU CI job
+extracts the Ubuntu generic kernel and required modules from signed distro
+packages, builds a minimal disposable initramfs and boots it with no attached
+host disk, host directory or network. It runs the same generated ConfigFS
+setup and teardown plans inside the guest. A unique dummy_hcd host disk must
+enumerate with the lab USB identity, return a seed probe, accept an independent
+write and flush, disappear on teardown, and return the expected SHA-256 on
+re-enumeration. Two virtual setup-to-first-read timings are recorded. This
+qualifies the software path only if the job actually succeeds; it cannot
+establish physical data rates, power-on timing, or vehicle compatibility.
