@@ -69,12 +69,25 @@ mkdir -p "$root/bin" "$root/proc" "$root/sys" "$root/dev" "$root/host" "$root/mo
 mknod "$root/dev/console" c 5 1
 mknod "$root/dev/null" c 1 3
 install -m 0755 "$(command -v busybox)" "$root/bin/busybox"
-for applet in sh mount umount mkdir cat cut readlink dirname basename test sleep awk dd sync sha256sum insmod poweroff rmdir rm ls ln tr; do
+for applet in sh mount umount mkdir cat cut readlink dirname basename test sleep awk dd sync sha256sum insmod poweroff rmdir rm ls ln tr mv touch cp; do
   ln -s busybox "$root/bin/$applet"
 done
+# Copy only required distro user-space tools and their dynamic dependencies
+# into the isolated guest. No host disk or host directories are attached.
+copy_guest_binary() {
+  local executable lib
+  executable=$(command -v "$1")
+  install -Dm755 "$executable" "$root/bin/$1"
+  if ldd "$executable" | grep -q 'not found'; then return 1; fi
+  while read -r lib; do
+    [[ "$lib" == /* && -f "$lib" ]]
+    install -Dm755 "$lib" "$root$lib"
+  done < <(ldd "$executable" | awk '/=> \/[^ ]+/ {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}')
+}
+for tool in btrfs mkfs.btrfs fsck.exfat; do copy_guest_binary "$tool"; done
 printf '#!/bin/sh\nset -eu\n' > "$root/load-modules.sh"
 declare -A seen
-for module in libcomposite usb_f_mass_storage usb_storage sd_mod exfat dummy_hcd; do
+for module in libcomposite usb_f_mass_storage usb_storage sd_mod exfat loop btrfs dummy_hcd; do
   # Missing modules are a genuine failure for this configured guest kernel.
   dependencies=$(modprobe -C /dev/null -d "$unpack" -S "$version" --show-depends "$module")
   while read -r action path _; do
@@ -100,7 +113,8 @@ for module in libcomposite usb_f_mass_storage usb_storage sd_mod exfat dummy_hcd
 done
 test -f "$root/modules/dummy_hcd.ko"
 # Fresh regular-file image; seed a read probe on the host before packing.
-image="$work/disposable.img"
+mkdir "$work/source"
+image="$work/source/disposable.img"
 python3 -m bench.prepare_image "$image" --size-mib 128
 mount -t exfat -o loop,nosuid,nodev,noexec "$image" "$work/mount"
 printf 'xiaomiauto disposable host probe\n' > "$work/mount/PROBE.TXT"
@@ -112,15 +126,17 @@ python3 -m bench.usb_plan "$image" dummy_udc.0 > "$root/usb-up.sh"
 python3 -m bench.usb_plan "$image" dummy_udc.0 --teardown-after-host-eject > "$root/usb-down.sh"
 mkdir -p "$root$(dirname "$image")"
 cp "$image" "$root$image"
+printf "%s\n" "$image" > "$root/image-path"
 head -c 1048576 /dev/zero | sha256sum | cut -d ' ' -f 1 > "$root/expected-sha"
 install -m 0755 "$repo/scripts/guest_usb_init.sh" "$root/init"
 # BusyBox is static; guest sees only virtual RAM and the synthetic backing image.
 (cd "$root" && find . -print0 | cpio --null -o --format=newc 2>/dev/null | gzip -1 > "$work/initramfs.gz")
-timeout 240s qemu-system-x86_64 -accel tcg,thread=multi -m 768 -smp 2 \
+timeout 240s qemu-system-x86_64 -accel tcg,thread=multi -m 1024 -smp 2 \
   -kernel "$kernel" -initrd "$work/initramfs.gz" \
   -append 'console=ttyS0 rdinit=/init panic=-1 quiet' \
   -display none -serial stdio -monitor none -nodefaults -nic none -no-reboot \
   2>&1 | tr -d '\r' | tee "$work/guest.log"
 grep -Fx VIRTUAL_USB_PASS "$work/guest.log"
 test "$(grep -c '^VIRTUAL_USB_ENUM speed_mbps=' "$work/guest.log")" = 2
-echo "Qualified isolated guest virtual gadget setup/read/write/flush/re-enumeration; physical qualification false"
+grep -Fx VIRTUAL_COW_COEXISTENCE_PASS "$work/guest.log"
+echo "Qualified isolated guest virtual gadget setup/read/write/flush/re-enumeration and read-only COW coexistence; physical qualification false"
