@@ -14,6 +14,7 @@ Use Python 3.10+ and FFmpeg on your PATH. No credentials, privileged mounts or n
 python3 -m unittest -v
 python3 -m sim scenarios/recovery.json --out runs/demo
 python3 -m sim scenarios/integrity.json
+python3 -m mvp.demo --out runs/micam-demo
 ```
 
 The [M0 software prototype](docs/mvp.md) also exercises a real filesystem, SQLite queue and receiver subprocess. For vehicle owners, start with the [Chinese field test cards](docs/owner-test-zh.md).

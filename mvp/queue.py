@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from .manifest import (MANIFEST, MAX_CHUNK, checked_path, digest, ident, load,
-                       sync_dir, sync_tree, verify)
+                       sync_dir, sync_tree, verify, write_file)
 from .receiver import MAX_FRAME
 
 class Queue:
@@ -84,10 +84,10 @@ class Queue:
                 self._set("warning","missing_pending_data")
         self.db.commit()
 
-    def observe(self, view, snapshot_id, *, reserve=0):
-        """Accept only independently finalized, immutable synthetic snapshot views.
+    def observe(self, view, snapshot_id, *, reserve=0, profile=None):
+        """Observe immutable synthetic or explicitly profiled candidate views.
         Two different identifiers with identical validated manifests are required.
-        Real vehicle layouts are intentionally not enabled.
+        Candidate layout is experimental and never automatically selected.
         """
         ident(snapshot_id)
         view = Path(view)
@@ -100,15 +100,30 @@ class Queue:
         with self.locked():
             self._recover()
             seen = set()
-            for folder in sorted(view.iterdir()):
+            if profile is not None:
+                from .micam import discover, event_manifest
+                try:
+                    folders = discover(view,profile)
+                except (ValueError,OSError):
+                    self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
+                    self._set("warning","unknown_candidate_layout")
+                    self.db.commit()
+                    counts["held"] += 1
+                    return counts
+            else:
+                folders = sorted(view.iterdir())
+            for folder in folders:
                 if folder.is_symlink() or not folder.is_dir():
                     counts["held"] += 1
                     continue
                 try:
-                    body,obj = load(folder)
-                    verify(folder, body)
-                    if obj["event"] != folder.name:
-                        raise ValueError("event directory mismatch")
+                    if profile is not None:
+                        body,obj = event_manifest(folder,profile)
+                    else:
+                        body,obj = load(folder)
+                        verify(folder, body)
+                        if obj["event"] != folder.name:
+                            raise ValueError("event directory mismatch")
                 except (ValueError,OSError):
                     counts["held"] += 1
                     continue
@@ -137,6 +152,9 @@ class Queue:
                 tmp = parent / (".incoming-" + e)
                 final = parent / e
                 shutil.copytree(folder,tmp,symlinks=True)
+                if profile is not None:
+                    # Only the independent spool receives our generated manifest.
+                    write_file(tmp / MANIFEST,body)
                 verify(tmp,body)
                 for p in tmp.rglob("*"):
                     if p.is_file():
@@ -149,7 +167,7 @@ class Queue:
                 counts["staged"] += 1
             # Require consecutive valid observations, not just any two scans.
             for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
-                if (d,e) not in seen:
+                if (d,e) not in seen and (profile is None or d == profile.device):
                     self.db.execute("DELETE FROM observations WHERE device=? AND event=?",(d,e))
             self.db.commit()
         return counts

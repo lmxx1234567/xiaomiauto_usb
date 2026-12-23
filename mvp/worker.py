@@ -10,7 +10,7 @@ _CAPTURE = ("power","snapshot_safe","recording_headroom","thermal_headroom")
 def capture_allowed(signals):
     return all(signals.get(name) is True for name in _CAPTURE)
 
-def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=1):
+def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=1, profile=None):
     """Process at most one immutable view and a bounded transfer tick.
 
     snapshots() returns a context manager yielding (path, id). It owns the
@@ -24,7 +24,7 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
         with snapshots() as snapshot:
             if snapshot is not None:
                 path,ident=snapshot
-                capture=queue.observe(path,ident,reserve=reserve)
+                capture=queue.observe(path,ident,reserve=reserve,profile=profile)
     current=signals()
     decision=decide(current,max_chunks * 256 * 1024)
     if not decision.bytes:

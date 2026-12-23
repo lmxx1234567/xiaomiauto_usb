@@ -15,6 +15,7 @@ def main():
     s.add_argument("view")
     s.add_argument("snapshot")
     s.add_argument("--reserve",type=int,default=0)
+    s.add_argument("--candidate-profile",help="experimental MiCam JSON profile; immutable snapshot only")
     s = sub.add_parser("status")
     s.add_argument("queue")
     s = sub.add_parser("transfer")
@@ -44,7 +45,9 @@ def main():
     else:
         q = Queue(a.queue)
         if a.command == "observe":
-            result = q.observe(a.view,a.snapshot,reserve=a.reserve)
+            from .micam import Profile
+            profile=Profile.load(a.candidate_profile) if a.candidate_profile else None
+            result = q.observe(a.view,a.snapshot,reserve=a.reserve,profile=profile)
         elif a.command == "status":
             result = q.status()
         else:

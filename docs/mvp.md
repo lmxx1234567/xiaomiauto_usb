@@ -92,3 +92,39 @@ an unattended scheduler.
 | #11/#12/#14 | Not tested | Bench, pilot and fixed-config 30-day test |
 
 No requirement is marked release-passed solely on this evidence.
+
+## Experimental MiCam candidate profile
+
+Public SU7 observations suggest `MiCam/SentryClips`; see
+[prior research](field-research.md). A testable adapter is now available via
+the explicit [candidate profile](../contracts/examples/micam-candidate-profile.json).
+Its nested event folders, timestamp grammar, four camera suffixes, sidecar
+allowlist and minimum clip duration are engineering assumptions, **not**
+confirmed YU7 facts. Adjust the profile after actual data is available; keep
+the vehicle-specific mode disabled by default.
+
+```sh
+python3 -m mvp.demo --out runs/micam-demo
+python3 -m unittest -v
+```
+
+The demo creates real test-pattern MP4s (two segments × four views), plus an
+invented metadata sidecar. It scans two separate fixture snapshots while
+offline, durably queues one event, removes the disposable source fixtures,
+then transfers and restores the original nine files. Missing camera tracks,
+unknown sidecars, corrupt MP4s, a missing sentry directory and a flat layout
+are held. A later changed file under an already staged event ID is a conflict.
+Source directories are never written. FFprobe checks readable MP4 video tracks
+and a configured minimum duration; this neither proves full decoded media
+integrity nor proves real event closure.
+
+To run the candidate adapter against already-isolated test views:
+
+```sh
+python3 -m mvp observe QUEUE VIEW1 snapshot1 --candidate-profile contracts/examples/micam-candidate-profile.json
+python3 -m mvp observe QUEUE VIEW2 snapshot2 --candidate-profile contracts/examples/micam-candidate-profile.json
+```
+
+Do not point it at a live backing volume. A physical USB snapshot adapter
+still needs validation; test results are synthetic, and CAP-001/EVT-001 are
+not yet release-passed.
