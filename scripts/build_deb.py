@@ -13,7 +13,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 NAME="xiaomiauto-usb"
-DEFAULT_VERSION="0.1.0~bench3"
+DEFAULT_VERSION="0.1.0~bench4"
 
 
 def copy_tree(source,target):

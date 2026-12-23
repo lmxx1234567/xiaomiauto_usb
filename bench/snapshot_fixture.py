@@ -47,6 +47,9 @@ def publish(source,inbox,sequence,reserve=0,*,copy=shutil.copytree):
                 with p.open("rb") as f:
                     os.fsync(f.fileno())
         sync_tree(view)
+        marker=staging/"FIXTURE"
+        with marker.open("xb") as f:
+            os.fsync(f.fileno())
         ready=staging/"READY"
         with ready.open("xb") as f:
             os.fsync(f.fileno())
