@@ -60,9 +60,18 @@ class Inbox:
         q=self.queue
         row=q.db.execute("SELECT value FROM status WHERE key='last_snapshot_sequence'").fetchone()
         last=row[0] if row else ""
-        for item in sorted(self.root.iterdir()):
+        entries=sorted(self.root.iterdir())
+        unfinished=[p.name.removeprefix(".publishing-") for p in entries
+                    if re.fullmatch(r"\.publishing-[0-9]{20}",p.name)
+                    and p.name.removeprefix(".publishing-")>last]
+        for item in entries:
             if not re.fullmatch(r"[0-9]{20}",item.name) or item.name <= last:
                 continue
+            if any(seq<=item.name for seq in unfinished):
+                raise SnapshotMountUnavailable("snapshot_publish_incomplete")
+            releasing=item/"RELEASING"
+            if releasing.exists() or releasing.is_symlink():
+                raise SnapshotMountUnavailable("snapshot_release_incomplete")
             view=item/"view"
             ready=item/"READY"
             if item.is_symlink() or view.is_symlink() or ready.is_symlink():
@@ -84,8 +93,11 @@ class Inbox:
             # point replays the same snapshot ID; staging remains idempotent.
             with q.locked():
                 q._set("last_snapshot_sequence",item.name)
+                q._set("snapshot_provider","ready")
                 q.db.commit()
             return
+        if unfinished:
+            raise SnapshotMountUnavailable("snapshot_publish_incomplete")
         yield None
 
 
@@ -99,11 +111,15 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0)
             try:
                 result=iteration(queue,signals,inbox.next,connect,
                                  quota=quota,reserve=reserve,max_chunks=16,profile=profile)
-            except SnapshotMountUnavailable:
+            except SnapshotMountUnavailable as exc:
+                reason=str(exc)
+                if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
+                    reason="snapshot_mount_unavailable"
                 with queue.locked():
-                    queue._set("warning","snapshot_mount_unavailable")
+                    queue._set("warning",reason)
+                    queue._set("snapshot_provider",reason)
                     queue.db.commit()
-                result={"capture":None,"transfer":"snapshot_mount_unavailable"}
+                result={"capture":None,"transfer":reason}
             except (OSError,ValueError):
                 # Do not log paths, credentials or source metadata.
                 with queue.locked():

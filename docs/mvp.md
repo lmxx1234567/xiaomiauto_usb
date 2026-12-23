@@ -141,7 +141,9 @@ the exact live read-only mount and backing image must verify before observation
 and cursor acknowledgement. An unmounted READY view is held for recovery. Do not use symlinks or link a live recording volume.
 The daemon records the last processed sequence in SQLite after staging returns.
 An incomplete lower sequence is not skipped; the provider must supply
-monotonic sequences, manage view storage and release acknowledged snapshots.
+monotonic sequences, manage view storage and release acknowledged snapshots. See
+[isolated storage recovery](storage-recovery.md) for the conservative COW
+reserve check, interrupted publication and release reconciliation.
 
 The policy provider atomically replaces a private JSON signal file with
 `observed_at_unix` (seconds) and explicit Boolean observations:
