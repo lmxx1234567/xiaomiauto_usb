@@ -1,0 +1,7 @@
+cm4_io_tray: 10500 triangles, closed 2-manifold edge counts, extent [176.0, 106.0, 31.6]
+cm4_io_lid: 3008 triangles, closed 2-manifold edge counts, extent [176.0, 106.0, 2.4]
+fit_cm4_io_body: 156 triangles, closed 2-manifold edge counts, extent [176.0, 106.0, 34.0]
+fit_cm4_io_with_cable: 234 triangles, closed 2-manifold edge counts, extent [211.0, 141.0, 34.0]
+fit_pi5_side_bay_concept: 156 triangles, closed 2-manifold edge counts, extent [120.0, 105.0, 35.0]
+fit_future_160x80x25: 156 triangles, closed 2-manifold edge counts, extent [160.0, 80.0, 25.0]
+fit_future_150x75x20: 156 triangles, closed 2-manifold edge counts, extent [150.0, 75.0, 20.0]

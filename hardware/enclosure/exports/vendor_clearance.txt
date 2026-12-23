@@ -1,0 +1,2 @@
+Bare carrier solids: 236
+Intersections > 0.01 mm3: []

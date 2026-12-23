@@ -1,0 +1,65 @@
+{
+  "cm4_io_tray": {
+    "bbox_mm": [
+      176.0,
+      106.0,
+      31.6
+    ],
+    "volume_mm3": 55616.6,
+    "approx_filament_g_at_1.24g_cm3": 69.0
+  },
+  "cm4_io_lid": {
+    "bbox_mm": [
+      176.0,
+      106.0,
+      2.4
+    ],
+    "volume_mm3": 33772.3,
+    "approx_filament_g_at_1.24g_cm3": 41.9
+  },
+  "fit_cm4_io_body": {
+    "bbox_mm": [
+      176.0,
+      106.0,
+      34.0
+    ],
+    "volume_mm3": 10942.1,
+    "approx_filament_g_at_1.24g_cm3": 13.6
+  },
+  "fit_cm4_io_with_cable": {
+    "bbox_mm": [
+      211.0,
+      141.0,
+      34.0
+    ],
+    "volume_mm3": 13505.3,
+    "approx_filament_g_at_1.24g_cm3": 16.7
+  },
+  "fit_pi5_side_bay_concept": {
+    "bbox_mm": [
+      120.0,
+      105.0,
+      35.0
+    ],
+    "volume_mm3": 10153.2,
+    "approx_filament_g_at_1.24g_cm3": 12.6
+  },
+  "fit_future_160x80x25": {
+    "bbox_mm": [
+      160.0,
+      80.0,
+      25.0
+    ],
+    "volume_mm3": 8452.4,
+    "approx_filament_g_at_1.24g_cm3": 10.5
+  },
+  "fit_future_150x75x20": {
+    "bbox_mm": [
+      150.0,
+      75.0,
+      20.0
+    ],
+    "volume_mm3": 7213.2,
+    "approx_filament_g_at_1.24g_cm3": 8.9
+  }
+}
