@@ -1,0 +1,21 @@
+[
+  {"op":"begin","event":"one","views":["front","rear"]},
+  {"op":"finish","event":"one"},
+  {"op":"tick","expect":{"result":"idle","verified":[]}},
+  {"op":"finish","event":"one","view":"rear"},
+  {"op":"set","hotspot":false},
+  {"op":"tick","expect":{"result":"no_hotspot","queued":["one"]}},
+  {"op":"overwrite","event":"one"},
+  {"op":"set","hotspot":true,"internet":false},
+  {"op":"tick","expect":{"result":"no_internet","sent":0}},
+  {"op":"set","internet":true},
+  {"op":"tick","limit":128,"expect":{"result":"partial","sent":128}},
+  {"op":"set","power":false},
+  {"op":"tick","expect":{"result":"off","sent":128}},
+  {"op":"set","power":true,"full":true},
+  {"op":"tick","expect":{"result":"full"}},
+  {"op":"set","full":false},
+  {"op":"tick","lose_ack":true,"expect":{"result":"lost_ack","verified":[]}},
+  {"op":"tick","expect":{"result":"receipt","verified":["one"],"queued":[]}},
+  {"op":"tick","expect":{"result":"idle"}}
+]

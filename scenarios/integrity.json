@@ -1,0 +1,14 @@
+[
+  {"op":"begin","event":"partial"},
+  {"op":"set","power":false},
+  {"op":"set","power":true},
+  {"op":"begin","event":"drive","kind":"drive"},
+  {"op":"finish","event":"drive"},
+  {"op":"tick","expect":{"result":"idle"}},
+  {"op":"begin","event":"two"},
+  {"op":"finish","event":"two"},
+  {"op":"tick","limit":128},
+  {"op":"corrupt","event":"two","view":"front"},
+  {"op":"tick","expect":{"result":"corrupt","verified":[]}},
+  {"op":"tick","expect":{"result":"receipt","verified":["two"]}}
+]

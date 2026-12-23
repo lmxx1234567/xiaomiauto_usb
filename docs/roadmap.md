@@ -1,0 +1,28 @@
+# Parallel development and integration gates
+
+Each row can start immediately. The last column states what must be true before the result can be used in a vehicle. GitHub issue labels identify workstreams. Milestones identify integration gates.
+
+| Area and story | Start independently | Handoff and integration dependency |
+|---|---|---|
+| [area:vehicle #1](https://github.com/lmxx1234567/xiaomiauto_usb/issues/1) · [#2](https://github.com/lmxx1234567/xiaomiauto_usb/issues/2) | Compare USB files before manual export. Independently log power and hotspot transitions. | Supply sanitized directory trees to events, timing traces to state and upload, and power limits to hardware. |
+| [area:hardware #3](https://github.com/lmxx1234567/xiaomiauto_usb/issues/3) | Compare board schematics, SSD endurance, power paths and enclosure options. | Deliver a bench BOM to USB. Check the measured vehicle power envelope before installation. |
+| [area:usb #4](https://github.com/lmxx1234567/xiaomiauto_usb/issues/4) | Automate gadget setup, teardown and host tests on disposable images. | Hand storage the image lifecycle and state the pressure metrics. Physical qualification needs a SuperSpeed peripheral board. |
+| [area:storage #5](https://github.com/lmxx1234567/xiaomiauto_usb/issues/5) | Exercise partial writes and wraparound on a local disk image. | Provide isolated views and a release protocol. Validate crash behavior against the USB writer. |
+| [area:events #6](https://github.com/lmxx1234567/xiaomiauto_usb/issues/6) | Group synthetic segments, views and metadata. | Emit a stable manifest. Enable vehicle-specific rules only after #1 confirms the layout. |
+| [area:state #7](https://github.com/lmxx1234567/xiaomiauto_usb/issues/7) | Replay noisy and missing signals and implement scheduling decisions. | Feed upload a reason and byte budget. Calibrate with #2 and USB latency results. |
+| [area:upload #8](https://github.com/lmxx1234567/xiaomiauto_usb/issues/8) | Exercise persistence, retry and quota accounting with a local sink. | Connect the hotspot and tunnel adapters. Match receipts with #9 before releasing queued copies. |
+| [area:nas #9](https://github.com/lmxx1234567/xiaomiauto_usb/issues/9) | Validate manifests and atomic publication in temporary directories. | Provide a restricted receiver and restore test. Confirm transport interoperability with #8. |
+| [area:sim #13](https://github.com/lmxx1234567/xiaomiauto_usb/issues/13) | Extend the in-process simulator with test subprocesses and loopback networking. | Supply repeatable failure injection to QA and run identical scenarios against real software adapters. |
+| [area:qa #10](https://github.com/lmxx1234567/xiaomiauto_usb/issues/10) | Define independent assertions and negative cases using the simulator. | Own the bench and vehicle reports in [#11](https://github.com/lmxx1234567/xiaomiauto_usb/issues/11) and [#12](https://github.com/lmxx1234567/xiaomiauto_usb/issues/12). |
+
+## Milestones
+
+1. **M0 · Feasibility and interfaces.** Run the two vehicle investigations in parallel with board selection and offline software tests. The first software demo is a synthetic multi-view event that survives an outage, is published once and can be restored. If only manual export works, document that limitation and reassess unattended capture before committing to hardware.
+2. **M1 · Bench integration.** Join the gadget and snapshot path to the software demo. Measure sustained throughput under concurrent backup, thermal behavior and power loss recovery. Use the [bench checklist](vehicle-check.md#bench-qualification).
+3. **M2 · Vehicle pilot.** With an approved power and thermal envelope, compare the original drive, recording alone and recording with backup enabled. Publish a compatibility report tied to the vehicle and firmware version, including rollback instructions.
+
+## Story tracking
+
+Use an issue for each independently testable story. Record blockers by issue number, assign the contributor and link the implementing PR. Close only when the story's acceptance evidence is attached. Use Todo, In Progress and Done on GitHub Projects, with Labels and Milestone visible.
+
+A maintainer with GitHub CLI Projects access can run `python3 scripts/sync_project.py` to create or reuse the user project, link this repository and import missing open stories. Reruns preserve existing item status. If needed, grant the local CLI the project scope with `gh auth refresh -h github.com -s project`. Repository and project visibility are separate settings.

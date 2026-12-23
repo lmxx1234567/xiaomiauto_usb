@@ -1,0 +1,44 @@
+# xiaomiauto_usb
+
+Back up completed Xiaomi EV sentry events over the vehicle's Wi-Fi hotspot to a remote NAS. Recording takes priority. The NAS handles browsing, playback and retention.
+
+**Development status** · The local simulator runs today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
+
+## Try a backup without a car
+
+Use Python 3.10+ and FFmpeg on your PATH. No credentials, privileged mounts or network access are needed.
+
+```sh
+python3 -m unittest -v
+python3 -m sim scenarios/recovery.json --out runs/demo
+python3 -m sim scenarios/integrity.json
+```
+
+The first scenario generates MP4 clips for two views, queues them offline, simulates source overwrite, interrupts an upload and loses the first receipt. Inspect `runs/demo/nas/archive/one/` and the final JSON trace. Use a new output directory each run or omit `--out` for automatic cleanup.
+
+## How the proposed device works
+
+```mermaid
+flowchart LR
+    Car[Vehicle USB host] --> Disk[Mass storage gadget]
+    Disk --> View[Isolated read-only view]
+    View --> Queue[Complete events in durable storage]
+    Queue --> Link[Vehicle hotspot and encrypted tunnel]
+    Link --> NAS[NAS staging and verification]
+    NAS --> Archive[Published archive]
+    NAS -->|Verified receipt| Queue
+```
+
+The first field test must establish whether sentry originals are written to USB automatically. A separate test measures the overlap between USB power, hotspot access and usable NAS connectivity. If the hotspot stops while parked, the device must resume when connectivity returns.
+
+The project adopts the owner-supplied manual recommendations for the exposed USB drive. Capacity must be at least 128 GB, sustained reads and writes must each reach 150 MB/s, and the device must operate from −25 °C to 70 °C. These targets still need physical verification.
+
+## Join a workstream
+
+- [Roadmap and parallel stories](docs/roadmap.md) · [Issues](https://github.com/lmxx1234567/xiaomiauto_usb/issues) · [Milestones](https://github.com/lmxx1234567/xiaomiauto_usb/milestones)
+- [Design and acceptance criteria](docs/design.md) · [Interface agreements](contracts/README.md)
+- [Vehicle test sheet](docs/vehicle-check.md) · [Simulator and fault coverage](docs/simulator.md)
+
+Pick an issue by its `area:*` label. Include a reproduction command and distinguish synthetic, bench and vehicle evidence. Keep footage, VINs, locations, network identifiers and credentials out of this public repository.
+
+Independent community project inspired by [TeslaUSB](https://github.com/marcone/teslausb). No affiliation with Xiaomi or Tesla.
