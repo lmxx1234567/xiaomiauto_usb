@@ -73,6 +73,19 @@ class TestMVP(unittest.TestCase):
         for name,data in self.clips.items():
             self.assertEqual((restored/name).read_bytes(),data)
 
+    def test_payload_limit_across_files_and_exact_commit(self):
+        self.clips = {"front.mp4":b"a"*200,"rear.mp4":b"b"*200}
+        self.body = encode(manifest("sample",self.clips))
+        self.stage()
+        self.assertEqual(self.transfer(payload_limit=250),"partial")
+        part = self.nas/"staging"/"demo"/"sample"
+        self.assertEqual((part/"front.mp4").stat().st_size,200)
+        self.assertEqual((part/"rear.mp4").stat().st_size,50)
+        self.assertEqual(self.transfer(payload_limit=150),"verified")
+        for invalid in (0,-1,True,1.5):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.transfer(payload_limit=invalid)
+
     def test_lost_receipt_reconcile(self):
         self.stage()
         class LostCommit:

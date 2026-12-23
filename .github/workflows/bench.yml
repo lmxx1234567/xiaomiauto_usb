@@ -28,6 +28,7 @@ jobs:
         run: |
           python3 -m sim scenarios/recovery.json
           python3 -m sim scenarios/integrity.json
+          python3 -m bench.scenario_parity
       - name: Build and check extracted package
         run: |
           python3 scripts/build_deb.py --out dist
@@ -83,6 +84,16 @@ jobs:
           sudo dpkg -i dist/*.deb
       - name: Verify Btrfs and exFAT on disposable loop files
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_storage.sh
+      - name: Verify actual NAS ENOSPC and resume on disposable bounded tmpfs
+        run: |
+          root=$(mktemp -d /tmp/xiaomiauto-ci-nas-full.XXXXXXXX)
+          cleanup() {
+            if mountpoint -q "$root"; then sudo umount "$root"; fi
+            rmdir "$root"
+          }
+          trap cleanup EXIT
+          sudo mount -t tmpfs -o size=8M,nosuid,nodev,noexec,uid="$(id -u)",gid="$(id -g)",mode=0700 tmpfs "$root"
+          python3 -m bench.nas_full "$root"
   usb-host-benchmark:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -109,6 +120,23 @@ jobs:
           assert r["negotiated_mbps"] is None and not r["physical_qualification"]
           assert r["write"]["bytes"] >= r["file_bytes"] and r["read"]["bytes"] > 0
           assert r["write"]["minimum_rolling_60s_MB_s"] is None
+          assert r["flush"]["samples"] == 10
+          PY
+          test -z "$(ls -A "$root/xiaomiauto-bench-fixture")"
+      - name: File-only complete 60-second rolling windows
+        run: |
+          root=$(mktemp -d)
+          mkdir "$root/xiaomiauto-bench-fixture"
+          xiaomiauto-usb host-benchmark --fixture-dir "$root/xiaomiauto-bench-fixture" --confirm-disposable --size-mib 128 --runtime 62 --flush-count 10 --reserve-mib 64 > "$root/result.json"
+          cat "$root/result.json"
+          python3 - "$root/result.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text())
+          assert not r["physical_qualification"] and r["negotiated_mbps"] is None
+          for phase in ("write","read"):
+              assert r[phase]["minimum_rolling_60s_MB_s"] is not None
+              assert r[phase]["minimum_rolling_60s_MB_s"] > 0
           assert r["flush"]["samples"] == 10
           PY
           test -z "$(ls -A "$root/xiaomiauto-bench-fixture")"

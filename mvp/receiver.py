@@ -4,6 +4,7 @@ The receiver root is private to its service account. Remote clients only use
 the framed protocol and cannot access the filesystem directly.
 """
 import base64
+import errno
 import fcntl
 import json
 import os
@@ -141,7 +142,9 @@ def serve(root, inp=None, out=None):
         try:
             req = json.loads(line)
             res = receiver.request(req)
-        except (ValueError, KeyError, TypeError, OSError):
+        except OSError as exc:
+            res = {"state":"full" if exc.errno in (errno.ENOSPC, errno.EDQUOT) else "error"}
+        except (ValueError, KeyError, TypeError):
             # Never expose private paths, content, credentials or exception text.
             res = {"state":"error"}
         out.write(json.dumps(res, separators=(",",":")).encode() + b"\n")

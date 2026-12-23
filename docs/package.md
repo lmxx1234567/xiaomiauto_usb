@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench7_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench8_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,10 +26,11 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench7_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench8_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
+xiaomiauto-usb scenario-parity
 ```
 
 The install contains source, examples, tests, the candidate profile, documents
@@ -198,3 +199,20 @@ qualifies the software path only if the job actually succeeds; it cannot
 establish physical data rates, power-on timing, or vehicle compatibility.
 
 See [storage lifecycle and recovery](storage-recovery.md) for headroom and restart handling.
+
+## Replay exact reference recovery and integrity scenarios
+
+Run `xiaomiauto-usb scenario-parity` on a disposable development host. Each
+original JSON step is compared against the reference model and two adapters:
+the real SQLite queue with a receiver subprocess, and the same queue with an
+ephemeral loopback TCP receiver. Synthetic MP4 only; no vehicle, external
+network or production NAS. Every step compares result, cumulative acknowledged
+payload bytes, queued and verified events. The report separately records
+actual receiver resume offsets and conservative application-level accounting.
+The full response in the original recovery sequence is explicitly injected;
+the separate small-filesystem test exercises real ENOSPC. A deliberately lost
+commit receipt closes the local connection or kills only its isolated child,
+then the persisted archive is reconciled on retry. All verified events are
+restored into fresh directories and checked against the independent source
+hashes. These are software-path results, not hardware power cuts or carrier
+traffic measurements.
