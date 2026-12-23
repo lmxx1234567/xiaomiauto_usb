@@ -128,3 +128,50 @@ python3 -m mvp observe QUEUE VIEW2 snapshot2 --candidate-profile contracts/examp
 Do not point it at a live backing volume. A physical USB snapshot adapter
 still needs validation; test results are synthetic, and CAP-001/EVT-001 are
 not yet release-passed.
+
+## Continuous software worker
+
+`python3 -m mvp.daemon` supplies the process loop for a trusted external
+snapshot and signal provider. For a disposable test inbox, publish
+directories with strictly increasing 20-digit sequence numbers, such as
+`00000000000000000001/view/` and `00000000000000000002/view/`; create a
+`READY` regular file beside each view only after the immutable source view
+is genuinely available. Do not use symlinks or link a live recording volume.
+The daemon records the last processed sequence in SQLite after staging returns.
+An incomplete lower sequence is not skipped; the provider must supply
+monotonic sequences, manage view storage and release acknowledged snapshots.
+
+The policy provider atomically replaces a private JSON signal file with
+`observed_at_unix` (seconds) and explicit Boolean observations:
+
+```json
+{
+  "observed_at_unix": 0,
+  "power": true,
+  "snapshot_safe": true,
+  "recording_headroom": true,
+  "thermal_headroom": true,
+  "hotspot": false,
+  "internet": false,
+  "nas": false,
+  "quota": true
+}
+```
+
+Zero is intentionally stale; the provider must supply a freshly observed
+time. Missing, future, stale or non-Boolean signals fail closed. Actual
+vehicle sensor thresholds and snapshot lifecycle remain unqualified.
+
+```sh
+python3 -m mvp.daemon --queue QUEUE --inbox INBOX --signals SIGNALS_JSON \
+  --candidate-profile contracts/examples/micam-candidate-profile.json \
+  --local NAS_TEST_DIRECTORY --quota 10000000 --reserve 0 --iterations 10
+```
+
+Omit `--iterations` for continuous operation. Use only disposable fixtures
+with `--reserve 0`; choose a real reserve before hardware use. The worker
+stages offline when the capture signals permit, pauses transfer on network
+holds, rechecks policy each chunk, and resumes pending work without repeating
+processed sequences. A dedicated lock prevents two daemon instances on the
+same queue. The loop's per-chunk process startup and redundant integrity checks
+are still performance concerns, not a measured throughput implementation.

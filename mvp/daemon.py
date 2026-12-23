@@ -1,0 +1,131 @@
+"""Unattended software-only service consuming externally produced safe snapshots.
+
+A trusted provider publishes strictly increasing snapshot directories and an
+atomic fresh signal record. It must never point view at a live exported volume.
+The service does not touch ConfigFS, Wi-Fi configuration, mounts or car power.
+"""
+import argparse
+import contextlib
+import fcntl
+import json
+import re
+import time
+from pathlib import Path
+
+from .micam import Profile
+from .queue import Queue, local_transport, ssh_transport
+from .worker import iteration
+
+SIGNALS=("power","snapshot_safe","recording_headroom","thermal_headroom",
+         "hotspot","internet","nas","quota")
+
+
+class SignalFile:
+    def __init__(self,path,max_age):
+        self.path=Path(path)
+        if not 0 < max_age <= 60:
+            raise ValueError("signal freshness must be 0–60 seconds")
+        self.max_age=max_age
+
+    def __call__(self):
+        try:
+            if not self.path.is_file() or self.path.is_symlink() or self.path.stat().st_size > 8192:
+                return {}
+            doc=json.loads(self.path.read_text())
+            now=time.time()
+            stamp=doc["observed_at_unix"]
+            if type(stamp) not in (int,float) or not 0 <= now-stamp <= self.max_age:
+                return {}
+            return {k:v for k in SIGNALS if type(v:=doc.get(k)) is bool}
+        except (OSError,ValueError,TypeError,KeyError):
+            return {}
+
+
+class Inbox:
+    def __init__(self,queue,root):
+        self.queue=queue
+        self.root=Path(root)
+        if (self.root.is_symlink() or not self.root.is_dir() or
+            self.root.resolve().is_relative_to(queue.root.resolve()) or
+            queue.root.resolve().is_relative_to(self.root.resolve())):
+            raise ValueError("snapshot inbox and queue must be separate directories")
+
+    @contextlib.contextmanager
+    def next(self):
+        q=self.queue
+        row=q.db.execute("SELECT value FROM status WHERE key='last_snapshot_sequence'").fetchone()
+        last=row[0] if row else ""
+        for item in sorted(self.root.iterdir()):
+            if not re.fullmatch(r"[0-9]{20}",item.name) or item.name <= last:
+                continue
+            view=item/"view"
+            ready=item/"READY"
+            if item.is_symlink() or view.is_symlink() or ready.is_symlink():
+                raise ValueError("unsafe snapshot entry")
+            if not item.is_dir() or not view.is_dir() or not ready.is_file():
+                # Producer must publish monotonically; do not skip an unfinished
+                # lower sequence and accidentally break consecutive validation.
+                break
+            yield view,item.name
+            # Commit only after a successful observe return. A crash before this
+            # point replays the same snapshot ID; staging remains idempotent.
+            with q.locked():
+                q._set("last_snapshot_sequence",item.name)
+                q.db.commit()
+            return
+        yield None
+
+
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0):
+    if poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
+        raise ValueError("invalid service limits")
+    with (queue.root/".daemon.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        i=0
+        while iterations==0 or i<iterations:
+            try:
+                result=iteration(queue,signals,inbox.next,connect,
+                                 quota=quota,reserve=reserve,max_chunks=1,profile=profile)
+            except (OSError,ValueError):
+                # Do not log paths, credentials or source metadata.
+                with queue.locked():
+                    queue._set("warning","adapter_error")
+                    queue.db.commit()
+                result={"capture":None,"transfer":"adapter_error"}
+            # Aggregate states only, no event names or locations.
+            print(json.dumps(result,separators=(",",":")),flush=True)
+            i+=1
+            if (iterations==0 or i<iterations) and result["transfer"] not in ("partial","verified"):
+                time.sleep(poll)
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--queue",required=True)
+    p.add_argument("--inbox",required=True)
+    p.add_argument("--signals",required=True)
+    p.add_argument("--candidate-profile",required=True)
+    p.add_argument("--quota",type=int,required=True)
+    p.add_argument("--reserve",type=int,required=True)
+    p.add_argument("--max-age",type=float,default=15)
+    p.add_argument("--poll",type=float,default=5)
+    p.add_argument("--iterations",type=int,default=0)
+    g=p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--local")
+    g.add_argument("--ssh")
+    p.add_argument("--known-hosts")
+    p.add_argument("--identity")
+    p.add_argument("--user",default="backup")
+    a=p.parse_args()
+    if a.ssh and not (a.known_hosts and a.identity):
+        p.error("--ssh requires --known-hosts and --identity")
+    queue=Queue(a.queue)
+    inbox=Inbox(queue,a.inbox)
+    signals=SignalFile(a.signals,a.max_age)
+    def connect():
+        return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user)
+    run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
+        quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations)
+
+if __name__=="__main__":
+    main()
