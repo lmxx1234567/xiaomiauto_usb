@@ -184,4 +184,17 @@ References: [Linux gadget configfs](https://docs.kernel.org/usb/gadget_configfs.
 [Linux dummy_hcd source](https://github.com/torvalds/linux/blob/master/drivers/usb/gadget/udc/dummy_hcd.c),
 [fio completion logs](https://fio.readthedocs.io/en/latest/fio_doc.html#log-file-formats).
 
+When the hosted Azure kernel lacks dummy_hcd, the independent QEMU CI job
+extracts the Ubuntu generic kernel and required modules from signed distro
+packages. If the generic distro kernel also omits dummy_hcd, CI builds only
+that driver from the exact matching Ubuntu source and headers for the guest
+(not loaded into the runner). It builds a minimal disposable initramfs and boots it with no attached
+host disk, host directory or network. It runs the same generated ConfigFS
+setup and teardown plans inside the guest. A unique dummy_hcd host disk must
+enumerate with the lab USB identity, return a seed probe, accept an independent
+write and flush, disappear on teardown, and return the expected SHA-256 on
+re-enumeration. Two virtual setup-to-first-read timings are recorded. This
+qualifies the software path only if the job actually succeeds; it cannot
+establish physical data rates, power-on timing, or vehicle compatibility.
+
 See [storage lifecycle and recovery](storage-recovery.md) for headroom and restart handling.
