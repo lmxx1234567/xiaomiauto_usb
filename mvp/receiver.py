@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .manifest import (MANIFEST, MAX_CHUNK, MAX_MANIFEST, checked_path,
-                       digest, hash_file, ident, load, parse, regular,
+                       digest, hash_file, ident, inspect, load, parse, regular,
                        sync_dir, sync_tree, verify, write_file)
 
 MAX_FRAME = 2 * MAX_MANIFEST + 2 * MAX_CHUNK
@@ -102,11 +102,13 @@ class Receiver:
                 path = checked_path(dest, name)
                 if not path.exists() or path.stat().st_size != f["bytes"]:
                     return {"state":"partial"}
+            inspect(dest,body)
+            for name,f in files.items():
+                path=checked_path(dest,name)
                 if hash_file(path) != f["sha256"]:
                     path.unlink()
                     sync_dir(path.parent)
                     return {"state":"corrupt"}
-            verify(dest, body)
             sync_tree(dest)
             if final.exists():
                 raise ValueError("publication race")

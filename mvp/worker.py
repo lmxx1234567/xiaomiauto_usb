@@ -4,6 +4,7 @@ The signals provider must supply fresh independent observations. The default
 is unknown (no staging or upload). Freshness and calibration are responsibilities of the hardware adapter.
 """
 from .policy import decide
+from .manifest import MAX_CHUNK
 
 _CAPTURE = ("power","snapshot_safe","recording_headroom","thermal_headroom")
 
@@ -26,10 +27,19 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
                 path,ident=snapshot
                 capture=queue.observe(path,ident,reserve=reserve,profile=profile)
     current=signals()
-    decision=decide(current,max_chunks * 256 * 1024)
+    decision=decide(current,max_chunks * MAX_CHUNK)
     if not decision.bytes:
         result=queue.transfer(None,quota=quota,allow=False,reason=decision.reason)
+    elif not queue.has_pending():
+        result=queue.transfer(None,quota=quota,allow=False,reason="idle")
     else:
-        with connect() as transport:
-            result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks)
+        def permit():
+            return decide(signals(),max_chunks * MAX_CHUNK).reason
+        # Recheck after queue recovery and before establishing a network session.
+        ready=permit()
+        if ready != "ready":
+            result=queue.transfer(None,quota=quota,allow=False,reason=ready)
+        else:
+            with connect() as transport:
+                result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,permit=permit)
     return {"capture":capture,"transfer":result}

@@ -173,5 +173,16 @@ with `--reserve 0`; choose a real reserve before hardware use. The worker
 stages offline when the capture signals permit, pauses transfer on network
 holds, rechecks policy each chunk, and resumes pending work without repeating
 processed sequences. A dedicated lock prevents two daemon instances on the
-same queue. The loop's per-chunk process startup and redundant integrity checks
-are still performance concerns, not a measured throughput implementation.
+same queue. The worker performs bounded batches of at most 16 chunks and checks fresh
+policy before every request. The receiver independently verifies file hashes
+before publication, while the sender validates inventory and sizes during
+normal transfer and rehashes the spool on a receiver corruption report. No
+connection is opened on idle polls. The producer cursor acknowledges a consumed
+view, not an archived event; possible low-space/source-rotation gaps are latched
+in status. Per-batch startup, base64 framing and staging I/O remain throughput
+concerns pending T03/T04/T02 measurements.
+
+Run `python3 -m bench.transfer_scale` for a 100 MiB local subprocess bench.
+Review evidence: 25 receiver starts across 400 payload chunks, zero repeated
+sender hash bytes during transfer, no starts on three idle polls, and a
+byte-verified archive. Cloud filesystem timing is not vehicle throughput.

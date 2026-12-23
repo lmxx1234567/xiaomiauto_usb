@@ -85,7 +85,7 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0)
         while iterations==0 or i<iterations:
             try:
                 result=iteration(queue,signals,inbox.next,connect,
-                                 quota=quota,reserve=reserve,max_chunks=1,profile=profile)
+                                 quota=quota,reserve=reserve,max_chunks=16,profile=profile)
             except (OSError,ValueError):
                 # Do not log paths, credentials or source metadata.
                 with queue.locked():

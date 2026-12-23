@@ -92,7 +92,8 @@ def load(root):
     body = p.read_bytes()
     return body, parse(body)
 
-def verify(root, body=None):
+def inspect(root, body=None):
+    """Validate paths, exact inventory and lengths without rehashing payload."""
     actual, obj = load(root)
     if body is not None and body != actual:
         raise ValueError("manifest changed")
@@ -107,7 +108,14 @@ def verify(root, body=None):
         raise ValueError("missing or undeclared files")
     for f in obj["files"]:
         path = checked_path(root, f["name"])
-        if path.stat().st_size != f["bytes"] or hash_file(path) != f["sha256"]:
+        if path.stat().st_size != f["bytes"]:
+            raise ValueError("file length mismatch")
+    return actual,obj
+
+def verify(root, body=None):
+    actual,obj = inspect(root,body)
+    for f in obj["files"]:
+        if hash_file(checked_path(root,f["name"])) != f["sha256"]:
             raise ValueError("file verification failed")
     return actual
 

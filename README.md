@@ -2,7 +2,7 @@
 
 Back up completed Xiaomi EV sentry events over the vehicle's Wi-Fi hotspot to a remote NAS. Recording takes priority. The NAS handles browsing, playback and retention.
 
-**Development status** · The local simulator runs today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
+**Development status** · The local simulator and bench-only software pipeline run today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
 
 [Product vision](VISION.md) · [Performance and reliability requirements](docs/requirements.md) · [Acceptance tests](docs/acceptance.md) · [Roadmap](docs/roadmap.md)
 

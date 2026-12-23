@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from .manifest import (MANIFEST, MAX_CHUNK, checked_path, digest, ident, load,
+from .manifest import (MANIFEST, MAX_CHUNK, checked_path, digest, ident, inspect, load,
                        sync_dir, sync_tree, verify, write_file)
 from .receiver import MAX_FRAME
 
@@ -36,6 +36,9 @@ class Queue:
             period TEXT PRIMARY KEY, payload INTEGER, framed INTEGER,
             reserved INTEGER);
           CREATE TABLE IF NOT EXISTS status (key TEXT PRIMARY KEY,value TEXT);
+          CREATE TABLE IF NOT EXISTS unarchived (
+            device TEXT, event TEXT, hash TEXT, reason TEXT,
+            PRIMARY KEY(device,event,hash));
         """)
         self.db.commit()
         sync_dir(self.root)
@@ -130,6 +133,10 @@ class Queue:
                 d,e = obj["device"],obj["event"]
                 h = digest(body)
                 seen.add((d,e))
+                changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
+                                          WHERE device=? AND event=? AND hash<>? AND reason='space_pressure'""",(d,e,h))
+                if changed.rowcount:
+                    self._set("warning","possible_source_gap")
                 existing = self.db.execute("SELECT hash FROM events WHERE device=? AND event=?", (d,e)).fetchone()
                 if existing:
                     if existing[0] != h:
@@ -145,6 +152,8 @@ class Queue:
                 if shutil.disk_usage(self.spool).free < total + reserve:
                     counts["held"] += 1
                     self._set("warning","space_pressure")
+                    self.db.execute("INSERT OR REPLACE INTO unarchived VALUES (?,?,?,?)",
+                                    (d,e,h,"space_pressure"))
                     continue
                 parent = self.spool / d
                 parent.mkdir(exist_ok=True, mode=0o700)
@@ -164,11 +173,16 @@ class Queue:
                 tmp.rename(final)
                 sync_dir(parent)
                 self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",(d,e,h,time.time(),"pending"))
+                self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
                 counts["staged"] += 1
             # Require consecutive valid observations, not just any two scans.
             for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
                 if (d,e) not in seen and (profile is None or d == profile.device):
                     self.db.execute("DELETE FROM observations WHERE device=? AND event=?",(d,e))
+                    changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
+                                              WHERE device=? AND event=? AND reason='space_pressure'""",(d,e))
+                    if changed.rowcount:
+                        self._set("warning","possible_source_gap")
             self.db.commit()
         return counts
 
@@ -199,7 +213,7 @@ class Queue:
         return transport.request(frame)
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
-                 max_chunks=16, allow=False, reason="policy_unknown"):
+                 max_chunks=16, allow=False, reason="policy_unknown", permit=None):
         if min(quota,overhead,max_chunks) < 0:
             raise ValueError("invalid limits")
         with self.locked():
@@ -222,14 +236,17 @@ class Queue:
                 return done(state)
             path = self.spool / d / e
             try:
-                body = verify(path)
+                body,obj = inspect(path)
             except (ValueError,OSError):
                 return quarantine("invalid_spool")
             if digest(body) != h:
                 return quarantine("conflict")
-            _,obj = load(path)
             encoded = base64.b64encode(body).decode()
             def call(op, **args):
+                if permit is not None:
+                    hold=permit()
+                    if hold != "ready":
+                        return {"state":hold}
                 return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead)
             def receipt(res):
                 if res.get("receipt") != h:
@@ -274,9 +291,21 @@ class Queue:
                 reply = call("commit")
                 if reply["state"] == "conflict":
                     return quarantine("conflict")
+                if reply["state"] == "corrupt":
+                    # The NAS rejected a hash. Recheck the local immutable spool
+                    # once to distinguish local damage from a bad remote part.
+                    try:
+                        verify(path,body)
+                    except (ValueError,OSError):
+                        return quarantine("invalid_spool")
                 return receipt(reply) if reply["state"] == "receipt" else done(reply["state"])
             except (OSError,ValueError,KeyError,TypeError,EOFError):
                 return done("transport_error")
+
+    def has_pending(self):
+        with self.locked():
+            self._recover()
+            return self.db.execute("SELECT 1 FROM events WHERE state='pending' LIMIT 1").fetchone() is not None
 
     def status(self):
         with self.locked():
@@ -285,6 +314,8 @@ class Queue:
             return dict(pending=pending,oldest_pending_age_seconds=max(0,time.time()-oldest) if oldest is not None else None,
                         verified=self.db.execute("SELECT COUNT(*) FROM events WHERE state='verified'").fetchone()[0],
                         quarantined=self.db.execute("SELECT COUNT(*) FROM events WHERE state='quarantined'").fetchone()[0],
+                        unarchived_space_pressure=self.db.execute("SELECT COUNT(*) FROM unarchived WHERE reason='space_pressure'").fetchone()[0],
+                        possible_source_gaps=self.db.execute("SELECT COUNT(*) FROM unarchived WHERE reason='source_missing'").fetchone()[0],
                         free_bytes=shutil.disk_usage(self.spool).free,
                         status=dict(self.db.execute("SELECT key,value FROM status")),
                         usage=[dict(zip(("period","payload_attempted","framed_request_bytes","reserved_bytes"),r))
