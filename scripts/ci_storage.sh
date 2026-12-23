@@ -56,11 +56,13 @@ write_fixture() {
     done
     printf '{"synthetic":true}\n' > "$event/loc.json"
   fi
+  # Force real retained COW extents when the live image is changed in place.
+  dd if=/dev/urandom of="$live/cow.bin" bs=1M count=8 conv=notrunc status=none
   sync -f "$live"
   umount "$live"
 }
 publish() {
-  xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$1" > "$work/publish.sh"
+  xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$1" --reserve-mib 64 > "$work/publish.sh"
   sh "$work/publish.sh"
   test -f "$inbox/$1/READY"
   mountpoint -q "$inbox/$1/view"
@@ -75,10 +77,54 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x120:rate=10 -t
 write_fixture original
 publish "$one"
 test "$(cat "$inbox/$one/view/test.txt")" = original
+before_hash=$(sha256sum "$inbox/$one/view/cow.bin" | cut -d ' ' -f 1)
+# Crash-equivalent state before READY/rename: valid isolated snapshot remains.
+umount "$inbox/$one/view"
+mv -- "$inbox/$one" "$inbox/.publishing-$one"
+rm -- "$inbox/.publishing-$one/READY"
+if xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$two" --reserve-mib 64 > "$work/unexpected.sh"; then
+  echo "Later publication must not bypass earlier crash residue" >&2
+  exit 1
+fi
+xiaomiauto-usb storage-plan resume-publish "$inbox" "$one" > "$work/resume-publish.sh"
+sh "$work/resume-publish.sh"
+test -f "$inbox/$one/READY"
+test "$(sha256sum "$inbox/$one/view/cow.bin" | cut -d ' ' -f 1)" = "$before_hash"
+exclusive_before=$(btrfs filesystem du -s --raw "$inbox/$one/snapshot/disposable.img" | awk 'NR==2{print $2}')
 write_fixture changed
 publish "$two"
 test "$(cat "$inbox/$one/view/test.txt")" = original
 test "$(cat "$inbox/$two/view/test.txt")" = changed
+test "$(sha256sum "$inbox/$one/view/cow.bin" | cut -d ' ' -f 1)" = "$before_hash"
+test "$(sha256sum "$inbox/$two/view/cow.bin" | cut -d ' ' -f 1)" != "$before_hash"
+exclusive_after=$(btrfs filesystem du -s --raw "$inbox/$one/snapshot/disposable.img" | awk 'NR==2{print $2}')
+[[ "$exclusive_before" =~ ^[0-9]+$ && "$exclusive_after" =~ ^[0-9]+$ ]]
+test "$exclusive_after" -gt "$exclusive_before"
+printf 'COW retained exclusive bytes before=%s after=%s\n' "$exclusive_before" "$exclusive_after"
+# Lower actual available space on the disposable Btrfs filesystem with a
+# bounded, allocated filler OUTSIDE the recording and inbox directories.
+# Keep at least the computed reserve margin, never pack the filesystem full.
+headroom=$(xiaomiauto-usb storage-headroom "$image" "$inbox" --reserve-mib 64)
+fill_bytes=$(python3 - "$headroom" <<'PY_SPACE'
+import json,sys
+r=json.loads(sys.argv[1])
+assert r["allowed"],r
+print(r["estimated_available_bytes"]-r["required_bytes"]+16*1024*1024)
+PY_SPACE
+)
+fallocate -l "$fill_bytes" "$fs/ci-reserve-filler"
+sync -f "$fs"
+xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$three" --reserve-mib 64 > "$work/low-space.sh"
+if sh "$work/low-space.sh"; then
+  echo "Insufficient actual COW headroom was accepted" >&2
+  exit 1
+fi
+test ! -e "$inbox/$three" && test ! -e "$inbox/.publishing-$three"
+test "$(sha256sum "$inbox/$one/view/cow.bin" | cut -d ' ' -f 1)" = "$before_hash"
+# Release only the newly created filler, not any source or snapshot.
+rm -- "$fs/ci-reserve-filler"
+btrfs filesystem sync "$fs"
+xiaomiauto-usb storage-headroom "$image" "$inbox" --reserve-mib 64
 # Reboot-equivalent detach with persisted READY + later valid snapshot.
 umount "$inbox/$one/view"
 worker_user=${SUDO_USER:?hosted runner invoking sudo required}
@@ -145,7 +191,7 @@ PY_VERIFY
 # Destroy only the NEW disposable image's contents for a negative test.
 truncate -s 0 "$image"
 truncate -s 128M "$image"
-xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$three" > "$work/publish.sh"
+xiaomiauto-usb storage-plan snapshot "$image" "$inbox" "$three" --reserve-mib 64 > "$work/publish.sh"
 if sh "$work/publish.sh"; then
   echo "Invalid filesystem was accepted" >&2
   exit 1
@@ -154,6 +200,14 @@ test ! -e "$inbox/$three"
 test ! -e "$inbox/.publishing-$three/READY"
 test "$(cat "$inbox/$one/view/test.txt")" = original
 test "$(cat "$inbox/$two/view/test.txt")" = changed
+# Crash-equivalent release after persisted intent + actual unmount/delete.
+# This is only after the worker has consumed and verified both views.
+touch "$inbox/$one/RELEASING"
+sync -f "$inbox/$one"
+umount "$inbox/$one/view"
+btrfs subvolume delete "$inbox/$one/snapshot"
+sync -f "$inbox"
 release "$one"
+release "$one" # idempotent retry even after target has gone
 release "$two"
 echo "Qualified Btrfs/exFAT isolation, atomic publish, rejection and release on the hosted Linux runner"

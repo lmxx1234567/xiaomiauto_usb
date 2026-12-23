@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench6_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench7_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench6_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench7_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -196,3 +196,5 @@ write and flush, disappear on teardown, and return the expected SHA-256 on
 re-enumeration. Two virtual setup-to-first-read timings are recorded. This
 qualifies the software path only if the job actually succeeds; it cannot
 establish physical data rates, power-on timing, or vehicle compatibility.
+
+See [storage lifecycle and recovery](storage-recovery.md) for headroom and restart handling.

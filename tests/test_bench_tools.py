@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from bench.prepare_image import prepare
-from bench.storage_plan import snapshot_commands,release_commands,remount_commands
+from bench.storage_plan import snapshot_commands,release_commands,remount_commands,resume_publish_commands
 from bench.usb_plan import commands,teardown_commands
 
 class TestBenchTools(unittest.TestCase):
@@ -48,6 +48,7 @@ class TestBenchTools(unittest.TestCase):
             root=Path(d)
             snap=root/"00000000000000000002"
             (snap/"snapshot").mkdir(parents=True)
+            (snap/"snapshot/disposable.img").touch()
             (snap/"view").mkdir()
             (snap/"READY").touch()
             with self.assertRaises(ValueError):
@@ -70,3 +71,28 @@ class TestBenchTools(unittest.TestCase):
             self.assertTrue(any("fsck.exfat -n" in line for line in plan))
             self.assertTrue(any("xiaomiauto-usb snapshot-check" in line for line in plan))
             subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(plan),text=True,check=True)
+
+
+    def test_release_after_interruption_and_unpublished_sequence(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source=root/"source";source.mkdir()
+            image=source/"disposable.img";image.touch()
+            inbox=root/"inbox";inbox.mkdir()
+            one="00000000000000000001";two="00000000000000000002"
+            stage=inbox/(".publishing-"+one)
+            (stage/"snapshot").mkdir(parents=True)
+            (stage/"snapshot/disposable.img").touch()
+            with self.assertRaises(ValueError):
+                snapshot_commands(image,inbox,two)
+            plan=resume_publish_commands(inbox,one)
+            self.assertTrue(any("fsck.exfat -n" in line for line in plan))
+            self.assertTrue(any("mv -T" in line for line in plan))
+            subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(plan),text=True,check=True)
+            # Simulate crash after the consumed subvolume was deleted.
+            item=inbox/two;item.mkdir()
+            (item/"RELEASING").touch();(item/"READY").touch();(item/"view").mkdir()
+            cmds=release_commands(inbox,two,two)
+            subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(cmds),text=True,check=True)
+            self.assertTrue(any("test -f" in line and "RELEASING" in line for line in cmds))
+            self.assertTrue((item/"READY").is_file())

@@ -12,6 +12,7 @@ case "${1:-}" in
   host-benchmark) shift; exec python3 -P -m bench.host_benchmark "$@" ;;
   usb-probe) shift; exec python3 -P -m bench.usb_probe "$@" ;;
   snapshot-check) shift; exec python3 -P -m mvp.snapshot_mount "$@" ;;
+  storage-headroom) shift; exec python3 -P -m bench.storage_headroom "$@" ;;
   storage-plan) shift; exec python3 -P -m bench.storage_plan "$@" ;;
   fixture-snapshot) shift; exec python3 -P -m bench.snapshot_fixture "$@" ;;
   *) exec python3 -P -m mvp "$@" ;;

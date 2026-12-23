@@ -87,3 +87,11 @@ class TestDaemon(unittest.TestCase):
         with self.assertRaises(SnapshotMountUnavailable):
             with Inbox(self.queue,self.inbox,kind="fixture").next():
                 self.fail("loop snapshot in fixture mode")
+
+    def test_later_ready_refused_if_earlier_publish_incomplete(self):
+        (self.inbox/".publishing-00000000000000000001").mkdir()
+        self.publish(2)
+        with self.assertRaisesRegex(SnapshotMountUnavailable,"snapshot_publish_incomplete"):
+            with Inbox(self.queue,self.inbox,kind="fixture").next():
+                self.fail("must not skip unpublished earlier sequence")
+        self.assertNotIn("last_snapshot_sequence",self.queue.status()["status"])
