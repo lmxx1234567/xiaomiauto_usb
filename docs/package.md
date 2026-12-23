@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench4_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench5_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench4_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench5_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -148,3 +148,38 @@ unmounting it. Directory-only synthetic fixtures require
 `--snapshot-kind fixture` and the FIXTURE marker written by the fixture provider.
 Do not switch a physical snapshot to fixture mode to bypass a hold. A restored
 mount is not evidence of live USB capture or power-off durability.
+
+## Host-side file benchmark (T02 tool, not a qualification)
+
+On a Linux reference host, install `fio`, mount only the designated disposable
+XIAOMBENCH exFAT gadget, and explicitly consent to a file-only benchmark:
+
+```sh
+sudo xiaomiauto-usb host-benchmark --mount /path/to/bench-mount --confirm-disposable \
+  --size-mib 32768 --runtime 120 --flush-count 100 --reserve-mib 1024 > host-bench.json
+```
+
+The tool checks the exact mount and dedicated USB lab identity/label and reads
+negotiated Mbit/s from the USB host sysfs node. It creates one unique regular
+test file, never formats or writes raw disks, runs separate direct fio write
+and read workloads and 1 MiB buffered write + fsync measurements, then removes
+only its own test file. It checks that the write covers the selected working
+set before reading; choose a working set beyond relevant RAM/SSD cache while
+allowing enough runtime to write it. One-second completion-byte bins are
+reconciled with fio's total bytes; the minimum 60-second rolling MB/s uses only
+complete windows with one-second steps, and is null if no full window exists.
+Flush latency is time spent in fsync after each write, not total write latency.
+The test does not qualify recording concurrence, temperature, physical power,
+or a cold boot. Avoid testing on the active recorder.
+
+The dedicated hosted runner virtual test uses Linux dummy_hcd, fresh exFAT
+regular-file backing storage, actual gadget setup, verified host enumeration
+and read/write, safe teardown, and repeat enumeration (setup-to-first-read
+timing, not power-on latency). A missing kernel module is explicitly BLOCKED,
+never a virtual test pass. Even a simulated 5000 Mbit/s is not physical
+SuperSpeed or a performance gate. The shorter file-only CI path exercises
+logging/cleanup even when dummy_hcd is unavailable.
+
+References: [Linux gadget configfs](https://docs.kernel.org/usb/gadget_configfs.html),
+[Linux dummy_hcd source](https://github.com/torvalds/linux/blob/master/drivers/usb/gadget/udc/dummy_hcd.c),
+[fio completion logs](https://fio.readthedocs.io/en/latest/fio_doc.html#log-file-formats).

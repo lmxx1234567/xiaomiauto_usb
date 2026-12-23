@@ -83,3 +83,34 @@ jobs:
           sudo dpkg -i dist/*.deb
       - name: Verify Btrfs and exFAT on disposable loop files
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_storage.sh
+  usb-host-benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install file benchmark and virtual USB dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends fio exfatprogs kmod usbutils ffmpeg openssh-client
+          python3 scripts/build_deb.py --out dist
+          sudo dpkg -i dist/*.deb
+      - name: File-only benchmark on disposable fixture
+        run: |
+          root=$(mktemp -d)
+          mkdir "$root/xiaomiauto-bench-fixture"
+          xiaomiauto-usb host-benchmark --fixture-dir "$root/xiaomiauto-bench-fixture" --confirm-disposable --size-mib 128 --runtime 3 --flush-count 10 --reserve-mib 64 > "$root/result.json"
+          cat "$root/result.json"
+          python3 - "$root/result.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_text())
+          assert r["negotiated_mbps"] is None and not r["physical_qualification"]
+          assert r["write"]["bytes"] >= r["file_bytes"] and r["read"]["bytes"] > 0
+          assert r["write"]["minimum_rolling_60s_MB_s"] is None
+          assert r["flush"]["samples"] == 10
+          PY
+          test -z "$(ls -A "$root/xiaomiauto-bench-fixture")"
+      - name: Virtual USB capability and disposable gadget smoke
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_usb.sh
