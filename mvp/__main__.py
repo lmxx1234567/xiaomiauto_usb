@@ -23,6 +23,7 @@ def main():
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--local")
     g.add_argument("--ssh")
+    s.add_argument("--ssh-port",type=int,default=22)
     s.add_argument("--known-hosts")
     s.add_argument("--identity")
     s.add_argument("--user",default="backup")
@@ -57,7 +58,7 @@ def main():
             if not a.allow:
                 result = q.transfer(None,quota=a.quota,period=a.period)
             else:
-                with (local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user)) as t:
+                with (local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)) as t:
                     result = q.transfer(t,quota=a.quota,overhead=a.overhead,period=a.period,
                                         max_chunks=a.max_chunks,allow=True)
     print(json.dumps(result,indent=2))

@@ -323,9 +323,9 @@ class Queue:
 
 class ProcessTransport:
     """One subprocess per transfer tick. SSH is optional; no shell interpolation."""
-    def __init__(self, argv):
+    def __init__(self, argv, env=None):
         self.process = subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                                        stderr=subprocess.DEVNULL)
+                                        stderr=subprocess.DEVNULL,env=env)
     def request(self, frame):
         p = self.process
         deadline = time.monotonic()+30
@@ -375,14 +375,19 @@ class ProcessTransport:
         self.close()
 
 def local_transport(root):
-    return ProcessTransport([sys.executable,"-m","mvp","serve",str(root)])
+    return ProcessTransport([sys.executable,"-P","-m","mvp","serve",str(root)],
+                            env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
 
-def ssh_transport(host, known_hosts, identity, user):
+def ssh_transport(host, known_hosts, identity, user, port=22):
     # Host/user are configuration, never taken from a manifest.
     import re
     if not re.fullmatch(r"[A-Za-z0-9._:-]+",host) or host.startswith("-") or not re.fullmatch(r"[A-Za-z0-9_-]+",user):
         raise ValueError("invalid SSH destination")
-    return ProcessTransport(["ssh","-T","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("invalid SSH port")
+    return ProcessTransport(["ssh","-F","/dev/null","-T","-p",str(port),"-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
                              "-o","UserKnownHostsFile="+str(known_hosts),"-o","GlobalKnownHostsFile=/dev/null",
-                             "-o","IdentitiesOnly=yes","-o","ConnectTimeout=8","-o","ServerAliveInterval=5",
+                             "-o","IdentitiesOnly=yes","-o","IdentityAgent=none","-o","ClearAllForwardings=yes",
+                             "-o","PasswordAuthentication=no","-o","KbdInteractiveAuthentication=no",
+                             "-o","ConnectTimeout=8","-o","ServerAliveInterval=5",
                              "-o","ServerAliveCountMax=2","-i",str(identity),"-l",user,host])

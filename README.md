@@ -8,7 +8,7 @@ Back up completed Xiaomi EV sentry events over the vehicle's Wi-Fi hotspot to a 
 
 ## Try a backup without a car
 
-Use Python 3.10+ and FFmpeg on your PATH. No credentials, privileged mounts or network access are needed.
+Use Python 3.11+ and FFmpeg on your PATH. No credentials, privileged mounts or network access are needed.
 
 ```sh
 python3 -m unittest -v
