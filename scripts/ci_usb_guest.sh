@@ -39,6 +39,31 @@ if [[ ! -d "$unpack/lib/modules/$version" && -d "$unpack/usr/lib/modules/$versio
 fi
 test -d "$unpack/lib/modules/$version"
 depmod -b "$unpack" "$version"
+if ! modprobe -C /dev/null -d "$unpack" -S "$version" --show-depends dummy_hcd >/dev/null 2>&1; then
+  # Generic distro kernels may omit this optional debugging driver as well.
+  # Build the exact same Ubuntu source revision against its matching headers;
+  # never insert the resulting module into the running host kernel.
+  pkg_version=$(dpkg-deb -f "$work/downloads"/"${package}"_*.deb Version)
+  linux_base="${version%%-*}"
+  apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+    "linux-headers-$version=$pkg_version" build-essential gcc-13
+  (
+    cd "$work/downloads"
+    apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 download "linux-source-$linux_base=$pkg_version"
+  )
+  mkdir "$work/source" "$work/external-module"
+  dpkg-deb -x "$work/downloads"/linux-source-*.deb "$work/source"
+  source_tar=$(find "$work/source/usr/src" -type f -name 'linux-source-*.tar.*' -print -quit)
+  test -f "$source_tar"
+  member=$(tar -tf "$source_tar" | awk '/\/drivers\/usb\/gadget\/udc\/dummy_hcd.c$/ {print; n++} END {if(n!=1)exit 1}')
+  tar -xOf "$source_tar" "$member" > "$work/external-module/dummy_hcd.c"
+  printf 'obj-m += dummy_hcd.o\n' > "$work/external-module/Makefile"
+  make -C "/usr/src/linux-headers-$version" M="$work/external-module" CC=gcc-13 -j2 modules
+  mkdir -p "$unpack/lib/modules/$version/extra"
+  cp "$work/external-module/dummy_hcd.ko" "$unpack/lib/modules/$version/extra/"
+  depmod -b "$unpack" "$version"
+  echo "Built optional guest-only dummy_hcd from matching Ubuntu source and headers: $pkg_version"
+fi
 mkdir -p "$root/bin" "$root/proc" "$root/sys" "$root/dev" "$root/host" "$root/modules" "$root/tmp"
 # Console nodes exist only inside the new disposable initramfs tree.
 mknod "$root/dev/console" c 5 1

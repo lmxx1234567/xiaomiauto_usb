@@ -186,7 +186,9 @@ References: [Linux gadget configfs](https://docs.kernel.org/usb/gadget_configfs.
 
 When the hosted Azure kernel lacks dummy_hcd, the independent QEMU CI job
 extracts the Ubuntu generic kernel and required modules from signed distro
-packages, builds a minimal disposable initramfs and boots it with no attached
+packages. If the generic distro kernel also omits dummy_hcd, CI builds only
+that driver from the exact matching Ubuntu source and headers for the guest
+(not loaded into the runner). It builds a minimal disposable initramfs and boots it with no attached
 host disk, host directory or network. It runs the same generated ConfigFS
 setup and teardown plans inside the guest. A unique dummy_hcd host disk must
 enumerate with the lab USB identity, return a seed probe, accept an independent
