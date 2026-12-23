@@ -1,0 +1,93 @@
+# M0 software prototype
+
+This is a **bench-only software milestone**, not an installable in-car
+product. It does not access the live recording volume or presume a Xiaomi
+folder layout. No vehicle support or performance gate is claimed.
+
+## Run
+
+Python 3.10+ on Linux. The standard library is sufficient for the MVP.
+The pre-existing MP4 scenario runner also needs FFmpeg.
+
+```sh
+python3 -m unittest -v
+python3 -m sim scenarios/recovery.json
+python3 -m sim scenarios/integrity.json
+```
+
+To try the filesystem/SQLite/NAS subprocess path with real byte fixtures:
+
+```sh
+mkdir -p runs/mvp/view/sample
+python3 - <<'PY'
+from pathlib import Path
+from sim.model import manifest, encode
+p=Path("runs/mvp/view/sample")
+files={"front.mp4":b"a"*400000, "rear.mp4":b"b"*370000}
+for name,data in files.items():
+    (p/name).write_bytes(data)
+(p/"manifest.json").write_bytes(encode(manifest("sample",files)))
+PY
+python3 -m mvp observe runs/mvp/queue runs/mvp/view snapshot1
+cp -a runs/mvp/view runs/mvp/view2
+python3 -m mvp observe runs/mvp/queue runs/mvp/view2 snapshot2
+python3 -m mvp transfer runs/mvp/queue --local runs/mvp/nas --allow --quota 10000000 --max-chunks 1
+python3 -m mvp transfer runs/mvp/queue --local runs/mvp/nas --allow --quota 10000000
+python3 -m mvp status runs/mvp/queue
+python3 -m mvp restore runs/mvp/nas demo sample runs/mvp/restored
+diff -r runs/mvp/view/sample runs/mvp/restored
+```
+
+Use a fresh runs directory for another trial. The examples use invented
+files, not valid MP4 media. "Snapshot" is a caller-supplied identity:
+production must obtain genuinely isolated immutable views. The synthetic
+manifest is a closure marker. Missing or invalid manifests are never
+eligible. Two consecutive views with matching bytes and different IDs are
+required. Keep source and queue on disjoint paths. The queue never removes
+source data; matching NAS receipts release only the spool.
+
+The receiver verifies every file before same-filesystem publication.
+Interruption can leave staging data, but the client queries offsets on retry.
+A conflicting event key cannot replace an archive. SQLite tracks pending,
+verified, last verification, attempted payload, framed request bytes, reserved
+budget and warnings. Orphaned durable spools reconcile after restart.
+
+For a future private NAS test, the receiver supports a bounded JSON-lines
+protocol over an SSH subprocess. Use a dedicated unprivileged account with
+its own archive directory, a preverified pinned host key and dedicated key
+restricted to a forced command (no PTY, forwarding or interactive shell).
+The forced command must be a fixed installed wrapper executing
+`python3 -m mvp serve /absolute/dedicated/backup` with the repository installed
+read-only; do not interpolate `SSH_ORIGINAL_COMMAND`. Use the existing private
+tunnel rather than any public port forwarding.
+
+```sh
+python3 -m mvp transfer QUEUE --ssh PRIVATE_HOST --user BACKUP_USER \
+  --known-hosts VERIFIED_HOST_KEYS --identity PRIVATE_KEY --allow --quota BUDGET_BYTES
+```
+
+This is a development interface. SSH host identity and restricted account
+must be tested on a disposable receiver before qualification. No private
+hostnames or keys belong in the repo. The budget charges the complete
+serialized outbound request before transmission plus configurable per-request
+overhead, including retries. It is **not** measured carrier usage: framing,
+SSH handshakes, inbound messages, tunnel overhead and retransmissions require
+an interface-level byte counter in T03. Current base64 framing may limit
+throughput; T03 must compare to the reference transport. The policy model
+fails closed on unknown inputs; `--allow` is a manual bench permit, **not**
+an unattended scheduler.
+
+## Evidence matrix
+
+| Workstream | Implemented in this prototype | Remaining |
+|---|---|---|
+| #6 parser | Synthetic manifest validation, two independent view IDs, conflict detection | Real layout, view closure, media validation (T01) |
+| #7 policy | Fail-closed decision model | Fresh sensor adapter, throttling, automatic loop |
+| #8 queue | SQLite, durable spool, offsets, conservative application accounting | Meter interface, automatic reconnect, throughput |
+| #9 receiver | Strict paths, SHA-256, fsync+rename, idempotent receipt, restore | Restricted SSH/TLS route qualification, adversarial and full-disk tests |
+| #10/#13 QA | Actual subprocess transfers and filesystem/SQLite tests | Process crash at every boundary, real scenario adapter parity |
+| #4/#5 USB | Reviewable lab-only gadget-plan generator | SuperSpeed UDC, safe power, disposable image snapshot consistency |
+| #1/#2 field | Owner test cards | Measured source and hotspot evidence |
+| #11/#12/#14 | Not tested | Bench, pilot and fixed-config 30-day test |
+
+No requirement is marked release-passed solely on this evidence.

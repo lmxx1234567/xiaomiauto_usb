@@ -1,0 +1,328 @@
+"""Offline staging and persistent transfer/accounting state."""
+import base64
+import contextlib
+import datetime as dt
+import fcntl
+import json
+import os
+import select
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .manifest import (MANIFEST, MAX_CHUNK, checked_path, digest, ident, load,
+                       sync_dir, sync_tree, verify)
+from .receiver import MAX_FRAME
+
+class Queue:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.spool = self.root / "spool"
+        self.spool.mkdir(exist_ok=True, mode=0o700)
+        self.db = sqlite3.connect(self.root / "queue.sqlite", timeout=30)
+        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.executescript("""
+          CREATE TABLE IF NOT EXISTS events (
+            device TEXT, event TEXT, hash TEXT, created REAL, state TEXT,
+            PRIMARY KEY(device,event));
+          CREATE TABLE IF NOT EXISTS observations (
+            device TEXT, event TEXT, hash TEXT, view TEXT,
+            PRIMARY KEY(device,event));
+          CREATE TABLE IF NOT EXISTS usage (
+            period TEXT PRIMARY KEY, payload INTEGER, framed INTEGER,
+            reserved INTEGER);
+          CREATE TABLE IF NOT EXISTS status (key TEXT PRIMARY KEY,value TEXT);
+        """)
+        self.db.commit()
+        sync_dir(self.root)
+
+    @contextlib.contextmanager
+    def locked(self):
+        with (self.root / ".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    def _set(self, key, val):
+        self.db.execute("INSERT OR REPLACE INTO status VALUES (?,?)", (key,str(val)))
+
+    def _recover(self):
+        """Reconcile durable spools without silently replacing any event."""
+        for device in self.spool.iterdir():
+            if not device.is_dir() or device.is_symlink():
+                continue
+            ident(device.name)
+            for event in device.iterdir():
+                if event.name.startswith(".incoming-"):
+                    shutil.rmtree(event)
+                    sync_dir(device)
+                    continue
+                ident(event.name)
+                row = self.db.execute("SELECT hash,state FROM events WHERE device=? AND event=?",
+                                      (device.name,event.name)).fetchone()
+                try:
+                    body, obj = load(event)
+                    if (obj["device"],obj["event"]) != (device.name,event.name):
+                        raise ValueError("wrong spool identity")
+                    h = digest(body)
+                    if row and row[0] != h:
+                        raise ValueError("spool conflict")
+                    if row and row[1] == "verified":
+                        shutil.rmtree(event)
+                        sync_dir(device)
+                    elif not row:
+                        verify(event, body)
+                        self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",
+                                        (device.name,event.name,h,time.time(),"pending"))
+                except (ValueError,OSError):
+                    self._set("warning","invalid_spool")
+        for device,event in self.db.execute("SELECT device,event FROM events WHERE state='pending'"):
+            if not (self.spool/device/event).is_dir():
+                self._set("warning","missing_pending_data")
+        self.db.commit()
+
+    def observe(self, view, snapshot_id, *, reserve=0):
+        """Accept only independently finalized, immutable synthetic snapshot views.
+        Two different identifiers with identical validated manifests are required.
+        Real vehicle layouts are intentionally not enabled.
+        """
+        ident(snapshot_id)
+        view = Path(view)
+        if reserve < 0:
+            raise ValueError("negative reserve")
+        if (view.resolve().is_relative_to(self.root.resolve()) or
+                self.root.resolve().is_relative_to(view.resolve())):
+            raise ValueError("source and destination must be disjoint")
+        counts = dict(staged=0, held=0, conflict=0)
+        with self.locked():
+            self._recover()
+            seen = set()
+            for folder in sorted(view.iterdir()):
+                if folder.is_symlink() or not folder.is_dir():
+                    counts["held"] += 1
+                    continue
+                try:
+                    body,obj = load(folder)
+                    verify(folder, body)
+                    if obj["event"] != folder.name:
+                        raise ValueError("event directory mismatch")
+                except (ValueError,OSError):
+                    counts["held"] += 1
+                    continue
+                d,e = obj["device"],obj["event"]
+                h = digest(body)
+                seen.add((d,e))
+                existing = self.db.execute("SELECT hash FROM events WHERE device=? AND event=?", (d,e)).fetchone()
+                if existing:
+                    if existing[0] != h:
+                        counts["conflict"] += 1
+                        self._set("warning","event_id_conflict")
+                    continue
+                previous = self.db.execute("SELECT hash,view FROM observations WHERE device=? AND event=?", (d,e)).fetchone()
+                self.db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",(d,e,h,snapshot_id))
+                if not previous or previous[0] != h or previous[1] == snapshot_id:
+                    counts["held"] += 1
+                    continue
+                total = sum(f["bytes"] for f in obj["files"]) + len(body)
+                if shutil.disk_usage(self.spool).free < total + reserve:
+                    counts["held"] += 1
+                    self._set("warning","space_pressure")
+                    continue
+                parent = self.spool / d
+                parent.mkdir(exist_ok=True, mode=0o700)
+                sync_dir(self.spool)
+                tmp = parent / (".incoming-" + e)
+                final = parent / e
+                shutil.copytree(folder,tmp,symlinks=True)
+                verify(tmp,body)
+                for p in tmp.rglob("*"):
+                    if p.is_file():
+                        with p.open("rb") as f:
+                            os.fsync(f.fileno())
+                sync_tree(tmp)
+                tmp.rename(final)
+                sync_dir(parent)
+                self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",(d,e,h,time.time(),"pending"))
+                counts["staged"] += 1
+            # Require consecutive valid observations, not just any two scans.
+            for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
+                if (d,e) not in seen:
+                    self.db.execute("DELETE FROM observations WHERE device=? AND event=?",(d,e))
+            self.db.commit()
+        return counts
+
+    def _period(self, period):
+        if not period:
+            period = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
+        if len(period) != 7 or dt.date.fromisoformat(period+"-01").strftime("%Y-%m") != period:
+            raise ValueError("invalid accounting month")
+        newest = self.db.execute("SELECT MAX(period) FROM usage").fetchone()[0]
+        if newest and period < newest:
+            raise ValueError("accounting clock rollback")
+        return period
+
+    def _request(self, transport, req, period, quota, overhead):
+        frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
+        payload = len(base64.b64decode(req["data"])) if req["op"] == "put" else 0
+        # Conservative application-level accounting. Physical/tunnel bytes must
+        # be measured separately before vehicle qualification.
+        reserved = len(frame)+overhead
+        used = self.db.execute("SELECT reserved FROM usage WHERE period=?",(period,)).fetchone()
+        if (used[0] if used else 0) + reserved > quota:
+            return {"state":"quota"}
+        self.db.execute("""INSERT INTO usage VALUES (?,?,?,?) ON CONFLICT(period)
+                         DO UPDATE SET payload=payload+excluded.payload,
+                         framed=framed+excluded.framed,reserved=reserved+excluded.reserved""",
+                        (period,payload,len(frame),reserved))
+        self.db.commit()  # charge before transmission; a crash cannot reset budget
+        return transport.request(frame)
+
+    def transfer(self, transport, *, quota, overhead=4096, period=None,
+                 max_chunks=16, allow=False, reason="policy_unknown"):
+        if min(quota,overhead,max_chunks) < 0:
+            raise ValueError("invalid limits")
+        with self.locked():
+            self._recover()
+            period = self._period(period)
+            def done(state):
+                self._set("hold",state)
+                self.db.commit()
+                return state
+            if not allow:
+                return done(reason)
+            row = self.db.execute("""SELECT device,event,hash FROM events WHERE
+                                  state='pending' ORDER BY created,device,event LIMIT 1""").fetchone()
+            if not row:
+                return done("idle")
+            d,e,h = row
+            path = self.spool / d / e
+            try:
+                body = verify(path)
+            except (ValueError,OSError):
+                return done("invalid_spool")
+            if digest(body) != h:
+                return done("conflict")
+            _,obj = load(path)
+            encoded = base64.b64encode(body).decode()
+            def call(op, **args):
+                return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead)
+            def receipt(res):
+                if res.get("receipt") != h:
+                    return done("invalid_receipt")
+                self.db.execute("UPDATE events SET state='verified' WHERE device=? AND event=?",(d,e))
+                self._set("last_verified",time.time())
+                self.db.commit()
+                shutil.rmtree(path)
+                sync_dir(path.parent)
+                return done("verified")
+            try:
+                res = call("status")
+                if res["state"] == "receipt":
+                    return receipt(res)
+                if res["state"] != "pending":
+                    return done(res["state"])
+                chunks = 0
+                for f in obj["files"]:
+                    name = f["name"]
+                    off = res["offsets"][name]
+                    if type(off) is not int or not 0 <= off <= f["bytes"]:
+                        return done("invalid_offset")
+                    with checked_path(path,name).open("rb") as src:
+                        src.seek(off)
+                        while off < f["bytes"]:
+                            if chunks >= max_chunks:
+                                return done("partial")
+                            data = src.read(min(MAX_CHUNK,f["bytes"]-off))
+                            if not data:
+                                return done("source_changed")
+                            reply = call("put",name=name,offset=off,data=base64.b64encode(data).decode())
+                            if reply["state"] != "offset":
+                                return done(reply["state"])
+                            if reply.get("offset") != off + len(data):
+                                return done("offset_changed")
+                            off += len(data)
+                            chunks += 1
+                reply = call("commit")
+                return receipt(reply) if reply["state"] == "receipt" else done(reply["state"])
+            except (OSError,ValueError,KeyError,TypeError,EOFError):
+                return done("transport_error")
+
+    def status(self):
+        with self.locked():
+            self._recover()
+            pending,oldest = self.db.execute("SELECT COUNT(*),MIN(created) FROM events WHERE state='pending'").fetchone()
+            return dict(pending=pending,oldest_pending_age_seconds=max(0,time.time()-oldest) if oldest is not None else None,
+                        verified=self.db.execute("SELECT COUNT(*) FROM events WHERE state='verified'").fetchone()[0],
+                        free_bytes=shutil.disk_usage(self.spool).free,
+                        status=dict(self.db.execute("SELECT key,value FROM status")),
+                        usage=[dict(zip(("period","payload_attempted","framed_request_bytes","reserved_bytes"),r))
+                               for r in self.db.execute("SELECT * FROM usage ORDER BY period")])
+
+class ProcessTransport:
+    """One subprocess per transfer tick. SSH is optional; no shell interpolation."""
+    def __init__(self, argv):
+        self.process = subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL)
+    def request(self, frame):
+        p = self.process
+        deadline = time.monotonic()+30
+        def available(read, write):
+            left = deadline-time.monotonic()
+            if left <= 0:
+                raise TimeoutError("receiver timeout")
+            r,w,_ = select.select(read,write,[],left)
+            if not (r or w):
+                raise TimeoutError("receiver timeout")
+        fd = p.stdin.fileno()
+        os.set_blocking(fd, False)
+        remaining = memoryview(frame)
+        while remaining:
+            available([], [fd])
+            try:
+                remaining = remaining[os.write(fd,remaining):]
+            except BlockingIOError:
+                continue
+        fd = p.stdout.fileno()
+        os.set_blocking(fd,False)
+        data = bytearray()
+        while not data.endswith(b"\n"):
+            available([fd],[])
+            try:
+                block = os.read(fd,min(65536,MAX_FRAME+1-len(data)))
+            except BlockingIOError:
+                continue
+            if not block:
+                raise EOFError("receiver disconnected")
+            data.extend(block)
+            if len(data)>MAX_FRAME:
+                raise ValueError("oversized response")
+        return json.loads(data)
+    def close(self):
+        p = self.process
+        p.stdin.close()
+        try:
+            p.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        p.stdout.close()
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        self.close()
+
+def local_transport(root):
+    return ProcessTransport([sys.executable,"-m","mvp","serve",str(root)])
+
+def ssh_transport(host, known_hosts, identity, user):
+    # Host/user are configuration, never taken from a manifest.
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9._:-]+",host) or host.startswith("-") or not re.fullmatch(r"[A-Za-z0-9_-]+",user):
+        raise ValueError("invalid SSH destination")
+    return ProcessTransport(["ssh","-T","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
+                             "-o","UserKnownHostsFile="+str(known_hosts),"-o","GlobalKnownHostsFile=/dev/null",
+                             "-o","IdentitiesOnly=yes","-o","ConnectTimeout=8","-o","ServerAliveInterval=5",
+                             "-o","ServerAliveCountMax=2","-i",str(identity),"-l",user,host])

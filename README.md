@@ -16,6 +16,8 @@ python3 -m sim scenarios/recovery.json --out runs/demo
 python3 -m sim scenarios/integrity.json
 ```
 
+The [M0 software prototype](docs/mvp.md) also exercises a real filesystem, SQLite queue and receiver subprocess. For vehicle owners, start with the [Chinese field test cards](docs/owner-test-zh.md).
+
 The first scenario generates MP4 clips for two views, queues them offline, simulates source overwrite, interrupts an upload and loses the first receipt. Inspect `runs/demo/nas/archive/one/` and the final JSON trace. Use a new output directory each run or omit `--out` for automatic cleanup.
 
 ## How the proposed device works
