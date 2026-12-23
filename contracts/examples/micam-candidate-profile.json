@@ -1,0 +1,8 @@
+{
+  "device": "demo",
+  "sentry_path": "MiCam/SentryClips",
+  "filename_pattern": "(?P<segment>[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2})_(?P<camera>[A-Za-z0-9]+)\\.mp4",
+  "views": ["Front", "Back", "LeftBack", "RightBack"],
+  "sidecars": ["loc.json"],
+  "min_duration_seconds": 0.5
+}

@@ -2,7 +2,7 @@
 
 Back up completed Xiaomi EV sentry events over the vehicle's Wi-Fi hotspot to a remote NAS. Recording takes priority. The NAS handles browsing, playback and retention.
 
-**Development status** · The local simulator runs today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
+**Development status** · The local simulator and bench-only software pipeline run today. No vehicle, board or firmware has been qualified. There is no installable car image yet.
 
 [Product vision](VISION.md) · [Performance and reliability requirements](docs/requirements.md) · [Acceptance tests](docs/acceptance.md) · [Roadmap](docs/roadmap.md)
 
@@ -14,7 +14,10 @@ Use Python 3.10+ and FFmpeg on your PATH. No credentials, privileged mounts or n
 python3 -m unittest -v
 python3 -m sim scenarios/recovery.json --out runs/demo
 python3 -m sim scenarios/integrity.json
+python3 -m mvp.demo --out runs/micam-demo
 ```
+
+The [M0 software prototype](docs/mvp.md) also exercises a real filesystem, SQLite queue and receiver subprocess. For vehicle owners, start with the [Chinese field test cards](docs/owner-test-zh.md).
 
 The first scenario generates MP4 clips for two views, queues them offline, simulates source overwrite, interrupts an upload and loses the first receipt. Inspect `runs/demo/nas/archive/one/` and the final JSON trace. Use a new output directory each run or omit `--out` for automatic cleanup.
 
