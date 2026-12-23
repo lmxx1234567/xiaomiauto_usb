@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench9_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench10_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench9_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench10_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -271,3 +271,13 @@ overshoot from concurrent outside traffic, in-flight frames or billing
 differences; those need physical calibration and a guard below the plan limit.
 Actual hosted Linux loopback counter assertions require exposed kernel sysfs;
 a development container that lacks sysfs explicitly skips only that test.
+
+The QEMU guest additionally creates a bounded disposable Btrfs filesystem on
+an in-guest RAM-backed regular file, places only the exFAT source image in
+a dedicated subvolume and leaves the virtual USB gadget and host filesystem
+mounted. It checks a read-only snapshot with `fsck.exfat -n`, mounts only that
+copy read-only, and verifies the copied SHA-256 after the host writer modifies
+the active original and writes another file. Explicit process handshakes and
+unchanged USB identity/UDC checks establish coexistence through snapshot read
+and release; they are not throughput, latency, physical USB or 2-hour stress
+qualification. A failed consistency check cannot produce a passing result.
