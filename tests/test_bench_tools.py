@@ -31,6 +31,8 @@ class TestBenchTools(unittest.TestCase):
             snap=snapshot_commands(image,inbox,"00000000000000000001")
             self.assertIn("printf 0 > functions/mass_storage.0/lun.0/nofua",up)
             self.assertTrue(any("fsck.exfat -n" in line for line in snap))
+            self.assertTrue(any("findmnt -n -T" in line and "-o UUID" in line for line in snap))
+            self.assertFalse(any("stat -c %d" in line for line in snap))
             self.assertTrue(any("loop,ro,nosuid,nodev,noexec" in line for line in snap))
             self.assertTrue(any("mv -T" in line for line in snap))
             self.assertEqual(list(inbox.iterdir()),[])
