@@ -93,3 +93,25 @@ dual-band association.
    compare effective upload throughput under recording load.
 6. Keep the original drive intact and do not claim vehicle suitability until
    T01/T02/T03/T06/T07 and final 30-day qualification pass.
+
+## Raspberry Pi 5 as a reusable development bench
+
+A Raspberry Pi 5 (including the 16 GB model) is suitable for exercising
+ConfigFS mass-storage enumeration, isolated backing-image workflows, queue
+recovery and NAS synchronization before procuring the industrial candidate.
+The [official OTG whitepaper, section Raspberry Pi 4 and 5](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-009276-WP-1-Using%20OTG%20mode%20on%20Raspberry%20Pi%20SBCs.pdf#page=7)
+confirms the BCM2712 native peripheral port is the USB-C power connector;
+its PCIe-attached USB controller is host-only. The native controller is USB
+2.0, with a 480 Mbit/s line rate (60 MB/s theoretical before overhead).
+Therefore the Pi 5 can **never qualify USB-001/002/003** using its stock
+peripheral port, regardless of CPU, RAM, or NVMe speed. Do not connect it to
+a vehicle as a qualified recorder. Use a dedicated disposable backing file,
+not the active disk or a mounted live volume. Confirm the USB-C power/data
+arrangement and current limits on a protected bench; do not improvise two
+independent supplies or assume the vehicle can power a Pi 5. A separately
+booted test image and the official `dtoverlay=dwc2,dr_mode=peripheral`
+configuration are suitable for the bench. Prefer ConfigFS; verify the actual
+UDC with `/sys/class/udc` before binding.
+
+This bench option validates functionality only and does not change the
+industrial CM4/Firefly qualification plan or the 150 MB/s acceptance target.
