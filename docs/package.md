@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench8_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench9_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,11 +26,12 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench8_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench9_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
 xiaomiauto-usb scenario-parity
+xiaomiauto-usb signal-replay
 ```
 
 The install contains source, examples, tests, the candidate profile, documents
@@ -216,3 +217,57 @@ then the persisted archive is reconciled on retry. All verified events are
 restored into fresh directories and checked against the independent source
 hashes. These are software-path results, not hardware power cuts or carrier
 traffic measurements.
+
+## Synthetic signal replay and payload throttling
+
+`xiaomiauto-usb signal-replay` runs the explicit fixture
+`scenarios/signals.json` through the calibratable observation filter, real
+worker, SQLite queue and isolated receiver. It exercises separate power,
+snapshot, USB headroom, temperature, hotspot, internet, NAS and quota states;
+weak link, loss/flapping, missing samples, restart and time gaps; a declared
+lock flag is annotation only. Thresholds and byte limits in the fixture are
+synthetic, **not calibrated safe YU7 values**. Recovery requires consecutive
+fresh affirmative observations. Negative or unknown signals hold immediately.
+A new process starts with no recovered readiness.
+
+The optional unsigned integer `payload_budget_bytes` in a fresh signal record
+caps the current tick's acknowledged-transfer budget; 0 defers, invalid values
+are unknown/deferred, and absence keeps the existing chunk budget. The worker
+reports allow, defer or throttle and reason; it rechecks before connecting and
+before each request. A mid-tick lower budget pauses instead of overshooting the
+new per-tick limit in further requests; an already in-flight chunk cannot be
+recalled. Per-tick limit is not a carrier byte meter or a guaranteed bit/s
+rate. Real provider calibration and independent interface accounting remain
+required. Do not feed synthetic affirmative observations to a vehicle worker.
+
+## Optional whole-interface usage guard
+
+On the dedicated Linux board, the independent kernel interface counter ledger
+reads RX + TX bytes for the selected interface, without modifying networking.
+It conservatively includes unrelated traffic on that interface, and is not
+the carrier's billed byte count. First use requires an explicit conservative reconciled usage baseline. At
+a UTC month rollover with proven continuous counters, all bytes since the last
+prior-period sample are conservatively charged to the new month and work can
+resume automatically. If continuity is unknown, a fresh reconciled baseline
+is required. Unknown identity,
+counter reset, or missing sample pauses transfers. Restarting the worker or
+ledger cannot silently clear an existing usage value. A reset that happened
+and recovered to larger counters between polls is not necessarily detectable.
+Use a dedicated metered interface where practicable.
+
+```sh
+# Example on a disposable bench; set a confirmed/conservative total from
+# the independent meter, not an arbitrary zero for a pre-used allowance.
+xiaomiauto-usb interface-meter --ledger BENCH/meter.sqlite --interface lo   --limit 104857600 --reconciled-used 0
+xiaomiauto-usb interface-meter --ledger BENCH/meter.sqlite --interface lo   --limit 104857600
+```
+
+Configure the optional daemon arguments `--meter-ledger`,
+`--meter-interface`, `--meter-limit` together; `--meter-guard` reserves
+4 MiB by default. The independent meter can only restrict the external quota
+signal and never turns a false/unknown quota into true. Existing application
+frame accounting remains independent. It cannot guarantee no carrier
+overshoot from concurrent outside traffic, in-flight frames or billing
+differences; those need physical calibration and a guard below the plan limit.
+Actual hosted Linux loopback counter assertions require exposed kernel sysfs;
+a development container that lacks sysfs explicitly skips only that test.

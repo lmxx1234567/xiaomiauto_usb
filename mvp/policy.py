@@ -15,6 +15,11 @@ def decide(signals, max_bytes):
         val = signals.get(name)
         if val is not True:
             return Decision(("unknown_" if val is None else "hold_")+name,0)
+    if "payload_budget_bytes" in signals:
+        value=signals["payload_budget_bytes"]
+        if type(value) is not int or value < 0:
+            return Decision("unknown_payload_budget",0)
+        max_bytes=min(max_bytes,value)
     if not max_bytes:
         return Decision("budget_empty",0)
     return Decision("ready",max_bytes)

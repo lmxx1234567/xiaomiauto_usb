@@ -27,19 +27,36 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
                 path,ident=snapshot
                 capture=queue.observe(path,ident,reserve=reserve,profile=profile)
     current=signals()
-    decision=decide(current,max_chunks * MAX_CHUNK)
+    maximum=max_chunks * MAX_CHUNK
+    decision=decide(current,maximum)
+    policy={"mode":"defer" if not decision.bytes else ("throttle" if decision.bytes<maximum else "allow"),
+            "reason":decision.reason if not decision.bytes or decision.bytes==maximum else "payload_budget",
+            "payload_bytes":decision.bytes}
     if not decision.bytes:
         result=queue.transfer(None,quota=quota,allow=False,reason=decision.reason)
     elif not queue.has_pending():
         result=queue.transfer(None,quota=quota,allow=False,reason="idle")
     else:
-        def permit():
-            return decide(signals(),max_chunks * MAX_CHUNK).reason
-        # Recheck after queue recovery and before establishing a network session.
-        ready=permit()
-        if ready != "ready":
-            result=queue.transfer(None,quota=quota,allow=False,reason=ready)
+        # Recheck before network session and every frame. If the allowed
+        # payload shrinks during a tick, defer immediately; next tick uses it.
+        ready=decide(signals(),maximum)
+        if not ready.bytes:
+            result=queue.transfer(None,quota=quota,allow=False,reason=ready.reason)
+            policy={"mode":"defer","reason":ready.reason,"payload_bytes":0}
         else:
+            budget=min(decision.bytes,ready.bytes)
+            policy={"mode":"throttle" if budget<maximum else "allow",
+                    "reason":"payload_budget" if budget<maximum else "ready","payload_bytes":budget}
+            def permit():
+                current=decide(signals(),maximum)
+                if not current.bytes:
+                    return current.reason
+                if current.bytes < budget:
+                    return "hold_budget_changed"
+                return "ready"
             with connect() as transport:
-                result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,permit=permit)
-    return {"capture":capture,"transfer":result}
+                result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,
+                                      permit=permit,payload_limit=budget)
+    if result.startswith(("hold_","unknown_")) or result=="budget_empty":
+        policy={"mode":"defer","reason":result,"payload_bytes":0}
+    return {"capture":capture,"transfer":result,"policy":policy}

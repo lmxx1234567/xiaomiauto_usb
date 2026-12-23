@@ -28,6 +28,9 @@ def test(artifact):
         command("daemon","--help")
         tests=command("selftest","-v")
         print(tests.stderr)
+        signal_report=json.loads(command("signal-replay").stdout)
+        assert signal_report["restored_bytes"]==786432
+        assert any(r["mode"]=="throttle" for r in signal_report["rows"])
         reports=[json.loads(line) for line in command("scenario-parity").stdout.splitlines()]
         assert {r["scenario"] for r in reports}=={"recovery.json","integrity.json"}
         assert all(r["reference"]==a["trace"] and len(a["restored"])==1

@@ -6,7 +6,7 @@ These boundaries allow each workstream to start with local test doubles. The exa
 |---|---|
 | USB → storage | One active writer. Offer a snapshot identifier, immutable read-only root and explicit release. An invalid view cannot produce a completed event. |
 | Parser → queue | Supply original files plus a UTF-8 manifest. Persist the staged copy and queue entry before releasing the view. |
-| Signals → scheduler | Track power, hotspot association, internet, NAS access, quota and recording pressure separately. Unobserved signals remain unknown. |
+| Signals → scheduler | Track power, hotspot association, internet, NAS access, quota and recording pressure separately. Unobserved signals remain unknown. An optional nonnegative payload budget limits each tick; unknown/invalid budget holds, absence uses the configured default. |
 | Scheduler → uploader | Each decision includes a reason and maximum payload bytes. Zero suspends background transfer. Recording never waits for upload. |
 | Uploader → NAS | Stage under a device and event key. Verify all declared sizes and SHA-256 hashes. Publish by same-filesystem rename only after verification. |
 | NAS → uploader | Return the SHA-256 of the exact manifest bytes after durable publication. A matching receipt releases the queued copy. Never delete the source volume's files. |

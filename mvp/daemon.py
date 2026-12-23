@@ -37,7 +37,11 @@ class SignalFile:
             stamp=doc["observed_at_unix"]
             if type(stamp) not in (int,float) or not 0 <= now-stamp <= self.max_age:
                 return {}
-            return {k:v for k in SIGNALS if type(v:=doc.get(k)) is bool}
+            result={k:v for k in SIGNALS if type(v:=doc.get(k)) is bool}
+            if "payload_budget_bytes" in doc:
+                budget=doc["payload_budget_bytes"]
+                result["payload_budget_bytes"]=budget if type(budget) is int and budget>=0 else None
+            return result
         except (OSError,ValueError,TypeError,KeyError):
             return {}
 
@@ -145,6 +149,10 @@ def main():
     p.add_argument("--max-age",type=float,default=15)
     p.add_argument("--poll",type=float,default=5)
     p.add_argument("--iterations",type=int,default=0)
+    p.add_argument("--meter-ledger",type=Path)
+    p.add_argument("--meter-interface")
+    p.add_argument("--meter-limit",type=int,help="independent interface Rx+Tx monthly limit in bytes")
+    p.add_argument("--meter-guard",type=int,default=4194304)
     g=p.add_mutually_exclusive_group(required=True)
     g.add_argument("--local")
     g.add_argument("--ssh")
@@ -155,13 +163,26 @@ def main():
     a=p.parse_args()
     if a.ssh and not (a.known_hosts and a.identity):
         p.error("--ssh requires --known-hosts and --identity")
+    meters=(a.meter_ledger,a.meter_interface,a.meter_limit)
+    if any(v is not None for v in meters) and not all(v is not None for v in meters):
+        p.error("meter-ledger, meter-interface and meter-limit must be supplied together")
     queue=Queue(a.queue)
     inbox=Inbox(queue,a.inbox,kind=a.snapshot_kind)
     signals=SignalFile(a.signals,a.max_age)
+    ledger=None
+    if a.meter_ledger is not None:
+        from .interface_meter import Ledger,MeteredSignals
+        ledger=Ledger(a.meter_ledger,a.meter_interface)
+        signals=MeteredSignals(signals,ledger,a.meter_limit,a.meter_guard)
     def connect():
         return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
-    run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
-        quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations)
+    try:
+        run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
+            quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations)
+    finally:
+        if ledger is not None:
+            ledger.db.close()
+        queue.db.close()
 
 if __name__=="__main__":
     main()
