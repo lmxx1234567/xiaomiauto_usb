@@ -26,6 +26,12 @@ def test(artifact):
                                   capture_output=True,text=True)
         command("--help")
         command("daemon","--help")
+        command("vehicle-host","--help")
+        source=json.loads(command("vehicle-host","--source-probe").stdout)
+        assert source["bytes"]==256*1024*1024 and source["MB_s"]>0
+        host=json.loads(command("vehicle-host-replay","--out",str(root/"host-replay")).stdout)
+        assert host["restored_files"]==15 and host["partial_sentry_events_held"]==1
+        assert host["complete_sentry_events"]==3 and host["queue"]["pending"]==0
         tests=command("selftest","-v")
         print(tests.stderr)
         signal_report=json.loads(command("signal-replay").stdout)
@@ -40,6 +46,7 @@ def test(artifact):
         assert demo["queue"]["pending"]==0
         return {"sha256":hashlib.sha256(artifact.read_bytes()).hexdigest(),
                 "bytes":artifact.stat().st_size,"restored_files":demo["restored_files"],
+                "host_replay_restored_files":host["restored_files"],
                 "status":"extracted unprivileged test passed; no ARM board execution"}
 
 
