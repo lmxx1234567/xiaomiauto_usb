@@ -11,7 +11,7 @@ controller configuration. The package does not modify those components.
 
 ```sh
 python3 scripts/build_deb.py --out dist
-python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench10_all.deb'
+python3 scripts/test_deb.py 'dist/xiaomiauto-usb_0.1.0~bench11_all.deb'
 sha256sum dist/*.deb
 ```
 
@@ -26,7 +26,7 @@ Use a spare boot SD/eMMC setup, retain the original boot image and recording
 drive. Do not repurpose production systems.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench10_all.deb
+sudo apt install ./xiaomiauto-usb_0.1.0~bench11_all.deb
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
@@ -70,7 +70,7 @@ test data. Physical USB/boot changes, if made later, have separate rollback.
 These commands are for a later **isolated bench test only**, not an installed
 car. They do not run on the vehicle or target a real recording volume.
 
-- Pi 5: on a separate test OS, use the manufacturer's DWC2 peripheral overlay
+- Legacy Pi 5 peripheral experiment (not the new host bench): on a separate test OS, use the manufacturer's DWC2 peripheral overlay
   `dtoverlay=dwc2,dr_mode=peripheral` in the appropriate boot config. Transfer
   power safely using a verified bench arrangement; do not assume power from
   the host. USB2 functionality only, not USB-001/002/003 qualification.
@@ -151,6 +151,13 @@ unmounting it. Directory-only synthetic fixtures require
 Do not switch a physical snapshot to fixture mode to bypass a hold. A restored
 mount is not evidence of live USB capture or power-off durability.
 
+## Pi 5 vehicle-side synthetic host
+
+In the current bench the Pi 5 runs the vehicle writer on USB-A 3.0 and CM4 + IO Board is the device under test. Its earlier USB-C DWC2 device experiment does not qualify or replace this host path, and does not require reconfiguring the boot to use the separate RP1 host ports. Start with [Pi 5 host bench and owner handoff](pi5-host-bench-zh.md).
+
+`xiaomiauto-usb vehicle-host --source-probe` measures RAM corpus + SHA256 only.
+`xiaomiauto-usb vehicle-host-replay --out NEW_DIR` checks synthetic writes, closed and partial multi-camera clips, fixture snapshot/queue, outage and restore; no network changes or physical storage are used. The physical writer requires an empty, verified XIAOMBENCH exFAT gadget and explicit disposable confirmation. Its buffered write submission rates do not replace the direct-I/O benchmark below.
+
 ## Host-side file benchmark (T02 tool, not a qualification)
 
 On a Linux reference host, install `fio`, mount only the designated disposable
@@ -158,7 +165,7 @@ XIAOMBENCH exFAT gadget, and explicitly consent to a file-only benchmark:
 
 ```sh
 sudo xiaomiauto-usb host-benchmark --mount /path/to/bench-mount --confirm-disposable \
-  --size-mib 32768 --runtime 120 --flush-count 100 --reserve-mib 1024 > host-bench.json
+  --size-mib 32768 --runtime 300 --flush-count 100 --reserve-mib 1024 > host-bench.json
 ```
 
 The tool checks the exact mount and dedicated USB lab identity/label and reads

@@ -13,6 +13,9 @@ Each row can start immediately. The last column states what must be true before 
 | [area:upload #8](https://github.com/lmxx1234567/xiaomiauto_usb/issues/8) | Exercise persistence, retry and quota accounting with a local sink. | Connect the hotspot and tunnel adapters. Match receipts with #9 before releasing queued copies. |
 | [area:nas #9](https://github.com/lmxx1234567/xiaomiauto_usb/issues/9) | Validate manifests and atomic publication in temporary directories. | Provide a restricted receiver and restore test. Confirm transport interoperability with #8. |
 | [area:sim #13](https://github.com/lmxx1234567/xiaomiauto_usb/issues/13) | Extend the in-process simulator with test subprocesses and loopback networking. | Supply repeatable failure injection to QA and run identical scenarios against real software adapters. |
+| [area:sim #31](https://github.com/lmxx1234567/xiaomiauto_usb/issues/31) | Pi 5 USB-A Host simulator: deterministic multi-camera write, delayed close, retention, synthetic path traces and package. | Software tests can proceed without hardware. |
+| [area:hardware #32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32) | Human verifies exact ordered CM4/IO, separate power, wiring and disposable SSD, then hands over remotely accessible fixture. | Manual assembly only; no real YU7 needed. |
+| [area:qa #33](https://github.com/lmxx1234567/xiaomiauto_usb/issues/33) | Verify Pi 5 host performance ceiling and benchmark CM4 under recording and encrypted backup. | Requires #32 physical link for final measurement; deliver T02–T06 evidence to #11. |
 | [area:qa #10](https://github.com/lmxx1234567/xiaomiauto_usb/issues/10) | Define independent assertions and negative cases using the simulator. | Own the bench and vehicle reports in [#11](https://github.com/lmxx1234567/xiaomiauto_usb/issues/11) and [#12](https://github.com/lmxx1234567/xiaomiauto_usb/issues/12). |
 
 ## Milestones
@@ -29,13 +32,16 @@ GitHub's **Blocked by** relationships track the prerequisites for each qualifica
 ```mermaid
 flowchart LR
     Components["Hardware, software and regression tests #3–#10"] --> Bench["Bench qualification #11"]
+    Host["Pi 5 simulated host #31"] --> Physical["Physical benchmark #33"]
+    Assembly["Human CM4 assembly #32"] --> Physical
+    Physical --> Bench
     Field["Vehicle evidence #1 and #2"] --> Pilot["Vehicle pilot #12"]
     Bench --> Pilot
     Pilot --> Release["30-day qualification #14"]
     Sim["Simulator extensions #13"] -. supports .-> Components
 ```
 
-The simulator extensions can progress independently. The dotted line indicates shared test tooling.
+The simulator extensions (#13, #31) and host-only preparation can progress independently. The present active bench is Pi 5 host / CM4 device; [host bench guide](pi5-host-bench-zh.md). The dotted line indicates shared test tooling.
 
 ## Story tracking
 

@@ -23,7 +23,7 @@ The first scenario generates MP4 clips for two views, queues them offline, simul
 
 ## Bench package
 
-See [Debian package build and verification](docs/package.md) for the portable Pi 5 / CM4 software preview.
+See [Debian package build and verification](docs/package.md) for the portable Pi 5 / CM4 software preview. The new [Pi 5 vehicle-side host bench](docs/pi5-host-bench-zh.md) uses the Pi USB-A 3.0 ports as the synthetic recording host and the ordered CM4/IO board as the device under test; no real vehicle test is required to run the software replay.
 
 ## How the proposed device works
 

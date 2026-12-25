@@ -12,6 +12,8 @@ case "${1:-}" in
   scale-test) shift; exec python3 -P -m bench.transfer_scale "$@" ;;
   usb-plan) shift; exec python3 -P -m bench.usb_plan "$@" ;;
   usb-prepare) shift; exec python3 -P -m bench.prepare_image "$@" ;;
+  vehicle-host) shift; exec python3 -P -m bench.vehicle_host "$@" ;;
+  vehicle-host-replay) shift; exec python3 -P -m bench.vehicle_host_replay "$@" ;;
   host-benchmark) shift; exec python3 -P -m bench.host_benchmark "$@" ;;
   usb-probe) shift; exec python3 -P -m bench.usb_probe "$@" ;;
   snapshot-check) shift; exec python3 -P -m mvp.snapshot_mount "$@" ;;
