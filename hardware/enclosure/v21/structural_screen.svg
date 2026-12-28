@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="730" viewBox="0 0 1200 730" role="img" aria-label="CM4 structural numerical screening">
+<rect width="1200" height="730" rx="22" fill="#F2F5F7"/>
+<text x="40" y="47" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" fill="#13242D">CM4 IO enclosure | structural screening</text>
+<text x="40" y="76" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#50636E">Hex8 linear elasticity · E = 1.5 GPa · simulation only</text>
+<rect x="35" y="100" width="550" height="535" fill="white" rx="16"/>
+<rect x="610" y="100" width="555" height="535" fill="white" rx="16"/>
+<text x="60" y="142" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#13242D">01  Floor thickness / rib trade-off</text>
+<text x="60" y="170" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">15 N centre deflection (mm) · representative mesh</text>
+<text x="60" y="205" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">V1 · 2.4</text>
+<rect x="60" y="218" width="120.47038357553484" height="21" fill="#7D9BAE" rx="5"/>
+<text x="190.47038357553484" y="235" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#243746">1.39</text>
+<text x="60" y="281" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">无交叉筋 · 1.8</text>
+<rect x="60" y="294" width="335.8317662061434" height="21" fill="#7D9BAE" rx="5"/>
+<text x="405.8317662061434" y="311" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#243746">3.86</text>
+<text x="60" y="357" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">带筋 · 1.6</text>
+<rect x="60" y="370" width="193.60886937565266" height="21" fill="#7D9BAE" rx="5"/>
+<text x="263.60886937565266" y="387" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#243746">2.23</text>
+<text x="60" y="433" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">带筋 · 1.8</text>
+<rect x="60" y="446" width="163.9254180445016" height="21" fill="#7D9BAE" rx="5"/>
+<text x="233.9254180445016" y="463" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#243746">1.88</text>
+<text x="60" y="509" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">带筋 · 2.0</text>
+<rect x="60" y="522" width="139.73965712998856" height="21" fill="#15886E" rx="5"/>
+<text x="209.73965712998856" y="539" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#243746">1.61</text>
+<text x="60" y="603" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#15886E">Selected: 2.0 mm + 2.2 × 2.6 mm ribs</text>
+<text x="635" y="142" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#13242D">02  Actual CAD · refined mesh</text>
+<text x="635" y="170" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">Max vertical displacement, mm · same support/load</text>
+<text x="635" y="207" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">Board supports / 10 N</text>
+<text x="635" y="235" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V1</text>
+<rect x="672" y="219" width="43.09014139499923" height="21" fill="#9FADBA" rx="5"/>
+<text x="725.0901413949993" y="236" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">0.20</text>
+<text x="635" y="266" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V2</text>
+<rect x="672" y="250" width="51.81310593692737" height="21" fill="#15886E" rx="5"/>
+<text x="733.8131059369274" y="267" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">0.24</text>
+<text x="635" y="332" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">Centre / 15 N</text>
+<text x="635" y="360" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V1</text>
+<rect x="672" y="344" width="278.15426986848695" height="21" fill="#9FADBA" rx="5"/>
+<text x="960.154269868487" y="361" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">1.28</text>
+<text x="635" y="391" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V2</text>
+<rect x="672" y="375" width="345.4653670356446" height="21" fill="#15886E" rx="5"/>
+<text x="1027.4653670356447" y="392" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">1.59</text>
+<text x="635" y="457" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">Edge / 10 N</text>
+<text x="635" y="485" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V1</text>
+<rect x="672" y="469" width="46.56991170525546" height="21" fill="#9FADBA" rx="5"/>
+<text x="728.5699117052554" y="486" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">0.21</text>
+<text x="635" y="516" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#50636E">V2</text>
+<rect x="672" y="500" width="89.02734816623935" height="21" fill="#15886E" rx="5"/>
+<text x="771.0273481662393" y="517" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#243746">0.41</text>
+<text x="635" y="603" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#15886E">V2 lighter; slightly higher compliance</text>
+<text x="40" y="677" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#13242D">CAD solid volume: 89,389 → 76,575 mm³  (−14.3%)  |  Tray + lid, excluding hardware</text>
+<text x="40" y="706" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#50636E">No fastener pull-out, fatigue, thermal, FDM layer adhesion or vehicle qualification.</text>
+</svg>

@@ -1,0 +1,2 @@
+Final lid vs 236 bare-carrier solids intersections >0.01 mm³: []
+Final lid vs assembled tray overlap mm³: 0.0

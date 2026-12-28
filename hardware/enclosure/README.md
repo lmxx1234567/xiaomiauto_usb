@@ -1,4 +1,7 @@
 # Mechanical M0: low-profile COTS prototype and fit gauges
+
+> **Current: [V2.1 engineering tray](v21/README_CN.md)** replaces tall printed corner pillars with removable metal standoffs and through-bolted washer seats, keeps separate M2.5 heat-set board mounts, and uses identical symmetric lid slots. V2.0 and V1 remain historical references; physical fit and vehicle qualification remain pending.
+
 **BENCH ONLY. Not vehicle-qualified; no physical board, printing, fitting, purchase or vehicle power work.** Glovebox shape, opening and available space are not measured. Dimensions are nominal millimetres.
 
 ## CAD deliverables

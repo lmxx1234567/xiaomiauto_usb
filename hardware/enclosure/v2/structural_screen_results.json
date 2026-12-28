@@ -1,0 +1,1368 @@
+{
+  "units": {
+    "geometry": "mm",
+    "load": "N",
+    "stress": "MPa",
+    "mass": "g solid equivalent"
+  },
+  "material": {
+    "model": "linear elastic isotropic effective PETG assumption, not coupon data",
+    "E_MPa": 1500,
+    "Poisson": 0.34,
+    "density_g_cm3": 1.24
+  },
+  "inputs": {
+    "layout": {
+      "floor_mm": 2.0,
+      "board_insert_hole": 4.2,
+      "lid_insert_hole": 4.2,
+      "lid_skin_mm": 1.8,
+      "rib_x": [
+        24.0,
+        48.0,
+        72.0,
+        96.0,
+        120.0,
+        144.0
+      ],
+      "rib_y": [
+        31.0,
+        55.0,
+        79.0
+      ],
+      "rib_width": 2.2,
+      "rib_height": 2.6,
+      "outer_radius": 6.0,
+      "board_seat_z": 7.8,
+      "board_boss_d": 8.2,
+      "board_holes": [
+        [
+          11.5,
+          12.5
+        ],
+        [
+          11.49,
+          61.53
+        ],
+        [
+          19.0,
+          17.03
+        ],
+        [
+          19.0,
+          86.03
+        ],
+        [
+          69.5,
+          12.53
+        ],
+        [
+          69.5,
+          61.53
+        ],
+        [
+          153.0,
+          17.03
+        ],
+        [
+          153.0,
+          86.04
+        ]
+      ],
+      "lid_holes": [
+        [
+          5.0,
+          5.0
+        ],
+        [
+          171.0,
+          5.0
+        ],
+        [
+          5.0,
+          101.0
+        ],
+        [
+          171.0,
+          101.0
+        ]
+      ],
+      "floor_vents": [
+        [
+          36.0,
+          17.0,
+          18.0,
+          4.8
+        ],
+        [
+          36.0,
+          38.0,
+          18.0,
+          4.8
+        ],
+        [
+          36.0,
+          48.0,
+          16.0,
+          4.8
+        ],
+        [
+          36.0,
+          62.0,
+          16.0,
+          4.8
+        ],
+        [
+          36.0,
+          72.0,
+          18.0,
+          4.8
+        ],
+        [
+          36.0,
+          85.0,
+          18.0,
+          4.8
+        ],
+        [
+          36.0,
+          95.0,
+          16.0,
+          4.8
+        ],
+        [
+          60.0,
+          38.0,
+          16.0,
+          4.8
+        ],
+        [
+          60.0,
+          48.0,
+          18.0,
+          4.8
+        ],
+        [
+          60.0,
+          72.0,
+          16.0,
+          4.8
+        ],
+        [
+          60.0,
+          85.0,
+          16.0,
+          4.8
+        ],
+        [
+          60.0,
+          95.0,
+          18.0,
+          4.8
+        ],
+        [
+          84.0,
+          17.0,
+          18.0,
+          4.8
+        ],
+        [
+          84.0,
+          38.0,
+          18.0,
+          4.8
+        ],
+        [
+          84.0,
+          48.0,
+          16.0,
+          4.8
+        ],
+        [
+          84.0,
+          62.0,
+          16.0,
+          4.8
+        ],
+        [
+          84.0,
+          72.0,
+          18.0,
+          4.8
+        ],
+        [
+          84.0,
+          85.0,
+          18.0,
+          4.8
+        ],
+        [
+          84.0,
+          95.0,
+          16.0,
+          4.8
+        ],
+        [
+          108.0,
+          17.0,
+          16.0,
+          4.8
+        ],
+        [
+          108.0,
+          38.0,
+          16.0,
+          4.8
+        ],
+        [
+          108.0,
+          48.0,
+          18.0,
+          4.8
+        ],
+        [
+          108.0,
+          62.0,
+          18.0,
+          4.8
+        ],
+        [
+          108.0,
+          72.0,
+          16.0,
+          4.8
+        ],
+        [
+          108.0,
+          85.0,
+          16.0,
+          4.8
+        ],
+        [
+          108.0,
+          95.0,
+          18.0,
+          4.8
+        ],
+        [
+          132.0,
+          17.0,
+          18.0,
+          4.8
+        ],
+        [
+          132.0,
+          38.0,
+          18.0,
+          4.8
+        ],
+        [
+          132.0,
+          48.0,
+          16.0,
+          4.8
+        ],
+        [
+          132.0,
+          62.0,
+          16.0,
+          4.8
+        ],
+        [
+          132.0,
+          72.0,
+          18.0,
+          4.8
+        ],
+        [
+          132.0,
+          85.0,
+          18.0,
+          4.8
+        ],
+        [
+          132.0,
+          95.0,
+          16.0,
+          4.8
+        ],
+        [
+          156.0,
+          38.0,
+          16.0,
+          4.8
+        ],
+        [
+          156.0,
+          48.0,
+          18.0,
+          4.8
+        ],
+        [
+          156.0,
+          62.0,
+          18.0,
+          4.8
+        ],
+        [
+          156.0,
+          72.0,
+          16.0,
+          4.8
+        ],
+        [
+          156.0,
+          95.0,
+          18.0,
+          4.8
+        ]
+      ],
+      "lid_vents": [
+        [
+          12.0,
+          18.0,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          25.0,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          36.5,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          43.0,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          49.5,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          60.5,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          67.0,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          73.5,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          84.5,
+          12.0,
+          4.5
+        ],
+        [
+          12.0,
+          91.0,
+          12.0,
+          4.5
+        ],
+        [
+          36.0,
+          9.0,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          18.0,
+          18.0,
+          4.5
+        ],
+        [
+          36.0,
+          25.0,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          36.5,
+          18.0,
+          4.5
+        ],
+        [
+          36.0,
+          43.0,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          49.5,
+          18.0,
+          4.5
+        ],
+        [
+          36.0,
+          60.5,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          67.0,
+          18.0,
+          4.5
+        ],
+        [
+          36.0,
+          73.5,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          84.5,
+          18.0,
+          4.5
+        ],
+        [
+          36.0,
+          91.0,
+          16.0,
+          4.5
+        ],
+        [
+          36.0,
+          98.0,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          9.0,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          18.0,
+          16.0,
+          4.5
+        ],
+        [
+          60.0,
+          25.0,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          36.5,
+          16.0,
+          4.5
+        ],
+        [
+          60.0,
+          43.0,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          49.5,
+          16.0,
+          4.5
+        ],
+        [
+          60.0,
+          60.5,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          67.0,
+          16.0,
+          4.5
+        ],
+        [
+          60.0,
+          73.5,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          84.5,
+          16.0,
+          4.5
+        ],
+        [
+          60.0,
+          91.0,
+          18.0,
+          4.5
+        ],
+        [
+          60.0,
+          98.0,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          9.0,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          18.0,
+          18.0,
+          4.5
+        ],
+        [
+          84.0,
+          25.0,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          36.5,
+          18.0,
+          4.5
+        ],
+        [
+          84.0,
+          43.0,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          49.5,
+          18.0,
+          4.5
+        ],
+        [
+          84.0,
+          60.5,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          67.0,
+          18.0,
+          4.5
+        ],
+        [
+          84.0,
+          73.5,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          84.5,
+          18.0,
+          4.5
+        ],
+        [
+          84.0,
+          91.0,
+          16.0,
+          4.5
+        ],
+        [
+          84.0,
+          98.0,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          9.0,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          18.0,
+          16.0,
+          4.5
+        ],
+        [
+          108.0,
+          25.0,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          36.5,
+          16.0,
+          4.5
+        ],
+        [
+          108.0,
+          43.0,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          49.5,
+          16.0,
+          4.5
+        ],
+        [
+          108.0,
+          60.5,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          67.0,
+          16.0,
+          4.5
+        ],
+        [
+          108.0,
+          73.5,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          84.5,
+          16.0,
+          4.5
+        ],
+        [
+          108.0,
+          91.0,
+          18.0,
+          4.5
+        ],
+        [
+          108.0,
+          98.0,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          9.0,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          18.0,
+          18.0,
+          4.5
+        ],
+        [
+          132.0,
+          25.0,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          36.5,
+          18.0,
+          4.5
+        ],
+        [
+          132.0,
+          43.0,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          49.5,
+          18.0,
+          4.5
+        ],
+        [
+          132.0,
+          60.5,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          67.0,
+          18.0,
+          4.5
+        ],
+        [
+          132.0,
+          73.5,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          84.5,
+          18.0,
+          4.5
+        ],
+        [
+          132.0,
+          91.0,
+          16.0,
+          4.5
+        ],
+        [
+          132.0,
+          98.0,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          9.0,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          18.0,
+          16.0,
+          4.5
+        ],
+        [
+          156.0,
+          25.0,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          36.5,
+          16.0,
+          4.5
+        ],
+        [
+          156.0,
+          43.0,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          49.5,
+          16.0,
+          4.5
+        ],
+        [
+          156.0,
+          60.5,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          67.0,
+          16.0,
+          4.5
+        ],
+        [
+          156.0,
+          73.5,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          84.5,
+          16.0,
+          4.5
+        ],
+        [
+          156.0,
+          91.0,
+          18.0,
+          4.5
+        ],
+        [
+          156.0,
+          98.0,
+          16.0,
+          4.5
+        ]
+      ]
+    },
+    "foot_centres_mm": [
+      [
+        10,
+        10
+      ],
+      [
+        166,
+        10
+      ],
+      [
+        10,
+        96
+      ],
+      [
+        166,
+        96
+      ]
+    ],
+    "foot_radius_mm": 5
+  },
+  "representative_screen": [
+    {
+      "variant": "v1",
+      "part": "tray",
+      "cad_stl": null,
+      "cad_stl_sha256": null,
+      "floor_mm": 2.4,
+      "mesh_target_mm": 2.6,
+      "node_count": 11372,
+      "element_count": 6911,
+      "modeled_volume_mm3": 48064.89599958576,
+      "modeled_mass_g": 59.600471039486344,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.3072866042318961,
+          "peak_vm_MPa": 1.3701390211581588,
+          "p99_vm_MPa": 0.4919670047832479,
+          "vertical_reaction_N": 9.999999999365002,
+          "equilibrium_error_N": 6.349978320940863e-10,
+          "relative_residual": 6.439113157432353e-11,
+          "strain_energy_Nmm": 0.39490765570761144
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.3850872977935824,
+          "peak_vm_MPa": 3.7965385356873886,
+          "p99_vm_MPa": 2.069997768503914,
+          "vertical_reaction_N": 14.999999996742645,
+          "equilibrium_error_N": 3.257353498042903e-09,
+          "relative_residual": 1.5436102307995704e-10,
+          "strain_energy_Nmm": 10.055295388283898
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.47520727918667927,
+          "peak_vm_MPa": 3.1693071755207978,
+          "p99_vm_MPa": 1.5014886418112339,
+          "vertical_reaction_N": 9.99999999967886,
+          "equilibrium_error_N": 3.211404475678137e-10,
+          "relative_residual": 1.2950637230351587e-11,
+          "strain_energy_Nmm": 1.9487483522086078
+        }
+      }
+    },
+    {
+      "variant": "plain",
+      "part": "tray",
+      "cad_stl": null,
+      "cad_stl_sha256": null,
+      "floor_mm": 1.8,
+      "mesh_target_mm": 2.6,
+      "node_count": 9062,
+      "element_count": 5128,
+      "modeled_volume_mm3": 31729.132309772704,
+      "modeled_mass_g": 39.344124064118155,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.5138102800839143,
+          "peak_vm_MPa": 2.1664254372066267,
+          "p99_vm_MPa": 0.8110390087087522,
+          "vertical_reaction_N": 10.00000000327644,
+          "equilibrium_error_N": 3.2764404522822588e-09,
+          "relative_residual": 7.998701174653934e-11,
+          "strain_energy_Nmm": 0.770113650360839
+        },
+        "hand_15N": {
+          "max_deflection_mm": 3.8611673654717023,
+          "peak_vm_MPa": 10.77353845985525,
+          "p99_vm_MPa": 4.758601840282364,
+          "vertical_reaction_N": 15.000000019055953,
+          "equilibrium_error_N": 1.9055953259794478e-08,
+          "relative_residual": 2.6511702618404504e-10,
+          "strain_energy_Nmm": 28.093415316622313
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.6102577787345241,
+          "peak_vm_MPa": 6.342846690126571,
+          "p99_vm_MPa": 2.1911432997969893,
+          "vertical_reaction_N": 10.000000001823029,
+          "equilibrium_error_N": 1.8230288389986526e-09,
+          "relative_residual": 2.6248194027794268e-11,
+          "strain_energy_Nmm": 2.993345986693262
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "tray",
+      "cad_stl": null,
+      "cad_stl_sha256": null,
+      "floor_mm": 1.6,
+      "mesh_target_mm": 2.6,
+      "node_count": 11830,
+      "element_count": 6670,
+      "modeled_volume_mm3": 34715.825586727166,
+      "modeled_mass_g": 43.04762372754168,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.3857576762809873,
+          "peak_vm_MPa": 2.0794664186780816,
+          "p99_vm_MPa": 0.7751682669100104,
+          "vertical_reaction_N": 10.000000001866216,
+          "equilibrium_error_N": 1.8662156264781515e-09,
+          "relative_residual": 8.008469171110668e-11,
+          "strain_energy_Nmm": 0.638660459320183
+        },
+        "hand_15N": {
+          "max_deflection_mm": 2.2259843270462736,
+          "peak_vm_MPa": 7.989670901471674,
+          "p99_vm_MPa": 3.6462954000770833,
+          "vertical_reaction_N": 15.000000009070916,
+          "equilibrium_error_N": 9.070916462405876e-09,
+          "relative_residual": 2.1951621768239608e-10,
+          "strain_energy_Nmm": 16.312898819457494
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.5656961356420691,
+          "peak_vm_MPa": 5.505161557537995,
+          "p99_vm_MPa": 1.974422844029384,
+          "vertical_reaction_N": 10.000000000787251,
+          "equilibrium_error_N": 7.872511531559212e-10,
+          "relative_residual": 2.1326507615334335e-11,
+          "strain_energy_Nmm": 2.670855153367329
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "tray",
+      "cad_stl": null,
+      "cad_stl_sha256": null,
+      "floor_mm": 1.8,
+      "mesh_target_mm": 2.6,
+      "node_count": 11830,
+      "element_count": 6670,
+      "modeled_volume_mm3": 37857.3017851248,
+      "modeled_mass_g": 46.94305421355475,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.3233553559471807,
+          "peak_vm_MPa": 1.7791471602368711,
+          "p99_vm_MPa": 0.676862433566552,
+          "vertical_reaction_N": 10.000000002081705,
+          "equilibrium_error_N": 2.081705474665796e-09,
+          "relative_residual": 6.245218281460634e-11,
+          "strain_energy_Nmm": 0.5325320267108419
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.884704004254965,
+          "peak_vm_MPa": 7.1369542244274555,
+          "p99_vm_MPa": 3.2399396699392025,
+          "vertical_reaction_N": 15.000000010368467,
+          "equilibrium_error_N": 1.0368466973886825e-08,
+          "relative_residual": 1.6978141473525439e-10,
+          "strain_energy_Nmm": 13.81204947740282
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.4756132821337337,
+          "peak_vm_MPa": 4.871794535455388,
+          "p99_vm_MPa": 1.7414547586228895,
+          "vertical_reaction_N": 10.00000000091895,
+          "equilibrium_error_N": 9.189502492290558e-10,
+          "relative_residual": 2.3366390215198684e-11,
+          "strain_energy_Nmm": 2.2374902256503875
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "tray",
+      "cad_stl": null,
+      "cad_stl_sha256": null,
+      "floor_mm": 2.0,
+      "mesh_target_mm": 2.6,
+      "node_count": 11830,
+      "element_count": 6670,
+      "modeled_volume_mm3": 40998.777983522436,
+      "modeled_mass_g": 50.83848469956782,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.27346944693978825,
+          "peak_vm_MPa": 1.5393939011172402,
+          "p99_vm_MPa": 0.5990257183933518,
+          "vertical_reaction_N": 10.00000000161271,
+          "equilibrium_error_N": 1.6127099655705024e-09,
+          "relative_residual": 5.085086708923253e-11,
+          "strain_energy_Nmm": 0.4486745961976012
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.6066324215479968,
+          "peak_vm_MPa": 6.394198957104299,
+          "p99_vm_MPa": 2.897380445654299,
+          "vertical_reaction_N": 15.000000007711847,
+          "equilibrium_error_N": 7.711847160862817e-09,
+          "relative_residual": 1.4200051605086376e-10,
+          "strain_energy_Nmm": 11.774399253890397
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.4038001207596621,
+          "peak_vm_MPa": 4.332944776855786,
+          "p99_vm_MPa": 1.5448412513186214,
+          "vertical_reaction_N": 10.000000000686276,
+          "equilibrium_error_N": 6.862759249770534e-10,
+          "relative_residual": 1.87342278271328e-11,
+          "strain_energy_Nmm": 1.8927827958484416
+        }
+      }
+    }
+  ],
+  "actual_cad_voxel_screen": [
+    {
+      "variant": "v1",
+      "cad_stl": "cm4_io_tray.stl",
+      "floor_mm": 2.4,
+      "mesh_target_mm": 2.6,
+      "node_count": 13033,
+      "element_count": 7704,
+      "modeled_volume_mm3": 54469.838953397615,
+      "modeled_mass_g": 67.54260030221305,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.1865107306220108,
+          "peak_vm_MPa": 1.1437735616214275,
+          "p99_vm_MPa": 0.4065328798154378,
+          "vertical_reaction_N": 9.999999999542238,
+          "equilibrium_error_N": 4.5776182844292634e-10,
+          "relative_residual": 3.012147021727658e-11,
+          "strain_energy_Nmm": 0.2936630594022849
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.1822546965160048,
+          "peak_vm_MPa": 3.627523814779737,
+          "p99_vm_MPa": 1.933062774166015,
+          "vertical_reaction_N": 14.99999999740565,
+          "equilibrium_error_N": 2.594347847661993e-09,
+          "relative_residual": 9.847354660578068e-11,
+          "strain_energy_Nmm": 8.66541250409206
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.22540502163523224,
+          "peak_vm_MPa": 2.720490676753774,
+          "p99_vm_MPa": 0.9905717984671277,
+          "vertical_reaction_N": 9.999999999739112,
+          "equilibrium_error_N": 2.608881999321966e-10,
+          "relative_residual": 1.0882955255036627e-11,
+          "strain_energy_Nmm": 1.083965102071851
+        }
+      },
+      "part": "tray",
+      "cad_stl_sha256": "bbdc1ef6338fed34f81a71825ebc9139109d2611239e9df0a8192ca57ee3de79"
+    },
+    {
+      "variant": "v1",
+      "cad_stl": "cm4_io_tray.stl",
+      "floor_mm": 2.4,
+      "mesh_target_mm": 1.7,
+      "node_count": 28585,
+      "element_count": 18166,
+      "modeled_volume_mm3": 55902.12654626187,
+      "modeled_mass_g": 69.31863691736471,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.19887757566922723,
+          "peak_vm_MPa": 1.2786805892970992,
+          "p99_vm_MPa": 0.42034986172111544,
+          "vertical_reaction_N": 9.99999999832081,
+          "equilibrium_error_N": 1.6791901202850568e-09,
+          "relative_residual": 3.44204314202201e-11,
+          "strain_energy_Nmm": 0.3032319982696794
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.2837889378545553,
+          "peak_vm_MPa": 4.127506181308743,
+          "p99_vm_MPa": 1.950068380194675,
+          "vertical_reaction_N": 14.999999990184495,
+          "equilibrium_error_N": 9.815503076993082e-09,
+          "relative_residual": 1.18879070569468e-10,
+          "strain_energy_Nmm": 9.401677196846272
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.21493805402425598,
+          "peak_vm_MPa": 2.7637825849977786,
+          "p99_vm_MPa": 1.0104844800217747,
+          "vertical_reaction_N": 9.999999999488956,
+          "equilibrium_error_N": 5.110436518407369e-10,
+          "relative_residual": 1.0911777186664323e-11,
+          "strain_energy_Nmm": 1.0456298431678652
+        }
+      },
+      "part": "tray",
+      "cad_stl_sha256": "bbdc1ef6338fed34f81a71825ebc9139109d2611239e9df0a8192ca57ee3de79"
+    },
+    {
+      "variant": "ribbed",
+      "cad_stl": "cm4_io_v2_tray.stl",
+      "floor_mm": 2.0,
+      "mesh_target_mm": 2.6,
+      "node_count": 13678,
+      "element_count": 7656,
+      "modeled_volume_mm3": 50517.77843871064,
+      "modeled_mass_g": 62.64204526400119,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.2295202290158845,
+          "peak_vm_MPa": 1.2621048308207676,
+          "p99_vm_MPa": 0.5111424355839748,
+          "vertical_reaction_N": 10.0000000009535,
+          "equilibrium_error_N": 9.535003897553906e-10,
+          "relative_residual": 4.629596324586128e-11,
+          "strain_energy_Nmm": 0.3692323265179901
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.476239512317101,
+          "peak_vm_MPa": 6.1747882475491505,
+          "p99_vm_MPa": 2.621785394098215,
+          "vertical_reaction_N": 15.000000005075226,
+          "equilibrium_error_N": 5.075225573136777e-09,
+          "relative_residual": 1.4490814380056653e-10,
+          "strain_energy_Nmm": 10.810815063478092
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.3800322422181547,
+          "peak_vm_MPa": 4.324960600661688,
+          "p99_vm_MPa": 1.4608534773467807,
+          "vertical_reaction_N": 10.000000000249923,
+          "equilibrium_error_N": 2.4992452551941824e-10,
+          "relative_residual": 1.7201754140593653e-11,
+          "strain_energy_Nmm": 1.8029176484142786
+        }
+      },
+      "part": "tray",
+      "cad_stl_sha256": "f496460295730240d913edfc8bc79aa4ed57ad5071a53fe47e6e179443227d53"
+    },
+    {
+      "variant": "ribbed",
+      "cad_stl": "cm4_io_v2_tray.stl",
+      "floor_mm": 2.0,
+      "mesh_target_mm": 1.7,
+      "node_count": 30222,
+      "element_count": 18710,
+      "modeled_volume_mm3": 48149.19783767434,
+      "modeled_mass_g": 59.70500531871618,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "board_10N": {
+          "max_deflection_mm": 0.2391374120165879,
+          "peak_vm_MPa": 1.4846187382091924,
+          "p99_vm_MPa": 0.5321614330453815,
+          "vertical_reaction_N": 10.000000000541359,
+          "equilibrium_error_N": 5.413589576619415e-10,
+          "relative_residual": 6.497679635768968e-11,
+          "strain_energy_Nmm": 0.386053184225413
+        },
+        "hand_15N": {
+          "max_deflection_mm": 1.5944555401645135,
+          "peak_vm_MPa": 6.589230206346826,
+          "p99_vm_MPa": 2.88094667217923,
+          "vertical_reaction_N": 15.000000002453103,
+          "equilibrium_error_N": 2.4531026099339215e-09,
+          "relative_residual": 1.9752332749197608e-10,
+          "strain_energy_Nmm": 11.688857089070904
+        },
+        "edge_10N": {
+          "max_deflection_mm": 0.41089545307495084,
+          "peak_vm_MPa": 4.519193878896091,
+          "p99_vm_MPa": 1.5724241638510486,
+          "vertical_reaction_N": 10.000000000210399,
+          "equilibrium_error_N": 2.1039703312908387e-10,
+          "relative_residual": 2.5014636294493123e-11,
+          "strain_energy_Nmm": 1.9663460778493194
+        }
+      },
+      "part": "tray",
+      "cad_stl_sha256": "f496460295730240d913edfc8bc79aa4ed57ad5071a53fe47e6e179443227d53"
+    },
+    {
+      "variant": "v1",
+      "part": "lid",
+      "cad_stl": "cm4_io_lid.stl",
+      "cad_stl_sha256": "bcf9f25d38f3c4fce2fbe87cce4f2356c8ed7b86e89b3dc07ea5c2b2f4e319fe",
+      "floor_mm": 2.4,
+      "mesh_target_mm": 2.6,
+      "node_count": 9000,
+      "element_count": 4952,
+      "modeled_volume_mm3": 33875.36460543497,
+      "modeled_mass_g": 42.005452110739355,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.2386906333306607,
+          "peak_vm_MPa": 2.4474254385541623,
+          "p99_vm_MPa": 1.3957917991085371,
+          "vertical_reaction_N": -4.999999996907183,
+          "equilibrium_error_N": 3.0928166694366155e-09,
+          "relative_residual": 2.648934744425487e-10,
+          "strain_energy_Nmm": 3.0352364025434113
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.42736716756691495,
+          "peak_vm_MPa": 2.700416947036439,
+          "p99_vm_MPa": 1.2017064511349103,
+          "vertical_reaction_N": -4.999999999536664,
+          "equilibrium_error_N": 4.6333603620496433e-10,
+          "relative_residual": 3.0399595836752616e-11,
+          "strain_energy_Nmm": 0.9589048555750276
+        }
+      }
+    },
+    {
+      "variant": "v1",
+      "part": "lid",
+      "cad_stl": "cm4_io_lid.stl",
+      "cad_stl_sha256": "bcf9f25d38f3c4fce2fbe87cce4f2356c8ed7b86e89b3dc07ea5c2b2f4e319fe",
+      "floor_mm": 2.4,
+      "mesh_target_mm": 1.7,
+      "node_count": 18702,
+      "element_count": 10862,
+      "modeled_volume_mm3": 33824.19502604285,
+      "modeled_mass_g": 41.94200183229313,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.3877387244290194,
+          "peak_vm_MPa": 2.6833105014553866,
+          "p99_vm_MPa": 1.5281015963874278,
+          "vertical_reaction_N": -4.999999989634022,
+          "equilibrium_error_N": 1.0365978297954825e-08,
+          "relative_residual": 3.226231249357485e-10,
+          "strain_energy_Nmm": 3.393108784567485
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.4585623566770093,
+          "peak_vm_MPa": 2.561970688768229,
+          "p99_vm_MPa": 1.2652213481862822,
+          "vertical_reaction_N": -4.999999999013103,
+          "equilibrium_error_N": 9.86896786514535e-10,
+          "relative_residual": 3.922437280337964e-11,
+          "strain_energy_Nmm": 1.0162409450919045
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "cm4_io_v2_lid.stl",
+      "cad_stl_sha256": "b8cc7b25fca5d0c977a249b9c1fcda881839c089acbe32b111a58bfde09c47ab",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 2.6,
+      "node_count": 11135,
+      "element_count": 5604,
+      "modeled_volume_mm3": 28513.26551761843,
+      "modeled_mass_g": 35.35644924184685,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.5922145055065393,
+          "peak_vm_MPa": 4.89689296655679,
+          "p99_vm_MPa": 2.108561562076101,
+          "vertical_reaction_N": -5.000000004714218,
+          "equilibrium_error_N": 4.714218349022303e-09,
+          "relative_residual": 5.700746488986111e-10,
+          "strain_energy_Nmm": 3.915253328129614
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.6429385692064596,
+          "peak_vm_MPa": 4.486634553801259,
+          "p99_vm_MPa": 1.7846925706369676,
+          "vertical_reaction_N": -5.0000000003694245,
+          "equilibrium_error_N": 3.694244909979716e-10,
+          "relative_residual": 1.0061686688877672e-10,
+          "strain_energy_Nmm": 1.4933144610764255
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "cm4_io_v2_lid.stl",
+      "cad_stl_sha256": "b8cc7b25fca5d0c977a249b9c1fcda881839c089acbe32b111a58bfde09c47ab",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 1.7,
+      "node_count": 24291,
+      "element_count": 13990,
+      "modeled_volume_mm3": 28301.730407022897,
+      "modeled_mass_g": 35.09414570470839,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.6836806584217832,
+          "peak_vm_MPa": 4.353432127826866,
+          "p99_vm_MPa": 2.3273652126942874,
+          "vertical_reaction_N": -4.9999999935878465,
+          "equilibrium_error_N": 6.4121525866767115e-09,
+          "relative_residual": 6.256491556680667e-10,
+          "strain_energy_Nmm": 4.1364791764713935
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.6523012818689032,
+          "peak_vm_MPa": 4.430905755225929,
+          "p99_vm_MPa": 1.8369732606186528,
+          "vertical_reaction_N": -4.999999998438292,
+          "equilibrium_error_N": 1.561708096176062e-09,
+          "relative_residual": 9.900591274991245e-11,
+          "strain_energy_Nmm": 1.5255643215416037
+        }
+      }
+    }
+  ],
+  "cad_exact_volumes_mm3": {
+    "tray_v1": 55616.6,
+    "tray_v2": 48447.0,
+    "lid_v1": 33772.3,
+    "lid_v2": 28127.5
+  }
+}
