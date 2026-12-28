@@ -1,0 +1,5 @@
+cm4_io_v22_tray: 273968 triangles, closed 2-manifold edge counts, extent [176.0, 106.0, 7.2]
+cm4_io_v22_lid: 94796 triangles, closed 2-manifold edge counts, extent [176.0, 106.0, 3.4]
+cm4_io_v22_insert_coupon: 7710 triangles, closed 2-manifold edge counts, extent [90.0, 18.0, 7.2]
+cm4_io_v22_corner_tray_coupon: 41130 triangles, closed 2-manifold edge counts, extent [30.0, 30.0, 7.2]
+cm4_io_v22_corner_lid_coupon: 4392 triangles, closed 2-manifold edge counts, extent [30.0, 30.0, 3.4]

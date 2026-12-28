@@ -1,0 +1,7 @@
+Default tray STL SHA256 matches V2.1 exactly.
+V2.2 layout: 68 equivalent, X/Y-mirrored 20 x 4.5 mm slots; unchanged 38 tray slots; 38.4 mm assembled CAD height; identical 3.4/Ø9/0.8/10 mm symmetric corner stack.
+cm4_io_v22_tray 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 273968
+cm4_io_v22_lid 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 94796
+cm4_io_v22_insert_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 7710
+cm4_io_v22_corner_tray_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 41130
+cm4_io_v22_corner_lid_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 4392

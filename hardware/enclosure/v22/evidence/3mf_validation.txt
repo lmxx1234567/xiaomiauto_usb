@@ -1,0 +1,40 @@
+Geometries in cache: 1
+Geometry cache size in bytes: 19725848
+CGAL Polyhedrons in cache: 0
+CGAL cache size in bytes: 0
+Total rendering time: 0:00:00.026
+   Top level object is a 3D object:
+   Facets:     273968
+Geometries in cache: 1
+Geometry cache size in bytes: 6825464
+CGAL Polyhedrons in cache: 0
+CGAL cache size in bytes: 0
+Total rendering time: 0:00:00.153
+   Top level object is a 3D object:
+   Facets:      94796
+Geometries in cache: 1
+Geometry cache size in bytes: 555272
+CGAL Polyhedrons in cache: 0
+CGAL cache size in bytes: 0
+Total rendering time: 0:00:00.002
+   Top level object is a 3D object:
+   Facets:       7710
+Geometries in cache: 1
+Geometry cache size in bytes: 2961512
+CGAL Polyhedrons in cache: 0
+CGAL cache size in bytes: 0
+Total rendering time: 0:00:00.004
+   Top level object is a 3D object:
+   Facets:      41130
+Geometries in cache: 1
+Geometry cache size in bytes: 316376
+CGAL Polyhedrons in cache: 0
+CGAL cache size in bytes: 0
+Total rendering time: 0:00:00.000
+   Top level object is a 3D object:
+   Facets:       4392
+cm4_io_v22_tray 3MF valid mesh
+cm4_io_v22_lid 3MF valid mesh
+cm4_io_v22_insert_coupon 3MF valid mesh
+cm4_io_v22_corner_tray_coupon 3MF valid mesh
+cm4_io_v22_corner_lid_coupon 3MF valid mesh

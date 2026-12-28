@@ -1,0 +1,169 @@
+{
+  "scope": "V2.2 lid-only actual STL voxel FE screening, rigid vertical washer supports, no assembly joint qualification",
+  "input_sha256": "e06405eb15f4b233d17fb820ec377f29bfcfa47570002f7e4e378d3b6867e5aa",
+  "support_plane_z_mm": 3.4,
+  "washer_OD_mm": 9.0,
+  "support_centres_mm": [
+    [
+      5.5,
+      5.5
+    ],
+    [
+      170.5,
+      5.5
+    ],
+    [
+      5.5,
+      100.5
+    ],
+    [
+      170.5,
+      100.5
+    ]
+  ],
+  "E_MPa": 1500,
+  "Poisson": 0.34,
+  "V21_lid_comparison": [
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "v21-lid-input.stl",
+      "cad_stl_sha256": "5eb1ba09b0ccc9d802dffe47f932cdb377d96a86682f0a487360277625f4cfed",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 1.7,
+      "node_count": 24525,
+      "element_count": 14160,
+      "modeled_volume_mm3": 28309.986822962903,
+      "modeled_mass_g": 35.104383660474,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.8730974666474662,
+          "peak_vm_MPa": 6.912965297360961,
+          "p99_vm_MPa": 2.5943322668605826,
+          "vertical_reaction_N": -4.999999995403876,
+          "equilibrium_error_N": 4.596125258160555e-09,
+          "relative_residual": 9.366985955969086e-10,
+          "strain_energy_Nmm": 4.636726447044898
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.7729727757127148,
+          "peak_vm_MPa": 5.736163296088836,
+          "p99_vm_MPa": 2.0893395604906244,
+          "vertical_reaction_N": -4.999999998777871,
+          "equilibrium_error_N": 1.2221290646152738e-09,
+          "relative_residual": 1.2491711885283355e-10,
+          "strain_energy_Nmm": 1.8086514893029868
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "v21-lid-input.stl",
+      "cad_stl_sha256": "5eb1ba09b0ccc9d802dffe47f932cdb377d96a86682f0a487360277625f4cfed",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 1.2,
+      "node_count": 44250,
+      "element_count": 26296,
+      "modeled_volume_mm3": 28196.986197319136,
+      "modeled_mass_g": 34.964262884675726,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.860916264104103,
+          "peak_vm_MPa": 4.625747055657112,
+          "p99_vm_MPa": 2.4757669912526157,
+          "vertical_reaction_N": -5.0000000152704045,
+          "equilibrium_error_N": 1.527040449644801e-08,
+          "relative_residual": 8.989426280445058e-10,
+          "strain_energy_Nmm": 4.607284371267078
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.888599593815217,
+          "peak_vm_MPa": 6.176826675654344,
+          "p99_vm_MPa": 2.30654333322931,
+          "vertical_reaction_N": -5.000000002848955,
+          "equilibrium_error_N": 2.8489548498100703e-09,
+          "relative_residual": 1.2134353009106907e-10,
+          "strain_energy_Nmm": 2.050685321545985
+        }
+      }
+    }
+  ],
+  "V22_lid": [
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "v22-lid-input.stl",
+      "cad_stl_sha256": "e06405eb15f4b233d17fb820ec377f29bfcfa47570002f7e4e378d3b6867e5aa",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 1.7,
+      "node_count": 24917,
+      "element_count": 14408,
+      "modeled_volume_mm3": 28787.0992935085,
+      "modeled_mass_g": 35.69600312395054,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.5275364034851282,
+          "peak_vm_MPa": 3.5590171150304717,
+          "p99_vm_MPa": 2.215199284598054,
+          "vertical_reaction_N": -4.999999996665849,
+          "equilibrium_error_N": 3.334151621459114e-09,
+          "relative_residual": 7.358335229591831e-10,
+          "strain_energy_Nmm": 3.774647657069358
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.6680970317765843,
+          "peak_vm_MPa": 4.661220048446092,
+          "p99_vm_MPa": 1.8906320811635209,
+          "vertical_reaction_N": -4.999999999077495,
+          "equilibrium_error_N": 9.225047392646957e-10,
+          "relative_residual": 9.566116722384407e-11,
+          "strain_energy_Nmm": 1.559195123525047
+        }
+      }
+    },
+    {
+      "variant": "ribbed",
+      "part": "lid",
+      "cad_stl": "v22-lid-input.stl",
+      "cad_stl_sha256": "e06405eb15f4b233d17fb820ec377f29bfcfa47570002f7e4e378d3b6867e5aa",
+      "floor_mm": 1.8,
+      "mesh_target_mm": 1.2,
+      "node_count": 45138,
+      "element_count": 26896,
+      "modeled_volume_mm3": 28637.92340966827,
+      "modeled_mass_g": 35.51102502798866,
+      "E_MPa": 1500.0,
+      "Poisson": 0.34,
+      "cases": {
+        "lid_center_5N": {
+          "max_deflection_mm": 1.6627662104985388,
+          "peak_vm_MPa": 3.8277898552459546,
+          "p99_vm_MPa": 2.255401884819091,
+          "vertical_reaction_N": -5.000000013151961,
+          "equilibrium_error_N": 1.3151960409629737e-08,
+          "relative_residual": 7.743666137664136e-10,
+          "strain_energy_Nmm": 4.1129638607562535
+        },
+        "lid_edge_5N": {
+          "max_deflection_mm": 0.7712267441741386,
+          "peak_vm_MPa": 5.857111890113242,
+          "p99_vm_MPa": 2.107309616176828,
+          "vertical_reaction_N": -5.000000002309394,
+          "equilibrium_error_N": 2.309393565269602e-09,
+          "relative_residual": 1.1055041608620856e-10,
+          "strain_energy_Nmm": 1.7791572139611533
+        }
+      }
+    }
+  ],
+  "actual_CAD_lid_mm3": 28021.3,
+  "prior_actual_CAD_lid_mm3": 27576.8,
+  "tray_unchanged_sha256": "4484cbcc648aa61c7bf88562981bd8b3d30f37e7ff5312cc528f7b824778c51e"
+}
