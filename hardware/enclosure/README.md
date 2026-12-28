@@ -1,6 +1,6 @@
 # Mechanical M0: low-profile COTS prototype and fit gauges
 
-> **New: [V2 engineering tray](v2/README_CN.md)** adds replaceable brass heat-set threads, rounded ventilation, CAD/assembly checks and measured-model structural screening. V1 below is retained as the historical prototype. Physical fit and vehicle qualification are still pending.
+> **Current: [V2.1 engineering tray](v21/README_CN.md)** replaces tall printed corner pillars with removable metal standoffs and through-bolted washer seats, keeps separate M2.5 heat-set board mounts, and uses identical symmetric lid slots. V2.0 and V1 remain historical references; physical fit and vehicle qualification remain pending.
 
 **BENCH ONLY. Not vehicle-qualified; no physical board, printing, fitting, purchase or vehicle power work.** Glovebox shape, opening and available space are not measured. Dimensions are nominal millimetres.
 

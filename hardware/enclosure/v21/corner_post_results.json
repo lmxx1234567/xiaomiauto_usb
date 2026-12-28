@@ -1,0 +1,502 @@
+{
+  "printed_beam_cases": [
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 4.117020357668911,
+      "ideal_tip_displacement_mm": 0.41621175652790676
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 4.117020357668911,
+      "ideal_tip_displacement_mm": 0.20810587826395338
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 4.117020357668911,
+      "ideal_tip_displacement_mm": 0.13873725217596894
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 1.9075908307094678,
+      "ideal_tip_displacement_mm": 0.14922810555664348
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 1.9075908307094678,
+      "ideal_tip_displacement_mm": 0.07461405277832174
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 111.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 1.9075908307094678,
+      "ideal_tip_displacement_mm": 0.04974270185221449
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 5.600631297369419,
+      "ideal_tip_displacement_mm": 1.047794824298011
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 5.600631297369419,
+      "ideal_tip_displacement_mm": 0.5238974121490055
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 5.600631297369419,
+      "ideal_tip_displacement_mm": 0.34926494143267034
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 2.595010949884051,
+      "ideal_tip_displacement_mm": 0.37567520424321416
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 2.595010949884051,
+      "ideal_tip_displacement_mm": 0.18783760212160708
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1500.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 151.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 2.595010949884051,
+      "ideal_tip_displacement_mm": 0.12522506808107137
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 8.234040715337821,
+      "ideal_tip_displacement_mm": 0.8324235130558135
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 8.234040715337821,
+      "ideal_tip_displacement_mm": 0.41621175652790676
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 8.234040715337821,
+      "ideal_tip_displacement_mm": 0.2774745043519379
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 3.8151816614189356,
+      "ideal_tip_displacement_mm": 0.29845621111328696
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 3.8151816614189356,
+      "ideal_tip_displacement_mm": 0.14922810555664348
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 22.2,
+      "E_MPa": 1500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 222.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 3.8151816614189356,
+      "ideal_tip_displacement_mm": 0.09948540370442897
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 11.201262594738838,
+      "ideal_tip_displacement_mm": 2.095589648596022
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 11.201262594738838,
+      "ideal_tip_displacement_mm": 1.047794824298011
+    },
+    {
+      "outer_mm": 6.5,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 33.18307240354219,
+      "I_mm4": 87.6240505656036,
+      "nominal_root_bending_MPa": 11.201262594738838,
+      "ideal_tip_displacement_mm": 0.6985298828653407
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 5.190021899768102,
+      "ideal_tip_displacement_mm": 0.7513504084864283
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 5.190021899768102,
+      "ideal_tip_displacement_mm": 0.37567520424321416
+    },
+    {
+      "outer_mm": 8.4,
+      "inner_mm": 0,
+      "length_mm": 30.2,
+      "E_MPa": 1500.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 302.0,
+      "section_area_mm2": 55.41769440932395,
+      "I_mm4": 244.39203234511868,
+      "nominal_root_bending_MPa": 5.190021899768102,
+      "ideal_tip_displacement_mm": 0.25045013616214273
+    }
+  ],
+  "metal_beam_cases": [
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 90000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 150.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 10.07524135811414,
+      "ideal_tip_displacement_mm": 0.012212413767411076
+    },
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 100000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 150.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 10.07524135811414,
+      "ideal_tip_displacement_mm": 0.010991172390669969
+    },
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 193000.0,
+      "force_N": 5.0,
+      "root_moment_Nmm": 150.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 10.07524135811414,
+      "ideal_tip_displacement_mm": 0.005694907974440398
+    },
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 90000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 300.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 20.15048271622828,
+      "ideal_tip_displacement_mm": 0.02442482753482215
+    },
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 100000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 300.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 20.15048271622828,
+      "ideal_tip_displacement_mm": 0.021982344781339938
+    },
+    {
+      "outer_mm": 5.5,
+      "inner_mm": 3.0,
+      "length_mm": 30.0,
+      "E_MPa": 193000.0,
+      "force_N": 10.0,
+      "root_moment_Nmm": 300.0,
+      "section_area_mm2": 16.689710972195776,
+      "I_mm4": 40.941947228667765,
+      "nominal_root_bending_MPa": 20.15048271622828,
+      "ideal_tip_displacement_mm": 0.011389815948880796
+    }
+  ],
+  "joint_cases": [
+    {
+      "side": "top",
+      "force_N": 5.0,
+      "moment_Nmm": 150.0,
+      "washer_od_mm": 9.0,
+      "washer_id_mm": 3.2,
+      "bearing_area_mm2": 55.57477404200343,
+      "full_contact_bending_pressure_amplitude_MPa": 2.1299076493634588,
+      "ideal_full_contact_preload_threshold_N": 118.3691363437089,
+      "couple_force_N_for_arm_3_to_4p5_mm": [
+        33.333333333333336,
+        50.0
+      ],
+      "average_bolt_hole_shear_bearing_MPa_if_slip": 0.4901960784313726,
+      "illustrative_torque_Nm": 0.1,
+      "illustrative_K": 0.2,
+      "illustrative_preload_N": 166.66666666666663,
+      "mean_pressure_at_illustrative_preload_MPa": 2.9989625606160795,
+      "joint_rocking_examples": [
+        {
+          "rotational_stiffness_Nmm_per_rad": 3000,
+          "additional_tip_mm": 1.5
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 10000,
+          "additional_tip_mm": 0.45
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 30000,
+          "additional_tip_mm": 0.15
+        }
+      ]
+    },
+    {
+      "side": "bottom",
+      "force_N": 5.0,
+      "moment_Nmm": 150.0,
+      "washer_od_mm": 9.0,
+      "washer_id_mm": 3.2,
+      "bearing_area_mm2": 55.57477404200343,
+      "full_contact_bending_pressure_amplitude_MPa": 2.1299076493634588,
+      "ideal_full_contact_preload_threshold_N": 118.3691363437089,
+      "couple_force_N_for_arm_3_to_4p5_mm": [
+        33.333333333333336,
+        50.0
+      ],
+      "average_bolt_hole_shear_bearing_MPa_if_slip": 0.4901960784313726,
+      "illustrative_torque_Nm": 0.1,
+      "illustrative_K": 0.2,
+      "illustrative_preload_N": 166.66666666666663,
+      "mean_pressure_at_illustrative_preload_MPa": 2.9989625606160795,
+      "joint_rocking_examples": [
+        {
+          "rotational_stiffness_Nmm_per_rad": 3000,
+          "additional_tip_mm": 1.5
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 10000,
+          "additional_tip_mm": 0.45
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 30000,
+          "additional_tip_mm": 0.15
+        }
+      ]
+    },
+    {
+      "side": "top",
+      "force_N": 10.0,
+      "moment_Nmm": 300.0,
+      "washer_od_mm": 9.0,
+      "washer_id_mm": 3.2,
+      "bearing_area_mm2": 55.57477404200343,
+      "full_contact_bending_pressure_amplitude_MPa": 4.2598152987269176,
+      "ideal_full_contact_preload_threshold_N": 236.7382726874178,
+      "couple_force_N_for_arm_3_to_4p5_mm": [
+        66.66666666666667,
+        100.0
+      ],
+      "average_bolt_hole_shear_bearing_MPa_if_slip": 0.9803921568627452,
+      "illustrative_torque_Nm": 0.1,
+      "illustrative_K": 0.2,
+      "illustrative_preload_N": 166.66666666666663,
+      "mean_pressure_at_illustrative_preload_MPa": 2.9989625606160795,
+      "joint_rocking_examples": [
+        {
+          "rotational_stiffness_Nmm_per_rad": 3000,
+          "additional_tip_mm": 3.0
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 10000,
+          "additional_tip_mm": 0.9
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 30000,
+          "additional_tip_mm": 0.3
+        }
+      ]
+    },
+    {
+      "side": "bottom",
+      "force_N": 10.0,
+      "moment_Nmm": 300.0,
+      "washer_od_mm": 9.0,
+      "washer_id_mm": 3.2,
+      "bearing_area_mm2": 55.57477404200343,
+      "full_contact_bending_pressure_amplitude_MPa": 4.2598152987269176,
+      "ideal_full_contact_preload_threshold_N": 236.7382726874178,
+      "couple_force_N_for_arm_3_to_4p5_mm": [
+        66.66666666666667,
+        100.0
+      ],
+      "average_bolt_hole_shear_bearing_MPa_if_slip": 0.9803921568627452,
+      "illustrative_torque_Nm": 0.1,
+      "illustrative_K": 0.2,
+      "illustrative_preload_N": 166.66666666666663,
+      "mean_pressure_at_illustrative_preload_MPa": 2.9989625606160795,
+      "joint_rocking_examples": [
+        {
+          "rotational_stiffness_Nmm_per_rad": 3000,
+          "additional_tip_mm": 3.0
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 10000,
+          "additional_tip_mm": 0.9
+        },
+        {
+          "rotational_stiffness_Nmm_per_rad": 30000,
+          "additional_tip_mm": 0.3
+        }
+      ]
+    }
+  ],
+  "method": "Euler-Bernoulli nominal stress and tip displacement; full-contact washer pressure idealization; unknown actual preload/rotational stiffness.",
+  "scope": "single corner independent lateral tip load, no credit for lid bracing or root ties beyond modeled effective span; not calibrated FDM or hardware qualification"
+}

@@ -1,0 +1,2 @@
+V2.1 lid: 68 identical 20 x 4.5 mm capsule slots; exact mirror symmetry of centers about X=88 and Y=53.
+Projected nominal slot area: 5824.49 mm^2; fraction 31.22 percent.
