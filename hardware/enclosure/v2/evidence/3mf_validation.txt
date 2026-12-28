@@ -1,0 +1,3 @@
+cm4_io_v2_tray 3MF valid mesh
+cm4_io_v2_lid 3MF valid mesh
+cm4_io_v2_insert_coupon 3MF valid mesh

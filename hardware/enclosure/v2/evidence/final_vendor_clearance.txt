@@ -1,0 +1,37 @@
+Tray and all 8 mounting stacks: final CAD geometry. First lid check: intermediate rounded inside-rib shape; final lid independently rechecked in final_lid_clearance.txt.
+tray: clear
+lid-installed: clear
+hole 1 lower washer: clear
+hole 1 upper washer: clear
+hole 1 nominal M2.5 screw: clear
+hole 1 insert envelope: clear
+hole 2 lower washer: clear
+hole 2 upper washer: clear
+hole 2 nominal M2.5 screw: clear
+hole 2 insert envelope: clear
+hole 3 lower washer: clear
+hole 3 upper washer: clear
+hole 3 nominal M2.5 screw: clear
+hole 3 insert envelope: clear
+hole 4 lower washer: clear
+hole 4 upper washer: clear
+hole 4 nominal M2.5 screw: clear
+hole 4 insert envelope: clear
+hole 5 lower washer: clear
+hole 5 upper washer: clear
+hole 5 nominal M2.5 screw: clear
+hole 5 insert envelope: clear
+hole 6 lower washer: clear
+hole 6 upper washer: clear
+hole 6 nominal M2.5 screw: clear
+hole 6 insert envelope: clear
+hole 7 lower washer: clear
+hole 7 upper washer: clear
+hole 7 nominal M2.5 screw: clear
+hole 7 insert envelope: clear
+hole 8 lower washer: clear
+hole 8 upper washer: clear
+hole 8 nominal M2.5 screw: clear
+hole 8 insert envelope: clear
+Bare carrier solids: 236
+Intersections > 0.01 mm^3: []
