@@ -1,0 +1,35 @@
+V2.3 tray vs 236 bare carrier solids: clear
+V2.3 installed lid vs 236 bare carrier solids: clear
+PCB reference solid index 0 bbox [('x', 7.999999999999874, 168.01), ('y', 9.009999999999955, 99.03000000000274), ('z', 7.8, 16.6)]
+Passive support (69.5,12.53) component keepout: clear, PCB supporting area 14.326 mm^2; nominal gap 0.200
+Passive support (69.5,61.53) component keepout: clear, PCB supporting area 14.326 mm^2; nominal gap 0.200
+Mount 1 nominal M2.5 washer/screw/insert vs board: clear
+Mount 2 nominal M2.5 washer/screw/insert vs board: clear
+Mount 3 nominal M2.5 washer/screw/insert vs board: clear
+Mount 4 nominal M2.5 washer/screw/insert vs board: clear
+Corner 1 post, washers, fasteners, optional Ø7.5 sleeve vs bare board: clear
+Corner 1 vs four board hardware stacks: clear
+Corner 1 hardware vs tray/lid: clear
+Corner 1 pad bearing 54.538/54.538 / nominal 54.538 mm^2 (lower/upper/full annulus outside bore)
+Corner 1 lid bearing 54.538/54.538 / nominal 54.538 mm^2
+Corner 1 foot/washer edge clearance 2.521 mm; head/table clearance 1.800 mm nominal
+Corner 2 post, washers, fasteners, optional Ø7.5 sleeve vs bare board: clear
+Corner 2 vs four board hardware stacks: clear
+Corner 2 hardware vs tray/lid: clear
+Corner 2 pad bearing 54.538/54.538 / nominal 54.538 mm^2 (lower/upper/full annulus outside bore)
+Corner 2 lid bearing 54.538/54.538 / nominal 54.538 mm^2
+Corner 2 foot/washer edge clearance 2.521 mm; head/table clearance 1.800 mm nominal
+Corner 3 post, washers, fasteners, optional Ø7.5 sleeve vs bare board: clear
+Corner 3 vs four board hardware stacks: clear
+Corner 3 hardware vs tray/lid: clear
+Corner 3 pad bearing 54.538/54.538 / nominal 54.538 mm^2 (lower/upper/full annulus outside bore)
+Corner 3 lid bearing 54.538/54.538 / nominal 54.538 mm^2
+Corner 3 foot/washer edge clearance 2.521 mm; head/table clearance 1.800 mm nominal
+Corner 4 post, washers, fasteners, optional Ø7.5 sleeve vs bare board: clear
+Corner 4 vs four board hardware stacks: clear
+Corner 4 hardware vs tray/lid: clear
+Corner 4 pad bearing 54.538/54.538 / nominal 54.538 mm^2 (lower/upper/full annulus outside bore)
+Corner 4 lid bearing 54.538/54.538 / nominal 54.538 mm^2
+Corner 4 foot/washer edge clearance 2.521 mm; head/table clearance 1.800 mm nominal
+Nominal thread overlap base/lid mm: 5.0 5.0
+Unexpected interference/bearing failures: []

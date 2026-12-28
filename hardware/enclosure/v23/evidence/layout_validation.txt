@@ -1,0 +1,7 @@
+V2.3 lid STL SHA matches V2.2 exactly; 68 uniform symmetric slots unchanged; 38 floor slots; identical corner post stack.
+V2.3 four peripheral M2.5 fasteners, two Ø5 passive stops at nominal 0.2 mm gap, both with no screws or inserts.
+cm4_io_v23_tray 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 237406
+cm4_io_v23_lid 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 94796
+cm4_io_v23_insert_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 7710
+cm4_io_v23_corner_tray_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 30014
+cm4_io_v23_corner_lid_coupon 3MF mm units, CRC valid, closed indexed manifold, dimension and triangle count match STL: 4392
