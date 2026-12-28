@@ -1,0 +1,9 @@
+Flush insert 1 : clear
+Flush insert 2 : clear
+Flush insert 3 : clear
+Flush insert 4 : clear
+Flush insert 5 : clear
+Flush insert 6 : clear
+Flush insert 7 : clear
+Flush insert 8 : clear
+Flush insert envelopes vs bare carrier solids: 236 intersections >0.01 mm³: []

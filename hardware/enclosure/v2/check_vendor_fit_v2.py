@@ -18,13 +18,13 @@ carrier=[s.translate(cq.Vector(OFFSET[0]+3.5,OFFSET[1]+3.5,PCB_Z)) for s in boar
 tested=[("tray",tray()),("lid-installed",lid_installed())]
 # Nominal mounting stack: 5.0/2.7 mm nylon washers, bottom0.6/top0.5,
 # standard M2.5 pan head at 4.7 mm OD ×2 mm; shank below head 6 mm.
-# Inserts recessed by 0.2 mm from washer surface, nominal outer knurl.
+# Flush inserts (worst-case highest nominal envelope), nominal outer knurl.
 for n,(x,y) in enumerate(BOARD_HOLES,1):
     bottom=cyl(x,y,BOSS_TOP,2.5,WASHER_T).cut(cyl(x,y,BOSS_TOP-.2,1.35,WASHER_T+.4))
     top=cyl(x,y,PCB_Z+1.6,2.5,.5).cut(cyl(x,y,PCB_Z+1.4,1.35,.9))
     head=cyl(x,y,PCB_Z+2.1,2.35,2.)
     shank=cyl(x,y,PCB_Z+2.1-6.,1.25,6.)
-    insert=cyl(x,y,BOSS_TOP-.2-BOARD_INSERT_L,BOARD_INSERT_OUTER/2,BOARD_INSERT_L)
+    insert=cyl(x,y,BOSS_TOP-BOARD_INSERT_L,BOARD_INSERT_OUTER/2,BOARD_INSERT_L)
     tested += [(f"hole {n} lower washer",bottom),(f"hole {n} upper washer",top),
                (f"hole {n} nominal M2.5 screw",head.fuse(shank)),(f"hole {n} insert envelope",insert)]
 hits=[]
@@ -38,8 +38,9 @@ for name,obj in tested:
             rows.append((i,round(v,3)))
             hits.append((name,i,round(v,3)))
     print(f"{name}: {rows if rows else 'clear'}")
-print("Final lid vs tray assembled overlap mm^3:",tested[0][1].intersect(tested[1][1]).Volume())
-if tested[0][1].intersect(tested[1][1]).Volume()>.01: hits.append(("lid-tray assembly",-1,"overlap"))
+assembly_overlap=tested[0][1].intersect(tested[1][1]).Volume()
+print("Final lid vs tray assembled overlap mm^3:",assembly_overlap)
+if assembly_overlap>.01: hits.append(("lid-tray assembly",-1,"overlap"))
 print("Bare carrier solids:",len(carrier))
 print("Intersections > 0.01 mm^3:",hits)
 if hits: sys.exit(1)

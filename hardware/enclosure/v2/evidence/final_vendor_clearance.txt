@@ -1,4 +1,4 @@
-Tray and all 8 mounting stacks: final CAD geometry. First lid check: intermediate rounded inside-rib shape; final lid independently rechecked in final_lid_clearance.txt.
+Tray and all 8 mounting stacks: final printed CAD geometry. Initial insert envelopes were recessed 0.2 mm; flush mounting envelopes independently rechecked in flush_insert_clearance.txt. First lid check: intermediate rounded inside-rib shape; final lid independently rechecked in final_lid_clearance.txt.
 tray: clear
 lid-installed: clear
 hole 1 lower washer: clear
