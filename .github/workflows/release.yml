@@ -138,6 +138,11 @@ jobs:
           test -f "dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
           test -f "dist/xiaomiauto-usb-cm4-io-v23-${TAG}.zip"
           test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2
+          # GitHub sanitizes ~ in uploaded filenames. Keep the Debian internal
+          # version, but use the public tag spelling before hashing/uploading.
+          versioned_deb="dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          release_deb="dist/xiaomiauto-usb_${TAG#v}_all.deb"
+          if [[ "$versioned_deb" != "$release_deb" ]]; then mv "$versioned_deb" "$release_deb"; fi
           cp LICENSE dist/LICENSE
           (cd dist && sha256sum *.deb *.zip LICENSE > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Publish validated bench prerelease
@@ -169,3 +174,22 @@ jobs:
           gh release create "$TAG" dist/*.deb dist/*.zip dist/LICENSE dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" "${args[@]}" --title "$TAG (bench preview)" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease --latest=false
+      - name: Verify the published asset names and SHA-256 digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/published-release.json"
+          python3 - "$RUNNER_TEMP/published-release.json" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          published = json.loads(Path(sys.argv[1]).read_text())
+          expected = {p.name: "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in Path("dist").iterdir() if p.is_file()}
+          actual = {a["name"]: a["digest"] for a in published["assets"] if a["state"] == "uploaded"}
+          assert not published["draft"] and published["prerelease"]
+          assert actual == expected, (actual, expected)
+          print("Published asset filenames and SHA-256 digests match every local file.")
+          PY
