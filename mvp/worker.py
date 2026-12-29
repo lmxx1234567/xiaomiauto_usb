@@ -5,6 +5,7 @@ is unknown (no staging or upload). Freshness and calibration are responsibilitie
 """
 from .policy import decide
 from .manifest import MAX_CHUNK
+from .timing import phase
 
 _CAPTURE = ("power","snapshot_safe","recording_headroom","thermal_headroom")
 
@@ -22,10 +23,11 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
     before=signals()
     capture=None
     if capture_allowed(before):
-        with snapshots() as snapshot:
+        with phase(queue.timing, "capture_window"), snapshots() as snapshot:
             if snapshot is not None:
                 path,ident=snapshot
-                capture=queue.observe(path,ident,reserve=reserve,profile=profile)
+                with phase(queue.timing, "observe"):
+                    capture=queue.observe(path,ident,reserve=reserve,profile=profile)
     current=signals()
     maximum=max_chunks * MAX_CHUNK
     decision=decide(current,maximum)
@@ -54,7 +56,7 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
                 if current.bytes < budget:
                     return "hold_budget_changed"
                 return "ready"
-            with connect() as transport:
+            with phase(queue.timing, "upload_window"), connect() as transport:
                 result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,
                                       permit=permit,payload_limit=budget,large_chunks=large_chunks)
     if result.startswith(("hold_","unknown_")) or result=="budget_empty":

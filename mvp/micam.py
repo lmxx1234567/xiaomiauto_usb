@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .manifest import digest, filename, hash_file, ident, parse, regular
+from .timing import phase
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,7 @@ def discover(root, profile):
     return sorted(safe_directory(root,profile.sentry_path).iterdir())
 
 
-def event_manifest(folder, profile, probe=probe_duration):
+def event_manifest(folder, profile, probe=probe_duration, *, timing=None):
     """Build a stable v1 manifest from one candidate nested event."""
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError("unknown/flat event layout")
@@ -96,25 +97,27 @@ def event_manifest(folder, profile, probe=probe_duration):
     groups={}
     files=[]
     media=[]
-    for path in sorted(folder.iterdir()):
-        name=filename(path.name)
-        if path.is_symlink() or not regular(path) or path.stat().st_size <= 0:
-            raise ValueError("unsafe or empty file")
-        match=re.fullmatch(profile.filename_pattern,name)
-        if match:
-            camera,segment=match["camera"],match["segment"]
-            if camera not in profile.views or not segment or camera in groups.setdefault(segment,set()):
-                raise ValueError("unknown or duplicate camera")
-            groups[segment].add(camera)
-            media.append(path)
-        elif name not in profile.sidecars:
-            raise ValueError("unknown file type")
-        files.append((name,path))
-    if not groups or any(cameras != set(profile.views) for cameras in groups.values()):
-        raise ValueError("missing expected camera")
+    with phase(timing, "candidate_inventory"):
+        for path in sorted(folder.iterdir()):
+            name=filename(path.name)
+            if path.is_symlink() or not regular(path) or path.stat().st_size <= 0:
+                raise ValueError("unsafe or empty file")
+            match=re.fullmatch(profile.filename_pattern,name)
+            if match:
+                camera,segment=match["camera"],match["segment"]
+                if camera not in profile.views or not segment or camera in groups.setdefault(segment,set()):
+                    raise ValueError("unknown or duplicate camera")
+                groups[segment].add(camera)
+                media.append(path)
+            elif name not in profile.sidecars:
+                raise ValueError("unknown file type")
+            files.append((name,path))
+        if not groups or any(cameras != set(profile.views) for cameras in groups.values()):
+            raise ValueError("missing expected camera")
     for path in media:
         try:
-            duration=probe(path)
+            with phase(timing, "media_probe"):
+                duration=probe(path)
         except (subprocess.SubprocessError,KeyError,ValueError,OSError,TypeError) as exc:
             raise ValueError("invalid media") from exc
         if not math.isfinite(duration) or duration < profile.min_duration_seconds:
@@ -123,8 +126,14 @@ def event_manifest(folder, profile, probe=probe_duration):
     # payloads. This is only an early negative filter: every accepted
     # candidate still hashes every file in this independently immutable view,
     # even when an earlier observation or staged event has the same name.
-    records=[{"name":name,"bytes":path.stat().st_size,"sha256":hash_file(path)}
-             for name,path in files]
+    records=[]
+    for name,path in files:
+        size=path.stat().st_size
+        with phase(timing, "candidate_hash"):
+            sha=hash_file(path)
+        if timing is not None:
+            timing.count("source_hash_bytes",size)
+        records.append({"name":name,"bytes":size,"sha256":sha})
     # Hash the source identity, not content; reused folder with changed bytes
     # must conflict, never silently become another event.
     key=digest((profile.sentry_path+"/"+folder.name).encode())[:32]

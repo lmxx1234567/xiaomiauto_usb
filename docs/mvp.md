@@ -244,3 +244,66 @@ The test is guarded against execution on normal machines and does not alter
 user/NAS SSH configuration. Production account permissions and the vehicle
 tunnel remain separate qualification. For a non-default server port use
 `--ssh-port` and pin the host entry in the corresponding bracketed port form.
+
+## Optional pipeline timing (disposable bench)
+
+For diagnosing serialized scan/upload duty, append
+`--timing-log /absolute/disposable/logs/pipeline-new.jsonl` to the existing
+reviewed **separate bench** daemon invocation. The parent directory must
+exist; the file must be new and outside the queue, snapshot inbox, local
+receiver and configured input paths. Keep the diagnostic on a suitable
+separate log filesystem; do not write to an active exported image or real
+recording/NAS path. No flag means no timing file and unchanged stdout result
+JSON. This does not enable parallel workers, alter locking, reduce safety
+checks or change chunk size/quotas.
+
+The private mode-0600 diagnostic is versioned aggregate JSONL, one row per
+daemon iteration, flushed with ordinary writes outside the queue lock
+(no diagnostic fsync; not a durability or receipt authority). It is capped
+at 32 MiB and stops logging if the cap/write fails, without changing capture
+or transport decisions. A final incomplete line after an interruption is
+not a result; use the ordinary queue/receipt/restore and producer logs as
+authoritative evidence. No filenames, event IDs, hashes, addresses, keys,
+raw signal contents or exception text are recorded. The numeric provider
+sequence is included only for a chosen snapshot.
+
+- `start/end_mono_ns`, `start/end_unix_ns` align host and device observations;
+  compare elapsed time on monotonic clocks. Include the gap between
+  iterations (poll/defer sleep) when computing overall duty. A clock offset
+  and uncertainty are still needed for independent host closure timestamps.
+- `phases` maps phase to accumulated elapsed nanoseconds and call count.
+  `capture_window`, `view_acquire`, `observe`, `discover`,
+  `candidate_inventory`, `media_probe`, and `candidate_hash` expose the
+  actual immutable view path. `source_hash_bytes` counts successfully
+  completed candidate hash reads, not every underlying disk byte or a cache
+  hit. Rejected partial views still have media/inventory timing.
+- `observe_lock_wait/held`, `pending_lock_wait/held`,
+  `transfer_lock_wait/held`, `cursor_lock_wait/held` and recovery phases
+  cover the existing queue lock; nested timings overlap. Stage phases
+  separate copy, manifest write, spool verification, file/dir fsync and
+  rename/parent sync. `staged_payload_bytes` and `stage_commit_*_ns` occur
+  only after the actual successful observation DB commit, not when its
+  pending row is inserted. `cursor_commit_*_ns` is separately recorded
+  after successful provider cursor commit. An incomplete iteration may have
+  phase measurements without a commit stamp.
+- `upload_window`, `spool_read`, `payload_encode`, `request_prepare`,
+  `precharge_commit`, `request` and `request_status/put/commit` show
+  occupied request/RPC time, including receiver work and SSH first-request
+  authentication, not physical link utilization. Approximate application
+  request duty = sum of `request.ns` / (last iteration end − first iteration
+  start on monotonic clock); do not add nested operation timings.
+  `charged_*_bytes` are conservative durable precharges; observed valid PUT
+  ACK bytes can differ from unique payload (lost ACK/retries); only
+  `verified_receipt_payload_bytes` after successful matching receipt DB
+  commit is the per-event verified payload total, independently restore
+  against the host journal. `receipt_commit_*_ns` marks this transition.
+  An idle/held iteration has no request time.
+- Snapshot creation, source/headroom check, fsck, READY publication and view
+  release belong to the independent trusted producer. Align its logs with
+  numeric sequence and capture/commit times; this flag does not instrument
+  or launch these privileged commands. Hardware I/O/CPU/memory/thermal
+  counters and USB path evidence remain external.
+
+Use matched timed versus untimed synthetic runs to check diagnostic overhead.
+This instrumentation is not a physical latency pass, a guarantee of
+network duty or a reason to change a running baseline. Related #47/#53.

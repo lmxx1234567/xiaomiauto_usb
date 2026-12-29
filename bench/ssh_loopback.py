@@ -19,6 +19,7 @@ import time
 from mvp.queue import Queue, ssh_transport
 from mvp.manifest import MAX_CHUNK, LARGE_CHUNK, verify
 from mvp.daemon import Inbox, SIGNALS, run as daemon_run
+from mvp.timing import TimingLog
 from sim.model import encode, manifest
 
 
@@ -167,17 +168,26 @@ LogLevel ERROR
                 q.observe(event.parent,"one")
                 assert q.observe(event.parent,"two")["staged"]==1
                 large_starts,large_sizes=[],[]
+                timing_path=root/"large-timing.jsonl"
+                timing=TimingLog(timing_path)
                 try:
                     daemon_run(q,Inbox(q,inbox,kind="fixture"),
                                lambda:dict.fromkeys(SIGNALS,True),
                                lambda:counted_connect(large_starts,large_sizes),
                                profile=None,quota=30000000,reserve=0,poll=.01,
-                               iterations=3,reuse_ssh=True,large_chunks=True)
+                               iterations=3,reuse_ssh=True,large_chunks=True,timing_log=timing)
+                    rows=[json.loads(line) for line in timing_path.read_text().splitlines()]
+                    assert len(rows)==3
+                    assert sum(r["counters"].get("charged_payload_bytes",0) for r in rows)==len(large_payload)
+                    assert sum(r["counters"].get("verified_receipt_payload_bytes",0) for r in rows)==len(large_payload)
+                    assert sum(r["phases"].get("request_put",{}).get("count",0) for r in rows)==len(large_sizes)
+                    assert "request" not in rows[-1]["phases"]  # idle
                     assert large_sizes==[LARGE_CHUNK]*5+[3]
                     assert len(large_starts)==1 and large_starts[0].poll() is not None
                     assert q.status()["pending"]==0 and q.status()["verified"]==1
                     assert verify(nas/"archive"/"demo"/"large-event")==body3
                 finally:
+                    timing.close()
                     q.db.close()
                 return {"wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,

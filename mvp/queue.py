@@ -16,9 +16,11 @@ from pathlib import Path
 from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, checked_path, digest, ident, inspect, load,
                        sync_dir, sync_tree, verify, write_file, unique_object)
 from .receiver import MAX_FRAME, LARGE_FRAME
+from .timing import phase
 
 class Queue:
     def __init__(self, root):
+        self.timing = None
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.spool = self.root / "spool"
@@ -44,10 +46,12 @@ class Queue:
         sync_dir(self.root)
 
     @contextlib.contextmanager
-    def locked(self):
+    def locked(self, role="other"):
         with (self.root / ".lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            yield
+            with phase(self.timing, role+"_lock_wait"):
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            with phase(self.timing, role+"_lock_held"):
+                yield
 
     def _set(self, key, val):
         self.db.execute("INSERT OR REPLACE INTO status VALUES (?,?)", (key,str(val)))
@@ -100,17 +104,22 @@ class Queue:
                 self.root.resolve().is_relative_to(view.resolve())):
             raise ValueError("source and destination must be disjoint")
         counts = dict(staged=0, held=0, conflict=0)
-        with self.locked():
-            self._recover()
+        timing = self.timing
+        staged_payload = 0
+        with self.locked("observe"):
+            with phase(timing, "observe_recover"):
+                self._recover()
             seen = set()
             if profile is not None:
                 from .micam import discover, event_manifest
                 try:
-                    folders = discover(view,profile)
+                    with phase(timing, "discover"):
+                        folders = discover(view,profile)
                 except (ValueError,OSError):
                     self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
                     self._set("warning","unknown_candidate_layout")
-                    self.db.commit()
+                    with phase(timing, "observe_commit"):
+                        self.db.commit()
                     counts["held"] += 1
                     return counts
             else:
@@ -121,10 +130,14 @@ class Queue:
                     continue
                 try:
                     if profile is not None:
-                        body,obj = event_manifest(folder,profile)
+                        if timing is None:
+                            body,obj = event_manifest(folder,profile)
+                        else:
+                            body,obj = event_manifest(folder,profile,timing=timing)
                     else:
-                        body,obj = load(folder)
-                        verify(folder, body)
+                        with phase(timing, "fixture_verify"):
+                            body,obj = load(folder)
+                            verify(folder, body)
                         if obj["event"] != folder.name:
                             raise ValueError("event directory mismatch")
                 except (ValueError,OSError):
@@ -157,24 +170,32 @@ class Queue:
                     continue
                 parent = self.spool / d
                 parent.mkdir(exist_ok=True, mode=0o700)
-                sync_dir(self.spool)
+                with phase(timing, "stage_parent_sync"):
+                    sync_dir(self.spool)
                 tmp = parent / (".incoming-" + e)
                 final = parent / e
-                shutil.copytree(folder,tmp,symlinks=True)
+                with phase(timing, "stage_copy"):
+                    shutil.copytree(folder,tmp,symlinks=True)
                 if profile is not None:
                     # Only the independent spool receives our generated manifest.
-                    write_file(tmp / MANIFEST,body)
-                verify(tmp,body)
-                for p in tmp.rglob("*"):
-                    if p.is_file():
-                        with p.open("rb") as f:
-                            os.fsync(f.fileno())
-                sync_tree(tmp)
-                tmp.rename(final)
-                sync_dir(parent)
+                    with phase(timing, "stage_manifest"):
+                        write_file(tmp / MANIFEST,body)
+                with phase(timing, "stage_spool_verify"):
+                    verify(tmp,body)
+                with phase(timing, "stage_file_fsync"):
+                    for p in tmp.rglob("*"):
+                        if p.is_file():
+                            with p.open("rb") as f:
+                                os.fsync(f.fileno())
+                with phase(timing, "stage_dir_fsync"):
+                    sync_tree(tmp)
+                with phase(timing, "stage_rename_parent_sync"):
+                    tmp.rename(final)
+                    sync_dir(parent)
                 self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",(d,e,h,time.time(),"pending"))
                 self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
                 counts["staged"] += 1
+                staged_payload += total-len(body)
             # Require consecutive valid observations, not just any two scans.
             for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
                 if (d,e) not in seen and (profile is None or d == profile.device):
@@ -183,7 +204,11 @@ class Queue:
                                               WHERE device=? AND event=? AND reason='space_pressure'""",(d,e))
                     if changed.rowcount:
                         self._set("warning","possible_source_gap")
-            self.db.commit()
+            with phase(timing, "observe_commit"):
+                self.db.commit()
+            if timing is not None and counts["staged"]:
+                timing.count("staged_payload_bytes",staged_payload)
+                timing.stamp("stage_commit")
         return counts
 
     def _period(self, period):
@@ -197,8 +222,10 @@ class Queue:
         return period
 
     def _request(self, transport, req, period, quota, overhead):
-        frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
-        payload = len(base64.b64decode(req["data"])) if req["op"] == "put" else 0
+        timing = self.timing
+        with phase(timing, "request_prepare"):
+            frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
+            payload = len(base64.b64decode(req["data"])) if req["op"] == "put" else 0
         # Conservative application-level accounting. Physical/tunnel bytes must
         # be measured separately before vehicle qualification.
         reserved = len(frame)+overhead
@@ -209,8 +236,14 @@ class Queue:
                          DO UPDATE SET payload=payload+excluded.payload,
                          framed=framed+excluded.framed,reserved=reserved+excluded.reserved""",
                         (period,payload,len(frame),reserved))
-        self.db.commit()  # charge before transmission; a crash cannot reset budget
-        return transport.request(frame)
+        with phase(timing, "precharge_commit"):
+            self.db.commit()  # charge before transmission; a crash cannot reset budget
+        if timing is not None:
+            timing.count("charged_payload_bytes",payload)
+            timing.count("charged_frame_bytes",len(frame))
+            timing.count("charged_reserved_bytes",reserved)
+        with phase(timing, "request"), phase(timing, "request_"+req["op"]):
+            return transport.request(frame)
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
                  max_chunks=16, allow=False, reason="policy_unknown", permit=None,
@@ -218,12 +251,15 @@ class Queue:
         if type(max_chunks) is not int or min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
                 (type(payload_limit) is not int or payload_limit <= 0)):
             raise ValueError("invalid limits")
-        with self.locked():
-            self._recover()
+        timing = self.timing
+        with self.locked("transfer"):
+            with phase(timing, "transfer_recover"):
+                self._recover()
             period = self._period(period)
             def done(state):
                 self._set("hold",state)
-                self.db.commit()
+                with phase(timing, "transfer_state_commit"):
+                    self.db.commit()
                 return state
             if not allow:
                 return done(reason)
@@ -238,7 +274,8 @@ class Queue:
                 return done(state)
             path = self.spool / d / e
             try:
-                body,obj = inspect(path)
+                with phase(timing, "transfer_spool_inspect"):
+                    body,obj = inspect(path)
             except (ValueError,OSError):
                 return quarantine("invalid_spool")
             if digest(body) != h:
@@ -255,9 +292,14 @@ class Queue:
                     return done("invalid_receipt")
                 self.db.execute("UPDATE events SET state='verified' WHERE device=? AND event=?",(d,e))
                 self._set("last_verified",time.time())
-                self.db.commit()
-                shutil.rmtree(path)
-                sync_dir(path.parent)
+                with phase(timing, "receipt_commit"):
+                    self.db.commit()
+                if timing is not None:
+                    timing.count("verified_receipt_payload_bytes",sum(f["bytes"] for f in obj["files"]))
+                    timing.stamp("receipt_commit")
+                with phase(timing, "receipt_cleanup"):
+                    shutil.rmtree(path)
+                    sync_dir(path.parent)
                 return done("verified")
             try:
                 res = call("status")
@@ -290,10 +332,13 @@ class Queue:
                             if chunks >= max_chunks or remaining == 0:
                                 return done("partial")
                             size = min(chunk_size,f["bytes"]-off,remaining)
-                            data = src.read(size)
+                            with phase(timing, "spool_read"):
+                                data = src.read(size)
                             if not data:
                                 return done("source_changed")
-                            reply = call("put",name=name,offset=off,data=base64.b64encode(data).decode())
+                            with phase(timing, "payload_encode"):
+                                encoded_data=base64.b64encode(data).decode()
+                            reply = call("put",name=name,offset=off,data=encoded_data)
                             if reply["state"] == "conflict":
                                 return quarantine("conflict")
                             if reply["state"] != "offset":
@@ -301,6 +346,8 @@ class Queue:
                             if reply.get("offset") != off + len(data):
                                 return done("offset_changed")
                             off += len(data)
+                            if timing is not None:
+                                timing.count("put_ack_payload_bytes",len(data))
                             chunks += 1
                             remaining -= len(data)
                 reply = call("commit")
@@ -318,12 +365,13 @@ class Queue:
                 return done("transport_error")
 
     def has_pending(self):
-        with self.locked():
-            self._recover()
+        with self.locked("pending"):
+            with phase(self.timing, "pending_recover"):
+                self._recover()
             return self.db.execute("SELECT 1 FROM events WHERE state='pending' LIMIT 1").fetchone() is not None
 
     def status(self):
-        with self.locked():
+        with self.locked("status"):
             self._recover()
             pending,oldest = self.db.execute("SELECT COUNT(*),MIN(created) FROM events WHERE state='pending'").fetchone()
             return dict(pending=pending,oldest_pending_age_seconds=max(0,time.time()-oldest) if oldest is not None else None,
