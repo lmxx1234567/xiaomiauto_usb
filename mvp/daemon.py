@@ -20,6 +20,7 @@ from .session import ReusableSession
 from .queue import Queue, local_transport, ssh_transport
 from .worker import iteration
 from .snapshot_mount import SnapshotMountUnavailable, verified_view
+from .timing import TimingLog, phase
 
 SIGNALS=("power","snapshot_safe","recording_headroom","thermal_headroom",
          "hotspot","internet","nas","quota")
@@ -66,6 +67,13 @@ class Inbox:
     @contextlib.contextmanager
     def next(self):
         q=self.queue
+        timing=q.timing
+        acquire_start=time.monotonic_ns() if timing is not None else None
+        def acquired(sequence=None):
+            if timing is not None:
+                timing.elapsed("view_acquire",acquire_start)
+                if sequence is not None:
+                    timing.fields["snapshot_sequence"]=sequence
         row=q.db.execute("SELECT value FROM status WHERE key='last_snapshot_sequence'").fetchone()
         last=row[0] if row else ""
         entries=sorted(self.root.iterdir())
@@ -90,26 +98,32 @@ class Inbox:
                 break
             if self.kind=="loop":
                 with self.verify(item) as pinned:
+                    acquired(item.name)
                     yield pinned,item.name
             else:
                 marker=item/"FIXTURE"
                 if (marker.is_symlink() or not marker.is_file() or
                     (item/"snapshot").exists() or (item/"snapshot").is_symlink()):
                     raise SnapshotMountUnavailable("snapshot_mount_unavailable")
+                acquired(item.name)
                 yield view,item.name
             # Commit only after a successful observe return. A crash before this
             # point replays the same snapshot ID; staging remains idempotent.
-            with q.locked():
+            with q.locked("cursor"):
                 q._set("last_snapshot_sequence",item.name)
                 q._set("snapshot_provider","ready")
-                q.db.commit()
+                with phase(timing, "cursor_commit"):
+                    q.db.commit()
+                if timing is not None:
+                    timing.stamp("cursor_commit")
             return
         if unfinished:
             raise SnapshotMountUnavailable("snapshot_publish_incomplete")
+        acquired()
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None):
     if poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
     session = ReusableSession(connect) if reuse_ssh else None
@@ -122,7 +136,8 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
             if session is not None and snapshot is not None:
                 # Never keep a transport idle while doing a potentially slow
                 # scan/stage. The timer also covers delayed provider acquisition.
-                session.close()
+                with phase(queue.timing, "transport_close"):
+                    session.close()
             yield snapshot
 
     with (queue.root/".daemon.lock").open("a") as lock:
@@ -130,36 +145,44 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
         try:
             i=0
             while iterations==0 or i<iterations:
+                queue.timing=timing_log.begin(i+1) if timing_log is not None else None
+                result=None
                 try:
-                    result=iteration(queue,signals,next_view,connect,
-                                     quota=quota,reserve=reserve,max_chunks=16,profile=profile,
-                                     large_chunks=large_chunks)
-                except SnapshotMountUnavailable as exc:
-                    reason=str(exc)
-                    if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
-                        reason="snapshot_mount_unavailable"
-                    with queue.locked():
-                        queue._set("warning",reason)
-                        queue._set("snapshot_provider",reason)
-                        queue.db.commit()
-                    result={"capture":None,"transfer":reason}
-                except (OSError,ValueError):
-                    # Do not log paths, credentials or source metadata.
-                    with queue.locked():
-                        queue._set("warning","adapter_error")
-                        queue.db.commit()
-                    result={"capture":None,"transfer":"adapter_error"}
-                # Only a healthy partial tick can keep the authenticated process.
-                # A receipt ends the session; idle/holds/errors close it before sleep.
-                if session is not None:
-                    keep = False
-                    if result["transfer"] == "partial":
-                        try:
-                            keep = bool(decide(signals(),16*MAX_CHUNK).bytes)
-                        except (OSError,ValueError):
-                            pass  # unknown policy: close; next tick rechecks
-                    if not keep:
-                        session.close()
+                    try:
+                        result=iteration(queue,signals,next_view,connect,
+                                         quota=quota,reserve=reserve,max_chunks=16,profile=profile,
+                                         large_chunks=large_chunks)
+                    except SnapshotMountUnavailable as exc:
+                        reason=str(exc)
+                        if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
+                            reason="snapshot_mount_unavailable"
+                        with queue.locked("error"):
+                            queue._set("warning",reason)
+                            queue._set("snapshot_provider",reason)
+                            queue.db.commit()
+                        result={"capture":None,"transfer":reason}
+                    except (OSError,ValueError):
+                        # Do not log paths, credentials or source metadata.
+                        with queue.locked("error"):
+                            queue._set("warning","adapter_error")
+                            queue.db.commit()
+                        result={"capture":None,"transfer":"adapter_error"}
+                    # Only a healthy partial tick can keep the authenticated process.
+                    # A receipt ends the session; idle/holds/errors close it before sleep.
+                    if session is not None:
+                        keep = False
+                        if result["transfer"] == "partial":
+                            try:
+                                keep = bool(decide(signals(),16*MAX_CHUNK).bytes)
+                            except (OSError,ValueError):
+                                pass  # unknown policy: close; next tick rechecks
+                        if not keep:
+                            with phase(queue.timing, "transport_close"):
+                                session.close()
+                finally:
+                    timing,queue.timing=queue.timing,None
+                    if timing_log is not None:
+                        timing_log.finish(timing,result)
                 # Aggregate states only, no event names or locations.
                 print(json.dumps(result,separators=(",",":")),flush=True)
                 i+=1
@@ -185,6 +208,8 @@ def main():
     p.add_argument("--iterations",type=int,default=0)
     p.add_argument("--large-chunks",action="store_true",
                    help="bench opt-in: negotiate 1 MiB chunks, same 4 MiB tick")
+    p.add_argument("--timing-log",type=Path,
+                   help="bench opt-in: new private bounded aggregate JSONL timing log")
     p.add_argument("--meter-ledger",type=Path)
     p.add_argument("--meter-interface")
     p.add_argument("--meter-limit",type=int,help="independent interface Rx+Tx monthly limit in bytes")
@@ -202,6 +227,15 @@ def main():
     meters=(a.meter_ledger,a.meter_interface,a.meter_limit)
     if any(v is not None for v in meters) and not all(v is not None for v in meters):
         p.error("meter-ledger, meter-interface and meter-limit must be supplied together")
+    timing_log=None
+    if a.timing_log is not None:
+        try:
+            excluded=tuple(path for path in (a.queue,a.inbox,a.local,a.signals,
+                                               a.candidate_profile,a.known_hosts,
+                                               a.identity,a.meter_ledger) if path is not None)
+            timing_log=TimingLog(a.timing_log,excluded=excluded)
+        except (OSError,ValueError):
+            p.error("timing log requires a new writable file outside bench paths")
     queue=Queue(a.queue)
     inbox=Inbox(queue,a.inbox,kind=a.snapshot_kind)
     signals=SignalFile(a.signals,a.max_age)
@@ -215,8 +249,10 @@ def main():
     try:
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
             quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh),
-            large_chunks=a.large_chunks)
+            large_chunks=a.large_chunks,timing_log=timing_log)
     finally:
+        if timing_log is not None:
+            timing_log.close()
         if ledger is not None:
             ledger.db.close()
         queue.db.close()
