@@ -9,10 +9,14 @@ import contextlib
 import fcntl
 import json
 import re
+import signal
 import time
 from pathlib import Path
 
+from .manifest import MAX_CHUNK
 from .micam import Profile
+from .policy import decide
+from .session import ReusableSession
 from .queue import Queue, local_transport, ssh_transport
 from .worker import iteration
 from .snapshot_mount import SnapshotMountUnavailable, verified_view
@@ -105,36 +109,65 @@ class Inbox:
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False):
     if poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
+    session = ReusableSession(connect) if reuse_ssh else None
+    if session is not None:
+        connect = session
+
+    @contextlib.contextmanager
+    def next_view():
+        with inbox.next() as snapshot:
+            if session is not None and snapshot is not None:
+                # Never keep a transport idle while doing a potentially slow
+                # scan/stage. The timer also covers delayed provider acquisition.
+                session.close()
+            yield snapshot
+
     with (queue.root/".daemon.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        i=0
-        while iterations==0 or i<iterations:
-            try:
-                result=iteration(queue,signals,inbox.next,connect,
-                                 quota=quota,reserve=reserve,max_chunks=16,profile=profile)
-            except SnapshotMountUnavailable as exc:
-                reason=str(exc)
-                if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
-                    reason="snapshot_mount_unavailable"
-                with queue.locked():
-                    queue._set("warning",reason)
-                    queue._set("snapshot_provider",reason)
-                    queue.db.commit()
-                result={"capture":None,"transfer":reason}
-            except (OSError,ValueError):
-                # Do not log paths, credentials or source metadata.
-                with queue.locked():
-                    queue._set("warning","adapter_error")
-                    queue.db.commit()
-                result={"capture":None,"transfer":"adapter_error"}
-            # Aggregate states only, no event names or locations.
-            print(json.dumps(result,separators=(",",":")),flush=True)
-            i+=1
-            if (iterations==0 or i<iterations) and result["transfer"] not in ("partial","verified"):
-                time.sleep(poll)
+        try:
+            i=0
+            while iterations==0 or i<iterations:
+                try:
+                    result=iteration(queue,signals,next_view,connect,
+                                     quota=quota,reserve=reserve,max_chunks=16,profile=profile)
+                except SnapshotMountUnavailable as exc:
+                    reason=str(exc)
+                    if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
+                        reason="snapshot_mount_unavailable"
+                    with queue.locked():
+                        queue._set("warning",reason)
+                        queue._set("snapshot_provider",reason)
+                        queue.db.commit()
+                    result={"capture":None,"transfer":reason}
+                except (OSError,ValueError):
+                    # Do not log paths, credentials or source metadata.
+                    with queue.locked():
+                        queue._set("warning","adapter_error")
+                        queue.db.commit()
+                    result={"capture":None,"transfer":"adapter_error"}
+                # Only a healthy partial tick can keep the authenticated process.
+                # A receipt ends the session; idle/holds/errors close it before sleep.
+                if session is not None:
+                    keep = False
+                    if result["transfer"] == "partial":
+                        try:
+                            keep = bool(decide(signals(),16*MAX_CHUNK).bytes)
+                        except (OSError,ValueError):
+                            pass  # unknown policy: close; next tick rechecks
+                    if not keep:
+                        session.close()
+                # Aggregate states only, no event names or locations.
+                print(json.dumps(result,separators=(",",":")),flush=True)
+                i+=1
+                if (iterations==0 or i<iterations) and result["transfer"] not in ("partial","verified"):
+                    time.sleep(poll)
+
+        finally:
+            if session is not None:
+                session.close()
 
 
 def main():
@@ -178,11 +211,18 @@ def main():
         return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
     try:
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
-            quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations)
+            quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh))
     finally:
         if ledger is not None:
             ledger.db.close()
         queue.db.close()
 
+def _terminate(signum, frame):
+    raise SystemExit(0)
+
+
 if __name__=="__main__":
+    # SIGINT already raises KeyboardInterrupt. SIGTERM must also unwind the
+    # daemon and close an idle or borrowed child rather than orphaning SSH.
+    signal.signal(signal.SIGTERM, _terminate)
     main()

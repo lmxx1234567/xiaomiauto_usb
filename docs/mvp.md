@@ -189,9 +189,17 @@ same queue. The worker performs bounded batches of at most 16 chunks and checks 
 policy before every request. The receiver independently verifies file hashes
 before publication, while the sender validates inventory and sizes during
 normal transfer and rehashes the spool on a receiver corruption report. No
-connection is opened on idle polls. The producer cursor acknowledges a consumed
+connection is opened on idle polls. SSH daemon mode may reuse a single pinned
+connection across adjacent healthy partial ticks; it still queries remote
+status at every tick and checks all policy/byte constraints before each
+request. Receipt, hold, error, idle, shutdown, or a new source scan closes the
+connection. An unused connection expires after at most five seconds, reuse
+ends at sixty seconds (an in-flight request retains its existing timeout).
+No OpenSSH control multiplexing or cached offsets are used. The local adapter
+and standalone transfer command retain per-tick/process behavior.
+The producer cursor acknowledges a consumed
 view, not an archived event; possible low-space/source-rotation gaps are latched
-in status. Per-batch startup, base64 framing and staging I/O remain throughput
+in status. Reauthentication after holds/scans, base64 framing and staging I/O remain throughput
 concerns pending T03/T04/T02 measurements.
 
 Run `python3 -m bench.transfer_scale` for a 100 MiB local subprocess bench.
