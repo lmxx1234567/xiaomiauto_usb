@@ -51,3 +51,9 @@ The project adopts the owner-supplied manual recommendations for the exposed USB
 Pick an issue by its `area:*` label. Include a reproduction command and distinguish synthetic, bench and vehicle evidence. Keep footage, VINs, locations, network identifiers and credentials out of this public repository.
 
 Independent community project inspired by [TeslaUSB](https://github.com/marcone/teslausb). No affiliation with Xiaomi or Tesla.
+
+## License
+
+The project's original source code, documentation, mechanical enclosure CAD sources and generated enclosure designs are available under the [MIT License](LICENSE). Commercial use, modification and redistribution are welcome; retain the copyright and permission notices in copies or substantial portions. The project is provided as is, without warranty, and the license does not qualify any design for vehicle use.
+
+Third-party software, vendor drawings/models, trademarks and other referenced materials retain their respective rights and terms. When distributing project-derived software or enclosure design archives, include the original LICENSE file.
