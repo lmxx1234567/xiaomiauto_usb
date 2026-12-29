@@ -1,5 +1,7 @@
 # Debian package (bench preview)
 
+The package includes the project's [MIT License](../LICENSE) as `/usr/share/doc/xiaomiauto-usb/copyright`. Keep this notice in redistributed packages and substantial portions of the project. Its dependencies retain their own licenses.
+
 The same architecture-independent Python package targets Pi OS 64-bit and
 Debian 12+ Radxa CM4 Linux images with Python 3.11+ and FFmpeg. There are no
 bundled binary executables. A board-specific bootable image is deliberately

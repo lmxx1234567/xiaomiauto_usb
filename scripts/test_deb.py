@@ -17,7 +17,10 @@ def test(artifact):
         assert set(p.name for p in (root/"control").iterdir())=={"control"}
         control=(root/"control/control").read_text()
         assert "Architecture: all" in control and "Depends: python3" in control
+        copyright_file=root/"fs/usr/share/doc/xiaomiauto-usb/copyright"
+        assert copyright_file.read_bytes()==(Path(__file__).resolve().parents[1]/"LICENSE").read_bytes()
         installed=root/"fs/usr/lib/xiaomiauto-usb"
+        assert (installed/"LICENSE").read_bytes()==copyright_file.read_bytes()
         executable=root/"fs/usr/bin/xiaomiauto-usb"
         assert executable.stat().st_mode & 0o111
         env=os.environ|{"XIAOMIAUTO_LIB_DIR":str(installed)}

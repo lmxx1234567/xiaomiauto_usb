@@ -5,7 +5,7 @@
 **BENCH ONLY. Not vehicle-qualified; no physical board, printing, fitting, purchase or vehicle power work.** Glovebox shape, opening and available space are not measured. Dimensions are nominal millimetres.
 
 ## CAD deliverables
-Install the pinned CadQuery version in requirements.txt; run `python3 enclosure.py exports`. Edit dimension constants and regenerate; use `python3 generate_3mf.py exports` with OpenSCAD, then `python3 validate_exports.py exports`. The repository tracks source and small validation records; exported geometry is generated locally. The separately delivered design ZIP includes all exports and a preview. Import STL or 3MF in Bambu Studio as a generic model (3MF contains geometry only, no profile or G-code). STEP is for CAD editing. Print none without reviewing dimensions.
+Install the pinned CadQuery version in requirements.txt; run `python3 enclosure.py exports`. Edit dimension constants and regenerate; use `python3 generate_3mf.py exports` with OpenSCAD, then `python3 validate_exports.py exports`. The repository tracks source and small validation records; exported geometry is generated locally. The separately delivered design ZIP includes all exports and a preview. Include the root [MIT License](../../LICENSE) when distributing the original project's generated enclosure designs; external vendor models are not relicensed. Import STL or 3MF in Bambu Studio as a generic model (3MF contains geometry only, no profile or G-code). STEP is for CAD editing. Print none without reviewing dimensions.
 
 | Part | Bounding box | Purpose |
 |---|---|---|
