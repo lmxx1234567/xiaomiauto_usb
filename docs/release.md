@@ -22,7 +22,9 @@ The [release workflow](../.github/workflows/release.yml) builds from the tagged 
    git push origin v0.1.0-bench11.1
    ```
 
-   Alternatively, use Actions → **Build and publish bench release** → Run workflow on `main`, enter the tag and enable `publish`. Without that checkbox, the workflow only produces test artifacts. Pull requests affecting the release or CAD build also produce test artifacts without publishing.
+   Alternatively, change the repository's `release-version.txt` to a new version tag in a reviewed pull request. Merging that file to `main` runs the same release workflow; ordinary pushes do not publish. The workflow creates the corresponding tag at the exact built commit.
+
+   Or use Actions → **Build and publish bench release** → Run workflow on `main`, enter the tag and enable `publish`. Without that checkbox, the workflow only produces test artifacts. Pull requests affecting the release or CAD build also produce test artifacts without publishing.
 3. Both build jobs must pass; publishing verifies the two expected files, generates SHA-256 checksums, and creates a prerelease. A tag already pointing at a different commit or an existing release is rejected; assets are not overwritten. Build-only jobs have read-only permissions.
 
 The CAD workflow uses the versioned V2.3 sources, validates STL manifold topology and dimensions, 3MF units/topology/CRC, and reopens the STEP models. It does not rerun proprietary vendor clearance checks or physical qualification. New generated files have their own hashes and a build environment record; historical reference evidence is marked separately. No bit-identical CAD ZIP reproducibility across toolchain versions is assumed.
