@@ -72,11 +72,17 @@ jobs:
       - name: Build and test the extracted Debian package
         env:
           DEB_VERSION: ${{ needs.version.outputs.deb_version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           python3 scripts/build_deb.py --out dist --version "$DEB_VERSION"
           python3 scripts/test_deb.py dist/*.deb
           python3 scripts/build_deb.py --out "$RUNNER_TEMP/repro" --version "$DEB_VERSION"
           cmp dist/*.deb "$RUNNER_TEMP"/repro/*.deb
+          test "$(dpkg-deb -f dist/*.deb Version)" = "$DEB_VERSION"
+          # Keep the internal Debian version; use a GitHub-safe public filename.
+          versioned_deb="dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          release_deb="dist/xiaomiauto-usb_${TAG#v}_all.deb"
+          if [[ "$versioned_deb" != "$release_deb" ]]; then mv "$versioned_deb" "$release_deb"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-deb
@@ -135,7 +141,7 @@ jobs:
           DEB_VERSION: ${{ needs.version.outputs.deb_version }}
         run: |
           set -euo pipefail
-          test -f "dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          test -f "dist/xiaomiauto-usb_${TAG#v}_all.deb"
           test -f "dist/xiaomiauto-usb-cm4-io-v23-${TAG}.zip"
           test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2
           cp LICENSE dist/LICENSE
@@ -169,3 +175,25 @@ jobs:
           gh release create "$TAG" dist/*.deb dist/*.zip dist/LICENSE dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" "${args[@]}" --title "$TAG (bench preview)" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease --latest=false
+      - name: Verify the published asset names and SHA-256 digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/published-release.json"
+          python3 - "$RUNNER_TEMP/published-release.json" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          published = json.loads(Path(sys.argv[1]).read_text())
+          expected = {p.name: "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in Path("dist").iterdir() if p.is_file()}
+          actual = {a["name"]: a["digest"] for a in published["assets"] if a["state"] == "uploaded"}
+          assert not published["draft"] and published["prerelease"]
+          assert actual == expected, (actual, expected)
+          print("Published asset filenames and SHA-256 digests match every local file.")
+          PY
+          mkdir "$RUNNER_TEMP/download-check"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download-check"
+          (cd "$RUNNER_TEMP/download-check" && sha256sum -c SHA256SUMS)
