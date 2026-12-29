@@ -1,0 +1,162 @@
+name: Build and publish bench release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag (e.g. v0.1.0-bench11.1)
+        required: true
+        type: string
+      publish:
+        description: Publish a prerelease from main after validation
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/build_cad_release.py'
+      - 'scripts/build_deb.py'
+      - 'scripts/test_deb.py'
+      - 'hardware/enclosure/**'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      deb_version: ${{ steps.version.outputs.deb_version }}
+    steps:
+      - id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            tag="v0.0.0-ci"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]] || { echo "Invalid version tag"; exit 1; }
+          version="${tag#v}"
+          if [[ "$version" == *-* ]]; then version="${version%%-*}~${version#*-}"; fi
+          printf 'tag=%s\ndeb_version=%s\n' "$tag" "$version" >> "$GITHUB_OUTPUT"
+
+  deb:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends python3 ffmpeg openssh-client dpkg-dev
+      - name: Build and test the extracted Debian package
+        env:
+          DEB_VERSION: ${{ needs.version.outputs.deb_version }}
+        run: |
+          python3 scripts/build_deb.py --out dist --version "$DEB_VERSION"
+          python3 scripts/test_deb.py dist/*.deb
+          python3 scripts/build_deb.py --out "$RUNNER_TEMP/repro" --version "$DEB_VERSION"
+          cmp dist/*.deb "$RUNNER_TEMP"/repro/*.deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  cad:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Install CAD dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends openscad libgl1 libglu1-mesa
+          python -m pip install -r hardware/enclosure/requirements.txt
+      - name: Generate and verify CM4 IO V2.3 models
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          QT_QPA_PLATFORM: offscreen
+        run: python scripts/build_cad_release.py --out dist --tag "$TAG"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-cad
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    # Pull requests and ordinary manual smoke builds never get a write token.
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish)
+    needs: [version, deb, cad]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.version.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Verify asset inventory and create checksum file
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          DEB_VERSION: ${{ needs.version.outputs.deb_version }}
+        run: |
+          set -euo pipefail
+          test -f "dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          test -f "dist/xiaomiauto-usb-cm4-io-v23-${TAG}.zip"
+          test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2
+          cp LICENSE dist/LICENSE
+          (cd dist && sha256sum *.deb *.zip LICENSE > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Publish validated bench prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"; exit 1
+          fi
+          args=()
+          remote_ref="$(git ls-remote origin "refs/tags/$TAG")"
+          if [[ -n "$remote_ref" ]]; then
+            remote_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+            test "$remote_commit" = "$GITHUB_SHA" || { echo "Tag points at a different commit"; exit 1; }
+            args+=(--verify-tag)
+          else
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]]
+            args+=(--target "$GITHUB_SHA")
+          fi
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          **Bench preview only.** No qualified vehicle firmware or boot image.
+
+          - Architecture-independent Debian installation package: Pi OS / Debian 12+ with Python 3.11+, tested by extraction and replay; no automatic service startup.
+          - CM4 IO V2.3 engineering tray: five STL, STEP and 3MF models, sources, BOM and validation logs. The existing V2.3 tray requires four 0.6 mm lower shims; no car qualification.
+          - Verify downloads with SHA256SUMS. Original project material is MIT-licensed; see LICENSE. No vendor models or real footage are included.
+          NOTES
+          gh release create "$TAG" dist/*.deb dist/*.zip dist/LICENSE dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" "${args[@]}" --title "$TAG (bench preview)" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease --latest=false
