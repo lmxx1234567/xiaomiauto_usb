@@ -16,7 +16,8 @@ import tempfile
 import time
 
 from mvp.queue import Queue, ssh_transport
-from mvp.manifest import verify
+from mvp.manifest import MAX_CHUNK, verify
+from mvp.daemon import Inbox, SIGNALS, run as daemon_run
 from sim.model import encode, manifest
 
 
@@ -112,8 +113,37 @@ LogLevel ERROR
                     assert queue.transfer(t,quota=10000000,allow=True)=="verified"
                 assert verify(nas/"archive"/"demo"/"ssh-event")==body
                 queue.db.close()
+
+                # Real pinned SSH, >2 bounded daemon ticks, one receiver process.
+                event=root/"persistent-view"/"persistent-event"
+                event.mkdir(parents=True)
+                payload=b"z"*(33*MAX_CHUNK)
+                (event/"clip.mp4").write_bytes(payload)
+                body2=encode(manifest("persistent-event",{"clip.mp4":payload}))
+                (event/"manifest.json").write_bytes(body2)
+                q=Queue(root/"persistent-queue")
+                q.observe(event.parent,"one")
+                assert q.observe(event.parent,"two")["staged"]==1
+                inbox=root/"empty-inbox"
+                inbox.mkdir()
+                starts=[]
+                def connect():
+                    t=ssh_transport("127.0.0.1",known,client,user,port)
+                    starts.append(t.process)
+                    return t
+                try:
+                    daemon_run(q,Inbox(q,inbox,kind="fixture"),
+                               lambda:dict.fromkeys(SIGNALS,True),connect,
+                               profile=None,quota=30000000,reserve=0,poll=.01,
+                               iterations=4,reuse_ssh=True)
+                    assert len(starts)==1 and starts[0].poll() is not None
+                    assert q.status()["pending"]==0 and q.status()["verified"]==1
+                    assert verify(nas/"archive"/"demo"/"persistent-event")==body2
+                finally:
+                    q.db.close()
                 return {"wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,
+                        "persistent_ssh_sessions":len(starts),"persistent_bytes":len(payload),
                         "scope":"isolated OpenSSH on GitHub-hosted loopback, not production NAS"}
             finally:
                 if server.poll() is None:

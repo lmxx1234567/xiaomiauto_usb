@@ -370,13 +370,23 @@ class ProcessTransport:
         return json.loads(data)
     def close(self):
         p = self.process
-        p.stdin.close()
         try:
-            p.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
-        p.stdout.close()
+            p.stdin.close()
+        finally:
+            try:
+                p.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+            except BaseException:
+                # If termination interrupts a normal close, reap the child
+                # before propagating the interruption to the daemon.
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
+                raise
+            finally:
+                p.stdout.close()
     def __enter__(self):
         return self
     def __exit__(self, *args):
@@ -396,6 +406,7 @@ def ssh_transport(host, known_hosts, identity, user, port=22):
     return ProcessTransport(["ssh","-F","/dev/null","-T","-p",str(port),"-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
                              "-o","UserKnownHostsFile="+str(known_hosts),"-o","GlobalKnownHostsFile=/dev/null",
                              "-o","IdentitiesOnly=yes","-o","IdentityAgent=none","-o","ClearAllForwardings=yes",
+                             "-o","ControlMaster=no","-o","ControlPath=none","-o","ControlPersist=no",
                              "-o","PasswordAuthentication=no","-o","KbdInteractiveAuthentication=no",
                              "-o","ConnectTimeout=8","-o","ServerAliveInterval=5",
                              "-o","ServerAliveCountMax=2","-i",str(identity),"-l",user,host])
