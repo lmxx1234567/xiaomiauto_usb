@@ -10,6 +10,15 @@ Download published artifacts from [GitHub Releases](https://github.com/lmxx12345
 sha256sum -c SHA256SUMS
 ```
 
+## Bench12
+
+The [Bench12 test instructions](bench12.md) describe its conservative transfer
+changes and explicit 1 MiB opt-in. The release workflow maps
+`v0.1.0-bench12` to Debian version `0.1.0~bench12`; on successful publication
+the Debian asset is `xiaomiauto-usb_0.1.0-bench12_all.deb`, and CAD remains
+V2.3. Check the actual published `SHA256SUMS`, not a local development build's
+digest.
+
 ## Maintainer publishing
 
 The [release workflow](../.github/workflows/release.yml) builds from the tagged commit. A version tag, for example `v0.1.0-bench11.2`, maps to Debian version `0.1.0~bench11.2`.
