@@ -194,3 +194,6 @@ jobs:
           assert actual == expected, (actual, expected)
           print("Published asset filenames and SHA-256 digests match every local file.")
           PY
+          mkdir "$RUNNER_TEMP/download-check"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/download-check"
+          (cd "$RUNNER_TEMP/download-check" && sha256sum -c SHA256SUMS)
