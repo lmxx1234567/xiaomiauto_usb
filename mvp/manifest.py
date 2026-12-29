@@ -7,7 +7,8 @@ import stat
 from pathlib import Path
 
 MAX_MANIFEST = 1024 * 1024
-MAX_CHUNK = 256 * 1024
+MAX_CHUNK = 256 * 1024  # legacy v1 frame and invariant tick-budget unit
+LARGE_CHUNK = 1024 * 1024  # explicit bench opt-in, negotiated per status
 MANIFEST = "manifest.json"
 
 def digest(body):
@@ -27,7 +28,7 @@ def filename(value):
         raise ValueError("unsafe relative file name")
     return value
 
-def _unique(pairs):
+def unique_object(pairs):
     obj = {}
     for key, value in pairs:
         if key in obj:
@@ -38,7 +39,7 @@ def _unique(pairs):
 def parse(body):
     if len(body) > MAX_MANIFEST:
         raise ValueError("manifest too large")
-    obj = json.loads(body.decode("utf-8"), object_pairs_hook=_unique)
+    obj = json.loads(body.decode("utf-8"), object_pairs_hook=unique_object)
     if not isinstance(obj, dict) or set(obj) != {"version", "device", "event", "files"} or type(obj["version"]) is not int or obj["version"] != 1:
         raise ValueError("unknown manifest schema")
     ident(obj["device"])

@@ -4,6 +4,7 @@ Never run on the owner's NAS or board. The runner job installs openssh-server
 and creates /run/sshd. All key material is freshly generated in a private
 temporary directory and the test server binds only 127.0.0.1.
 """
+import base64
 import getpass
 import json
 import os
@@ -16,7 +17,7 @@ import tempfile
 import time
 
 from mvp.queue import Queue, ssh_transport
-from mvp.manifest import MAX_CHUNK, verify
+from mvp.manifest import MAX_CHUNK, LARGE_CHUNK, verify
 from mvp.daemon import Inbox, SIGNALS, run as daemon_run
 from sim.model import encode, manifest
 
@@ -127,23 +128,63 @@ LogLevel ERROR
                 inbox=root/"empty-inbox"
                 inbox.mkdir()
                 starts=[]
-                def connect():
+                legacy_sizes=[]
+                def counted_connect(processes,sizes):
                     t=ssh_transport("127.0.0.1",known,client,user,port)
-                    starts.append(t.process)
+                    processes.append(t.process)
+                    request=t.request
+                    def record(frame):
+                        req=json.loads(frame)
+                        if req["op"]=="put":
+                            sizes.append(len(base64.b64decode(req["data"])))
+                        return request(frame)
+                    t.request=record
                     return t
+                def connect():
+                    return counted_connect(starts,legacy_sizes)
                 try:
                     daemon_run(q,Inbox(q,inbox,kind="fixture"),
                                lambda:dict.fromkeys(SIGNALS,True),connect,
                                profile=None,quota=30000000,reserve=0,poll=.01,
-                               iterations=4,reuse_ssh=True)
+                               iterations=4,reuse_ssh=True,large_chunks=True)
+                    assert legacy_sizes==[MAX_CHUNK]*33
                     assert len(starts)==1 and starts[0].poll() is not None
                     assert q.status()["pending"]==0 and q.status()["verified"]==1
                     assert verify(nas/"archive"/"demo"/"persistent-event")==body2
                 finally:
                     q.db.close()
+                # Change only the disposable forced wrapper after the previous
+                # SSH process is reaped; next authenticated status advertises
+                # the opt-in capability. No production account or configuration.
+                wrapper.write_text(wrapper.read_text().rstrip("\n")+" --large-chunks\n")
+                event=root/"large-view"/"large-event"
+                event.mkdir(parents=True)
+                large_payload=b"w"*(5*LARGE_CHUNK+3)
+                (event/"clip.mp4").write_bytes(large_payload)
+                body3=encode(manifest("large-event",{"clip.mp4":large_payload}))
+                (event/"manifest.json").write_bytes(body3)
+                q=Queue(root/"large-queue")
+                q.observe(event.parent,"one")
+                assert q.observe(event.parent,"two")["staged"]==1
+                large_starts,large_sizes=[],[]
+                try:
+                    daemon_run(q,Inbox(q,inbox,kind="fixture"),
+                               lambda:dict.fromkeys(SIGNALS,True),
+                               lambda:counted_connect(large_starts,large_sizes),
+                               profile=None,quota=30000000,reserve=0,poll=.01,
+                               iterations=3,reuse_ssh=True,large_chunks=True)
+                    assert large_sizes==[LARGE_CHUNK]*5+[3]
+                    assert len(large_starts)==1 and large_starts[0].poll() is not None
+                    assert q.status()["pending"]==0 and q.status()["verified"]==1
+                    assert verify(nas/"archive"/"demo"/"large-event")==body3
+                finally:
+                    q.db.close()
                 return {"wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,
                         "persistent_ssh_sessions":len(starts),"persistent_bytes":len(payload),
+                        "legacy_fallback_chunks":len(legacy_sizes),
+                        "large_ssh_sessions":len(large_starts),"large_bytes":len(large_payload),
+                        "large_chunk_sizes":large_sizes,
                         "scope":"isolated OpenSSH on GitHub-hosted loopback, not production NAS"}
             finally:
                 if server.poll() is None:

@@ -109,7 +109,7 @@ class Inbox:
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False):
     if poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
     session = ReusableSession(connect) if reuse_ssh else None
@@ -132,7 +132,8 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
             while iterations==0 or i<iterations:
                 try:
                     result=iteration(queue,signals,next_view,connect,
-                                     quota=quota,reserve=reserve,max_chunks=16,profile=profile)
+                                     quota=quota,reserve=reserve,max_chunks=16,profile=profile,
+                                     large_chunks=large_chunks)
                 except SnapshotMountUnavailable as exc:
                     reason=str(exc)
                     if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
@@ -182,6 +183,8 @@ def main():
     p.add_argument("--max-age",type=float,default=15)
     p.add_argument("--poll",type=float,default=5)
     p.add_argument("--iterations",type=int,default=0)
+    p.add_argument("--large-chunks",action="store_true",
+                   help="bench opt-in: negotiate 1 MiB chunks, same 4 MiB tick")
     p.add_argument("--meter-ledger",type=Path)
     p.add_argument("--meter-interface")
     p.add_argument("--meter-limit",type=int,help="independent interface Rx+Tx monthly limit in bytes")
@@ -208,10 +211,11 @@ def main():
         ledger=Ledger(a.meter_ledger,a.meter_interface)
         signals=MeteredSignals(signals,ledger,a.meter_limit,a.meter_guard)
     def connect():
-        return local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
+        return local_transport(a.local,large_chunks=a.large_chunks) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
     try:
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
-            quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh))
+            quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh),
+            large_chunks=a.large_chunks)
     finally:
         if ledger is not None:
             ledger.db.close()

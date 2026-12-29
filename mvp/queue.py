@@ -13,9 +13,9 @@ import sys
 import time
 from pathlib import Path
 
-from .manifest import (MANIFEST, MAX_CHUNK, checked_path, digest, ident, inspect, load,
-                       sync_dir, sync_tree, verify, write_file)
-from .receiver import MAX_FRAME
+from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, checked_path, digest, ident, inspect, load,
+                       sync_dir, sync_tree, verify, write_file, unique_object)
+from .receiver import MAX_FRAME, LARGE_FRAME
 
 class Queue:
     def __init__(self, root):
@@ -214,8 +214,8 @@ class Queue:
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
                  max_chunks=16, allow=False, reason="policy_unknown", permit=None,
-                 payload_limit=None):
-        if min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
+                 payload_limit=None, large_chunks=False):
+        if type(max_chunks) is not int or min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
                 (type(payload_limit) is not int or payload_limit <= 0)):
             raise ValueError("invalid limits")
         with self.locked():
@@ -267,8 +267,18 @@ class Queue:
                     return quarantine("conflict")
                 if res["state"] != "pending":
                     return done(res["state"])
+                # Exact allowlist; absent, malformed, unsupported, or
+                # disabled capability cannot increase the legacy chunk size.
+                advertised = res.get("max_chunk_bytes")
+                chunk_size = (LARGE_CHUNK if large_chunks is True and
+                              type(advertised) is int and advertised == LARGE_CHUNK
+                              else MAX_CHUNK)
                 chunks = 0
-                remaining = payload_limit
+                # The legacy count is ALSO an invariant byte budget, not a
+                # multiplier for the newly negotiated frame size.
+                remaining = max_chunks * MAX_CHUNK
+                if payload_limit is not None:
+                    remaining = min(remaining,payload_limit)
                 for f in obj["files"]:
                     name = f["name"]
                     off = res["offsets"][name]
@@ -279,9 +289,7 @@ class Queue:
                         while off < f["bytes"]:
                             if chunks >= max_chunks or remaining == 0:
                                 return done("partial")
-                            size = min(MAX_CHUNK,f["bytes"]-off)
-                            if remaining is not None:
-                                size = min(size,remaining)
+                            size = min(chunk_size,f["bytes"]-off,remaining)
                             data = src.read(size)
                             if not data:
                                 return done("source_changed")
@@ -294,8 +302,7 @@ class Queue:
                                 return done("offset_changed")
                             off += len(data)
                             chunks += 1
-                            if remaining is not None:
-                                remaining -= len(data)
+                            remaining -= len(data)
                 reply = call("commit")
                 if reply["state"] == "conflict":
                     return quarantine("conflict")
@@ -335,6 +342,8 @@ class ProcessTransport:
         self.process = subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL,env=env)
     def request(self, frame):
+        if len(frame) > LARGE_FRAME:
+            raise ValueError("oversized request")
         p = self.process
         deadline = time.monotonic()+30
         def available(read, write):
@@ -367,7 +376,7 @@ class ProcessTransport:
             data.extend(block)
             if len(data)>MAX_FRAME:
                 raise ValueError("oversized response")
-        return json.loads(data)
+        return json.loads(data,object_pairs_hook=unique_object)
     def close(self):
         p = self.process
         try:
@@ -392,8 +401,11 @@ class ProcessTransport:
     def __exit__(self, *args):
         self.close()
 
-def local_transport(root):
-    return ProcessTransport([sys.executable,"-P","-m","mvp","serve",str(root)],
+def local_transport(root, *, large_chunks=False):
+    args = [sys.executable,"-P","-m","mvp","serve",str(root)]
+    if large_chunks is True:
+        args.append("--large-chunks")
+    return ProcessTransport(args,
                             env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
 
 def ssh_transport(host, known_hosts, identity, user, port=22):
