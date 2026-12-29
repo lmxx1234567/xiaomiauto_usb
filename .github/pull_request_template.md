@@ -1,13 +1,18 @@
-## Related issue
+## Summary
 
-Closes #
+<!-- What changed and why? Link relevant issues or specifications if applicable.
+     Use "Closes #123" only when this PR actually resolves the issue. -->
 
-## Change and verification
+## Verification
 
-List applicable requirement IDs from docs/requirements.md and test IDs from docs/acceptance.md.
+<!-- Describe relevant tests, CI, documentation review, CAD checks or release validation.
+     For functional changes, link applicable requirement/test IDs and distinguish
+     simulation, bench and vehicle evidence. Mention anything not verified, if relevant. -->
 
-Include commands, expected behavior and evidence level (simulation, bench or vehicle).
+## Impact and limitations (optional)
 
-## Recording safety
+<!-- Remove this section when not applicable.
+     Note compatibility, migration, risks, rollback or follow-up work as relevant.
+     For recording, storage, USB or power changes, explain failure behavior and rollback. -->
 
-Describe failure behavior, rollback and remaining limitations. Remove footage, secrets and identifying details.
+<!-- Never include private footage, credentials or identifying details. -->
