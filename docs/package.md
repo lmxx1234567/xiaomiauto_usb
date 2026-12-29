@@ -21,8 +21,13 @@ DEB=xiaomiauto-usb_0.1.0-bench11.2_all.deb
 awk -v file="$DEB" '$2 == file' SHA256SUMS | sha256sum -c -
 ```
 
-Set `DEB` to the actual asset filename when using a newer release. The
-published filename differs from the local build convention below.
+For the Bench12 prerelease, after it has been published, set
+`DEB=xiaomiauto-usb_0.1.0-bench12_all.deb` and verify its downloaded checksum
+in the same way; `dpkg-deb -f "$DEB" Version` should report
+`0.1.0~bench12`. See [Bench12 test instructions](bench12.md) for unchanged
+defaults, opt-in negotiation and bench boundaries. Do not use an unpublished
+candidate filename or upgrade a running baseline. The published filename
+differs from the local development build convention below.
 
 ### Try the software without installing it
 

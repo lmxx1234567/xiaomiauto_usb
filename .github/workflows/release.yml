@@ -172,6 +172,16 @@ jobs:
           - CM4 IO V2.3 engineering tray: five STL, STEP and 3MF models, sources, BOM and validation logs. The existing V2.3 tray requires four 0.6 mm lower shims; no car qualification.
           - Verify downloads with SHA256SUMS. Original project material is MIT-licensed; see LICENSE. No vendor models or real footage are included.
           NOTES
+          if [[ "$TAG" == "v0.1.0-bench12" ]]; then
+            cat >> "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+
+          ### Bench12 transfer changes
+          - Receiver: durable offset/receipt reconciliation after sync failures; fewer redundant directory syncs without acknowledging unsynced data.
+          - SSH daemon: bounded reuse of strictly pinned sessions across healthy adjacent partial ticks; status and policy checks remain per tick/request.
+          - Default chunks remain 256 KiB. For a separate disposable A/B test only, both sender and fixed receiver command must explicitly enable `--large-chunks` to negotiate 1 MiB; legacy fallback and the 4 MiB daemon tick budget remain unchanged. See the [Bench12 test instructions](https://github.com/lmxx1234567/xiaomiauto_usb/blob/v0.1.0-bench12/docs/bench12.md).
+          - Isolated cloud A/B evidence is not a CM4, Wi-Fi, physical recording or vehicle qualification. The Bench11.2 long-duration baseline is a separate unchanged experiment; do not upgrade a running test.
+          NOTES
+          fi
           gh release create "$TAG" dist/*.deb dist/*.zip dist/LICENSE dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" "${args[@]}" --title "$TAG (bench preview)" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease --latest=false
