@@ -9,6 +9,41 @@ separate: Pi 5 and CM4 have different bootloader, device tree, kernel and USB
 controller configuration. The package does not modify those components.
 **No board performance or real vehicle compatibility is asserted.**
 
+## Download a published package
+
+Download the `.deb` and `SHA256SUMS` from [GitHub Releases](https://github.com/lmxx1234567/xiaomiauto_usb/releases).
+For example, release [v0.1.0-bench11.2](https://github.com/lmxx1234567/xiaomiauto_usb/releases/tag/v0.1.0-bench11.2)
+uses the filename `xiaomiauto-usb_0.1.0-bench11.2_all.deb`.
+Place both downloads in the same directory and verify the package:
+
+```sh
+DEB=xiaomiauto-usb_0.1.0-bench11.2_all.deb
+awk -v file="$DEB" '$2 == file' SHA256SUMS | sha256sum -c -
+```
+
+Set `DEB` to the actual asset filename when using a newer release. The
+published filename differs from the local build convention below.
+
+### Try the software without installing it
+
+On a Linux host with `dpkg-deb`, Python 3.11+ and FFmpeg already available,
+extract the verified download into a fresh directory and run the synthetic demo:
+
+```sh
+WORK=$(mktemp -d)
+dpkg-deb -x "./$DEB" "$WORK/fs"
+(
+  cd "$WORK"
+  XIAOMIAUTO_LIB_DIR="$WORK/fs/usr/lib/xiaomiauto-usb" \
+    "$WORK/fs/usr/bin/xiaomiauto-usb" demo --out "$WORK/demo"
+)
+```
+
+The package CI exercises this extracted CLI path and checks nine restored
+files, one verified event and zero pending events. It needs no root, USB,
+vehicle, NAS or system-wide installation. This is a synthetic software test,
+not a physical recording qualification.
+
 ## Build and verify on a Linux development host
 
 ```sh
@@ -25,10 +60,13 @@ install system-wide packages or use root, USB, a NAS account or a vehicle.
 ## Install on a dedicated board test OS (future operator step)
 
 Use a spare boot SD/eMMC setup, retain the original boot image and recording
-drive. Do not repurpose production systems.
+drive. Do not repurpose production systems. Run the download and verification
+step above first, with `DEB` set in the current shell to the downloaded
+filename. For a verified local build, set
+`DEB=dist/xiaomiauto-usb_0.1.0~bench11_all.deb` instead.
 
 ```sh
-sudo apt install ./xiaomiauto-usb_0.1.0~bench11_all.deb
+sudo apt install "./$DEB"
 xiaomiauto-usb selftest -v
 xiaomiauto-usb demo --out "$HOME/xiaomiauto-bench-demo"
 xiaomiauto-usb scale-test
