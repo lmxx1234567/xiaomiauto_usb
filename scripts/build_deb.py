@@ -68,6 +68,7 @@ def build(output,version=DEFAULT_VERSION):
         units.mkdir(parents=True)
         docs=staging/"usr/share/doc"/NAME
         docs.mkdir(parents=True)
+        shutil.copyfile(ROOT/"LICENSE",docs/"copyright")
         for p in (ROOT/"packaging").glob("*.service"):
             shutil.copyfile(p,units/p.name)
         for p in (ROOT/"packaging").glob("*.example"):
