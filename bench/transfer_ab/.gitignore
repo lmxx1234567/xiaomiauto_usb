@@ -1,0 +1,7 @@
+src/
+.ab47-prepare.*/
+ab47-*/
+scan47-*/
+__pycache__/
+*.jsonl
+!results/*.jsonl

@@ -1,0 +1,134 @@
+# Restricted SSH transfer A/B benchmark (issue #47)
+
+**Disposable synthetic lab only.** This is a comparison harness, not production
+software, a vehicle qualification, a Wi-Fi/USB benchmark, or a live NAS tool.
+It does not modify any application source or settings. Never run it in the
+active recorder workspace or on an occupied/production disk. All SSH
+connections bind to loopback, with new temporary keys, pinned host identity,
+key-only authentication, disabled forwarding, and a fixed forced receiver
+command. Do not change the address or use a real account key. No credential or
+key is included. The temporary working directories (including generated keys)
+are automatically removed on normal completion.
+
+## Reproduce
+
+Requirements: isolated Linux on a writable disposable filesystem, an
+unprivileged user permitted to launch a rootless OpenSSH server; Python 3.11+,
+Git, tar, ssh-keygen, SSH client and /usr/sbin/sshd. No sudo, service restart,
+system SSH configuration, or public listener. The isolated server uses its own
+config with UsePAM no because the cloud test is rootless; if your environment
+rejects rootless SSH, stop rather than change account/system settings. Only
+the preparation command accesses public GitHub. For the optional candidate
+scan probe also install FFmpeg and ffprobe, and have at least 6 GB free.
+
+Copy this harness directory to a new disposable workspace on the intended
+filesystem; run the following commands from that directory. Do not use this
+on the in-progress baseline. All output paths must be new.
+
+```sh
+./prepare_sources.sh
+python3 run_ab.py --mib 64 --rounds 3 --out idle-new.jsonl
+python3 run_ab.py --mib 64 --rounds 3 --background 25 --out concurrent-new.jsonl
+# Optional independent scanner probe (1.5 GB source event, separate from transfer):
+python3 scan_probe.py > scan-new.json
+```
+
+The transfer benchmark works in the script directory (roughly 384 MB
+peak regular-file allocation at 64 MiB event size, plus source checkout and
+logs; guard requires at least 512 MiB free). It uses a new private trial folder
+for every invocation and removes only the lab folder it owns. The optional
+scanner probe creates two independent fixture copies and one durable spool,
+about 4.5 GB in total; its guard reserves 6 GB free. It is not a real snapshot
+of an actively mounted image. All payloads are deterministic synthetic bytes.
+
+The preparation script checks exact source revisions:
+
+| Phase | Source commit |
+|---|---|
+| Bench11.2 release baseline | db12eea024b25cf8c59501986395f3a75e726015 |
+| PR #48 (durable receiver offset + reduced dir sync) | 30638c0228733df6b8e16542fe9946a239991a35 |
+| PR #49 (persistent bounded SSH) | c288bee59d14238b7be2d5c80afc566db9d1bec2 |
+| PR #50 (both ends opt in to 1 MiB chunks) | cd89b8d96a981d8373111643272a6ca1db472c52 |
+
+## Method
+
+- Identical manifest and 64 MiB (67,108,864 bytes) deterministic pseudorandom
+  payload: four 16 MiB regular files. Fresh queue, receiver, and restore
+  directory each trial. Every independent SHA256 and final receipt match.
+- Three counterbalanced trials per revision per condition (24 final trials).
+  The daemon's existing 16 × 256 KiB byte budget is 4 MiB at every revision.
+  #50 explicitly enables both sender and receiver; defaults remain unchanged.
+  All runs use the actual Queue, daemon, receiver, SSH and fsync calls from
+  their selected source trees.
+- Timer spans the daemon invocation through the final verified receipt and
+  connection closure. Staging/restore timing is recorded separately.
+  Goodput = independently verified unique payload bytes / elapsed seconds,
+  in decimal MB/s. The first SSH STATUS timing includes authentication and
+  receiver initialization; no repeated session is silently shared across
+  trials. Negative wrong-host-pin, wrong-key, forced-command probes run
+  before each condition's timed trials.
+- Sender precharge/other SQLite commit timings and receiver real file/dir
+  fsync counts/time are instrumented without disabling durability. Receiver
+  hash timing and sender request elapsed time are recorded. Request timing
+  includes receiver sync/hash and transport plus parsing; do not add these
+  overlapping components. The monitor's extra request decoding and timer
+  calls are included in wall time. No cache clearing or power-cut claim.
+- Idle vs concurrent: second condition adds an independent paced 25 MB/s
+  writer to a 64 MiB file ring on the same ext4 filesystem, syncing every
+  second and at stop. Measured actual rate 24.97–25.61 MB/s; no actual USB
+  host, loop/Btrfs snapshot, or network traffic beyond loopback. All other
+  trial conditions unchanged. A small raw-write stream is not equivalent
+  to vehicle recording, source scanning, or physical storage contention.
+
+## Results
+
+Isolated x86_64 cloud Linux, Python 3.12.16, OpenSSH 10.0p2, ext4 workspace;
+real filesystem sync syscalls but virtual storage persistence not physically
+qualified. OpenSSH uses genuine encryption and host-key pinning.
+
+| Revision | Idle verified MB/s, median (range) | Concurrent MB/s, median (range) | New SSH sessions per trial | PUTs per 64 MiB |
+|---|---:|---:|---:|---:|
+| Bench11.2 | 15.78 (14.11–18.22) | 18.22 (15.85–18.97) | 16 | 256 |
+| #48 | 17.83 (17.05–18.23) | 18.55 (17.41–19.29) | 16 | 256 |
+| #49 | 35.22 (31.47–35.77) | 39.94 (39.07–41.04) | 1 | 256 |
+| #50 | 52.51 (48.24–53.32) | 54.70 (51.98–55.48) | 1 | 64 |
+
+Relative improvement: 3.33× idle and 3.00× concurrent for #50 versus
+Bench11.2. All 24 receipts and independent four-file restores matched (1.61 GB
+of synthetic data archived/restored across trials). The concurrent medians
+being slightly higher is cloud run variation, not a claimed speedup from
+background writes. No real CM4 performance is inferred.
+
+Idle per-trial medians (seconds, timings overlap as described):
+
+| Revision | Wall | First STATUS | SQLite commits | Receiver file+dir fsync | Receiver hash |
+|---|---:|---:|---:|---:|---:|
+| Bench11.2 | 4.253 | 1.840 | 0.449 | 0.435 | 0.054 |
+| #48 | 3.764 | 1.768 | 0.454 | 0.262 | 0.046 |
+| #49 | 1.905 | 0.129 | 0.479 | 0.261 | 0.053 |
+| #50 | 1.278 | 0.113 | 0.157 | 0.085 | 0.042 |
+
+The #48 directory sync count falls from 1,097 to 406 per trial; #49 amortizes
+16 connections into one; #50 cuts PUT count 256→64 and SQLite commits
+322→130. With #50, median request time is 0.712 s (PUT 0.536 s), receiver sync
++ verification hash 0.127 s included therein, sender SQLite commit 0.157 s,
+and roughly 0.41 s is residual sender processing, lifecycle and monitor
+overhead. Serialized frame bytes remain 89.54 MB for 67.11 MB payload
+(roughly 33.4% amplification); serialization/strict per-frame accounting
+remains worth profiling, not weakening durability.
+
+Independent 1.5 GB four-view candidate scan fixture: first observation took
+1.105 s (source hash 0.856 s, four probes 0.245 s); second took 11.128 s to
+durably stage (source hash 0.894 s, spool hash 1.161 s, probes 0.224 s, rest
+copy/sync/other); two subsequent already-staged observations still read the
+full 1.5 GB and probed all four files, taking 1.197/1.102 s with zero new stage.
+This confirms repeated candidate work on ext4, not CM4 or Btrfs timings.
+Do not infer content equality from metadata or skip the independent-view
+validation without a safe proof.
+
+Raw sanitized counters: [idle](results/idle-64mib.jsonl),
+[concurrent](results/concurrent-64mib.jsonl), [scanner](results/scan-1.5gb.json).
+Neither this test nor an idle transport benchmark satisfies T02/T03/T06.
+Measure the same package variants on separate CM4 bench configurations after
+the current baseline ends, preserving physical capture, encrypted route,
+snapshot, queue, and independent restore evidence.

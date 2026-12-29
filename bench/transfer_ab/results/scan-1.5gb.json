@@ -1,0 +1,66 @@
+{
+  "scope": "isolated ext4 synthetic candidate, no USB/Btrfs/NAS",
+  "event_bytes": 1500000000,
+  "reports": [
+    {
+      "label": "first_observation",
+      "elapsed_s": 1.1053536480001185,
+      "result": {
+        "staged": 0,
+        "held": 1,
+        "conflict": 0
+      },
+      "source_hash_s": 0.8563079959999413,
+      "source_hash_bytes": 1500000000,
+      "spool_hash_s": 0.0,
+      "spool_hash_bytes": 0,
+      "probe_s": 0.24489738499983105,
+      "probe_calls": 4
+    },
+    {
+      "label": "second_stage",
+      "elapsed_s": 11.127603427000167,
+      "result": {
+        "staged": 1,
+        "held": 0,
+        "conflict": 0
+      },
+      "source_hash_s": 0.8942393369998172,
+      "source_hash_bytes": 1500000000,
+      "spool_hash_s": 1.1607783279998785,
+      "spool_hash_bytes": 1500000000,
+      "probe_s": 0.22374506499977542,
+      "probe_calls": 4
+    },
+    {
+      "label": "already_staged_scan",
+      "elapsed_s": 1.197236845999896,
+      "result": {
+        "staged": 0,
+        "held": 0,
+        "conflict": 0
+      },
+      "source_hash_s": 0.9386331230000451,
+      "source_hash_bytes": 1500000000,
+      "spool_hash_s": 0.0,
+      "spool_hash_bytes": 0,
+      "probe_s": 0.2568604719999712,
+      "probe_calls": 4
+    },
+    {
+      "label": "already_staged_scan",
+      "elapsed_s": 1.1016164669999853,
+      "result": {
+        "staged": 0,
+        "held": 0,
+        "conflict": 0
+      },
+      "source_hash_s": 0.8978419710001617,
+      "source_hash_bytes": 1500000000,
+      "spool_hash_s": 0.0,
+      "spool_hash_bytes": 0,
+      "probe_s": 0.2026944909998747,
+      "probe_calls": 4
+    }
+  ]
+}
