@@ -72,11 +72,17 @@ jobs:
       - name: Build and test the extracted Debian package
         env:
           DEB_VERSION: ${{ needs.version.outputs.deb_version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           python3 scripts/build_deb.py --out dist --version "$DEB_VERSION"
           python3 scripts/test_deb.py dist/*.deb
           python3 scripts/build_deb.py --out "$RUNNER_TEMP/repro" --version "$DEB_VERSION"
           cmp dist/*.deb "$RUNNER_TEMP"/repro/*.deb
+          test "$(dpkg-deb -f dist/*.deb Version)" = "$DEB_VERSION"
+          # Keep the internal Debian version; use a GitHub-safe public filename.
+          versioned_deb="dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          release_deb="dist/xiaomiauto-usb_${TAG#v}_all.deb"
+          if [[ "$versioned_deb" != "$release_deb" ]]; then mv "$versioned_deb" "$release_deb"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-deb
@@ -135,14 +141,9 @@ jobs:
           DEB_VERSION: ${{ needs.version.outputs.deb_version }}
         run: |
           set -euo pipefail
-          test -f "dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
+          test -f "dist/xiaomiauto-usb_${TAG#v}_all.deb"
           test -f "dist/xiaomiauto-usb-cm4-io-v23-${TAG}.zip"
           test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2
-          # GitHub sanitizes ~ in uploaded filenames. Keep the Debian internal
-          # version, but use the public tag spelling before hashing/uploading.
-          versioned_deb="dist/xiaomiauto-usb_${DEB_VERSION}_all.deb"
-          release_deb="dist/xiaomiauto-usb_${TAG#v}_all.deb"
-          if [[ "$versioned_deb" != "$release_deb" ]]; then mv "$versioned_deb" "$release_deb"; fi
           cp LICENSE dist/LICENSE
           (cd dist && sha256sum *.deb *.zip LICENSE > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Publish validated bench prerelease
