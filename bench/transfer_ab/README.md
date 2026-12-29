@@ -132,3 +132,37 @@ Neither this test nor an idle transport benchmark satisfies T02/T03/T06.
 Measure the same package variants on separate CM4 bench configurations after
 the current baseline ends, preserving physical capture, encrypted route,
 snapshot, queue, and independent restore evidence.
+
+## Candidate early-rejection check (issue #53)
+
+This independent test compares two identified parser revisions on a disposable
+1.5 GB four-view complete fixture, a nearly 1.5 GB event with the final MP4
+index missing, and a 1.125 GB event with one camera absent. The partial fixtures
+share only unmodified synthetic file bytes for this read-only measurement;
+they are not real Btrfs snapshots. Run as an unprivileged operator on an
+isolated filesystem with at least 3 GB free, Python 3.11+, FFmpeg/ffprobe.
+Use the old `src/pr50` tree prepared above and the reviewed candidate source
+checkout; never use an active exported image or production data. The output
+must be new.
+
+```sh
+python3 scan_reject_probe.py --baseline-source src/pr50 \
+  --candidate-source /path/to/reviewed/source \
+  --work-dir /path/to/disposable/lab --confirm-disposable \
+  --out scan-reject-new.jsonl
+```
+
+Three counterbalanced repetitions on the same cloud ext4 fixture:
+
+| Fixture | Old median (s) | Early reject median (s) | Bytes fully hashed old → new |
+|---|---:|---:|---:|
+| Complete, four valid views | 0.9911 | 1.0192 | 1,500,000,000 → 1,500,000,000 |
+| Unclosed MP4 (missing final moov) | 1.0178 | 0.1927 | 1,499,999,108 → 0 |
+| Missing camera | 0.6005 | 0.0001 | 1,125,000,000 → 0 |
+
+Every complete observation returned the identical canonical manifest digest
+and independently hashed all four files; every incomplete observation was
+held. The new negative filter avoids reading large rejected candidates; it
+does not change accepted full-content proof, staging, or same-name conflicts.
+Raw [synthetic counters](results/scan-reject-1.5gb.jsonl). This isolates parser
+work, not physical snapshot/queue latency, CM4 performance or a T04 pass.

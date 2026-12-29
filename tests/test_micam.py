@@ -1,12 +1,14 @@
 """Candidate profile regression using synthetic media, not vehicle fixtures."""
+import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from mvp.manifest import digest, verify
-from mvp.micam import Profile, event_manifest
+from mvp.manifest import digest, hash_file, verify
+from mvp.micam import Profile, event_manifest, probe_duration
 from mvp.queue import Queue, local_transport
 
 
@@ -87,6 +89,86 @@ class TestMiCam(unittest.TestCase):
         self.assertEqual(self.queue.observe(self.view,"three",profile=self.profile)["staged"],1)
         (self.event/"loc.json").write_text('{"synthetic":true}')
         self.assertEqual(self.queue.observe(self.view,"four",profile=self.profile)["conflict"],1)
+
+    def test_incomplete_inventory_or_bad_media_never_hashes_payload(self):
+        # A mixed live snapshot can contain most bytes of an unclosed event.
+        # The early negative filters may not build a partial manifest.
+        last=self.event/"2026-01-01_01-01-00_RightBack.mp4"
+        with patch("mvp.micam.hash_file",side_effect=AssertionError("ineligible hash")):
+            last.unlink()
+            with self.assertRaisesRegex(ValueError,"missing expected camera"):
+                event_manifest(self.event,self.profile)
+            shutil.copyfile(self.clip,last)
+            last.write_bytes(b"not a closed video")
+            with self.assertRaisesRegex(ValueError,"invalid media"):
+                event_manifest(self.event,self.profile)
+            shutil.copyfile(self.clip,last)
+            (self.event/"unexpected.bin").write_bytes(b"extra")
+            with self.assertRaisesRegex(ValueError,"unknown file type"):
+                event_manifest(self.event,self.profile)
+
+    def test_full_candidate_still_probes_and_hashes_every_file(self):
+        probes=[]
+        def probe(path):
+            probes.append(path.name)
+            return probe_duration(path)
+        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+            body,obj=event_manifest(self.event,self.profile,probe=probe)
+        self.assertEqual(len(probes),8)
+        self.assertEqual(hashed.call_count,9)
+        for f in obj["files"]:
+            path=self.event/f["name"]
+            self.assertEqual(f["bytes"],path.stat().st_size)
+            self.assertEqual(f["sha256"],hash_file(path))
+        self.assertEqual(self.queue.observe(self.view,"one",profile=self.profile)["held"],1)
+        second=self.root/"independent"
+        shutil.copytree(self.view,second)
+        self.assertEqual(self.queue.observe(second,"two",profile=self.profile)["staged"],1)
+        # No metadata/manifest cache: even an already-staged event is hashed
+        # in a new independent view so same-name changes cannot be hidden.
+        third=self.root/"third"
+        shutil.copytree(self.view,third)
+        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+            self.assertEqual(self.queue.observe(third,"three",profile=self.profile)["staged"],0)
+        self.assertEqual(hashed.call_count,9)
+        spool=self.queue.spool/obj["device"]/obj["event"]
+        self.assertEqual(verify(spool),body)
+
+    def test_invalid_intervening_view_breaks_consecutive_validation(self):
+        second=self.root/"partial"
+        third=self.root/"complete3"
+        fourth=self.root/"complete4"
+        for path in (second,third,fourth):
+            shutil.copytree(self.view,path)
+        (second/"MiCam/SentryClips/event-001/2026-01-01_01-00-00_Back.mp4").unlink()
+        self.assertEqual(self.queue.observe(self.view,"one",profile=self.profile)["held"],1)
+        self.assertEqual(self.queue.observe(second,"two",profile=self.profile)["held"],1)
+        self.assertEqual(self.queue.observe(third,"three",profile=self.profile)["held"],1)
+        self.assertEqual(self.queue.status()["pending"],0)
+        self.assertEqual(self.queue.observe(fourth,"four",profile=self.profile)["staged"],1)
+
+    def test_same_name_same_size_and_mtime_changed_content_conflicts(self):
+        body,obj=event_manifest(self.event,self.profile)
+        self.queue.observe(self.view,"one",profile=self.profile)
+        second=self.root/"second"
+        shutil.copytree(self.view,second)
+        self.assertEqual(self.queue.observe(second,"two",profile=self.profile)["staged"],1)
+        third=self.root/"changed"
+        shutil.copytree(self.view,third)
+        sidecar=third/"MiCam/SentryClips/event-001/loc.json"
+        before=sidecar.stat()
+        sidecar.write_text('{"synthetic":null}')
+        os.utime(sidecar,ns=(before.st_atime_ns,before.st_mtime_ns))
+        self.assertEqual(sidecar.stat().st_size,before.st_size)
+        self.assertEqual(sidecar.stat().st_mtime_ns,before.st_mtime_ns)
+        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+            self.assertEqual(self.queue.observe(third,"three",profile=self.profile)["conflict"],1)
+        self.assertEqual(hashed.call_count,9)
+        spool=self.queue.spool/obj["device"]/obj["event"]
+        self.assertEqual(verify(spool),body)
+        with local_transport(self.nas) as t:
+            self.assertEqual(self.queue.transfer(t,quota=10000000,allow=True),"verified")
+        self.assertEqual(verify(self.nas/"archive"/obj["device"]/obj["event"]),body)
 
     def test_profile_scope_excludes_missing_sentry(self):
         shutil.rmtree(self.event.parent)
