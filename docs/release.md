@@ -1,0 +1,28 @@
+# Bench releases
+
+Download published artifacts from [GitHub Releases](https://github.com/lmxx1234567/xiaomiauto_usb/releases). Releases are **bench previews**, not firmware or qualified vehicle products. At present each includes:
+
+- `xiaomiauto-usb_<version>_all.deb`: the architecture-independent Pi OS / Debian 12+ package; no automatic service startup. See [installation and tests](package.md).
+- `xiaomiauto-usb-cm4-io-v23-<tag>.zip`: five V2.3 enclosure models in STL, STEP and geometry-only 3MF, CAD sources, [BOM](../hardware/enclosure/v23/BOM_CN.md), build logs and MIT license. Existing V2.3 bottom tray requires four 0.6 mm lower shims. No vendor CAD file, G-code, vehicle footage or credentials.
+- `LICENSE` and `SHA256SUMS`: verify the downloaded assets before use.
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+## Maintainer publishing
+
+The [release workflow](../.github/workflows/release.yml) builds from the tagged commit. A version tag, for example `v0.1.0-bench11.1`, maps to Debian version `0.1.0~bench11.1`.
+
+1. Merge changes after review and successful CI.
+2. Create and push a new version tag on the reviewed commit:
+
+   ```sh
+   git tag v0.1.0-bench11.1
+   git push origin v0.1.0-bench11.1
+   ```
+
+   Alternatively, use Actions → **Build and publish bench release** → Run workflow on `main`, enter the tag and enable `publish`. Without that checkbox, the workflow only produces test artifacts. Pull requests affecting the release or CAD build also produce test artifacts without publishing.
+3. Both build jobs must pass; publishing verifies the two expected files, generates SHA-256 checksums, and creates a prerelease. A tag already pointing at a different commit or an existing release is rejected; assets are not overwritten. Build-only jobs have read-only permissions.
+
+The CAD workflow uses the versioned V2.3 sources, validates STL manifold topology and dimensions, 3MF units/topology/CRC, and reopens the STEP models. It does not rerun proprietary vendor clearance checks or physical qualification. New generated files have their own hashes and a build environment record; historical reference evidence is marked separately. No bit-identical CAD ZIP reproducibility across toolchain versions is assumed.
