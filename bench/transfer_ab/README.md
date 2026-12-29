@@ -166,3 +166,63 @@ held. The new negative filter avoids reading large rejected candidates; it
 does not change accepted full-content proof, staging, or same-name conflicts.
 Raw [synthetic counters](results/scan-reject-1.5gb.jsonl). This isolates parser
 work, not physical snapshot/queue latency, CM4 performance or a T04 pass.
+
+### P1 fixture-only scan overlap probe
+
+This is a bench experiment, not a daemon mode. Do **not** operate it on a real
+vehicle, loop snapshot, production queue, or NAS. It creates its own throwaway
+fixture inbox, queue and local receiver in an unprivileged temporary directory:
+
+```sh
+python3 -m bench.transfer_ab.scan_overlap_probe \
+  --work-dir /path/to/disposable-workspace \
+  --out /path/to/new-result.json --confirm-disposable
+```
+
+Requires the standard Python/FFmpeg/FFprobe dependencies, at least 2 GB free
+and a new result path. Each of 12 default trials (3 per case/mode, alternating
+order) uses 4 × 64 MiB padded synthetic MP4s and an independently staged 4 MiB
+event. Full candidate inventory, probes and payload hashes are performed in
+both modes. The second-view case also copies, verifies, syncs, renames and
+commits the candidate. The pre-existing event is sent through the actual
+receiver subprocess using the normal bounded transfer tick, durable quota
+precharge, negotiated 1 MiB chunks and receipt; restore is independently
+verified. In serial mode the complete scan precedes the identical upload tick;
+in overlap mode the upload tick can execute during the pure scan. Stage and
+transfer still use the same exclusive queue lock.
+
+Measured isolated cloud results: [raw timings](results/scan_overlap_cloud.json).
+
+| Case | Serial median | Overlap median | Elapsed reduction | Median worker-window overlap |
+|---|---:|---:|---:|---:|
+| First-view scan + upload | 0.482 s | 0.374 s | 22.5% | 0.121 s |
+| Second-view scan/stage + upload | 0.818 s | 0.630 s | 23.0% | 0.117 s |
+
+All 12 restored events passed their hashes; all 12 scans hashed 268,435,456
+bytes. These are short synthetic local filesystem/process timings, not USB,
+CM4, hotspot or vehicle data and not a prediction of sustained throughput.
+The window intersection includes thread startup/lock waits, not pure wire
+time; deterministic barrier tests separately demonstrate real receipt during
+the scan and stage exclusion during a request.
+
+The experiment holds one supervisor lock; one scanner owns its own Queue and
+Inbox connection, the uploader owns the caller's Queue connection. It buffers
+at most 256 scan results and 16 MiB encoded manifest bodies, with no copy or
+SQLite operation while preparing them. It does not cache fingerprints, and
+rechecks capture policy before applying the results. A failed scan cancels
+new requests (an already-started bounded request can finish); failure or
+interruption joins the scanner before unlocking. The existing source proof,
+two-view and spool verification rules remain in force. The fixture runner uses
+only a thread-safe synthetic signal provider and local receiver; live meter,
+mount acquisition/teardown, independent scheduler fairness, role failures,
+SIGTERM under long reads and bandwidth/thermal headroom still need dedicated
+validation. In particular this probe does not implement a continuous dual
+worker transfer scheduler, does not alter the default daemon mode and does
+not change session reuse or tick limits. Do not adopt an overlapping product
+default based on this experiment; measure P0 on the CM4 first.
+
+Run deterministic barriers and failure tests with:
+
+```sh
+python3 -m unittest tests.test_scan_overlap -v
+```

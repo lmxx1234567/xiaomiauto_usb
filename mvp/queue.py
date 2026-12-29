@@ -91,7 +91,8 @@ class Queue:
                 self._set("warning","missing_pending_data")
         self.db.commit()
 
-    def observe(self, view, snapshot_id, *, reserve=0, profile=None):
+    def observe(self, view, snapshot_id, *, reserve=0, profile=None,
+                _bench_before_apply=None):
         """Observe immutable synthetic or explicitly profiled candidate views.
         Two different identifiers with identical validated manifests are required.
         Candidate layout is experimental and never automatically selected.
@@ -106,27 +107,22 @@ class Queue:
         counts = dict(staged=0, held=0, conflict=0)
         timing = self.timing
         staged_payload = 0
-        with self.locked("observe"):
-            with phase(timing, "observe_recover"):
-                self._recover()
-            seen = set()
+        unknown_layout = False
+        def scan():
+            nonlocal unknown_layout
             if profile is not None:
                 from .micam import discover, event_manifest
                 try:
                     with phase(timing, "discover"):
                         folders = discover(view,profile)
                 except (ValueError,OSError):
-                    self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
-                    self._set("warning","unknown_candidate_layout")
-                    with phase(timing, "observe_commit"):
-                        self.db.commit()
-                    counts["held"] += 1
-                    return counts
+                    unknown_layout = True
+                    return
             else:
                 folders = sorted(view.iterdir())
             for folder in folders:
                 if folder.is_symlink() or not folder.is_dir():
-                    counts["held"] += 1
+                    yield None
                     continue
                 try:
                     if profile is not None:
@@ -141,8 +137,35 @@ class Queue:
                         if obj["event"] != folder.name:
                             raise ValueError("event directory mismatch")
                 except (ValueError,OSError):
+                    yield None
+                    continue
+                yield folder,body,obj
+
+        # Experimental fixture-only benchmark entry point. No database reads
+        # or writes, recovery, copy, or source modification during pure scan.
+        # The normal daemon never supplies this callback and scans under lock.
+        prepared = None
+        if _bench_before_apply is not None:
+            prepared = []
+            manifest_bytes = 0
+            with phase(timing, "bench_pure_scan"):
+                for entry in scan():
+                    if entry is not None:
+                        manifest_bytes += len(entry[1])
+                    if len(prepared) >= 256 or manifest_bytes > 16*1024*1024:
+                        raise ValueError("bench scan exceeds bounded result size")
+                    prepared.append(entry)
+        with self.locked("observe"):
+            if _bench_before_apply is not None:
+                _bench_before_apply()
+            with phase(timing, "observe_recover"):
+                self._recover()
+            seen = set()
+            for entry in scan() if prepared is None else prepared:
+                if entry is None:
                     counts["held"] += 1
                     continue
+                folder,body,obj = entry
                 d,e = obj["device"],obj["event"]
                 h = digest(body)
                 seen.add((d,e))
@@ -196,6 +219,13 @@ class Queue:
                 self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
                 counts["staged"] += 1
                 staged_payload += total-len(body)
+            if unknown_layout:
+                self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
+                self._set("warning","unknown_candidate_layout")
+                with phase(timing, "observe_commit"):
+                    self.db.commit()
+                counts["held"] += 1
+                return counts
             # Require consecutive valid observations, not just any two scans.
             for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
                 if (d,e) not in seen and (profile is None or d == profile.device):

@@ -1,0 +1,1907 @@
+{
+  "scope": "disposable local fixture; not USB, CM4 or network",
+  "groups": {
+    "scan_serial": {
+      "median_elapsed_s": 0.482109001,
+      "median_worker_window_overlap_s": 0.0
+    },
+    "scan_overlap": {
+      "median_elapsed_s": 0.373563254,
+      "median_worker_window_overlap_s": 0.120737397
+    },
+    "stage_serial": {
+      "median_elapsed_s": 0.817598531,
+      "median_worker_window_overlap_s": 0.0
+    },
+    "stage_overlap": {
+      "median_elapsed_s": 0.629772137,
+      "median_worker_window_overlap_s": 0.116664548
+    }
+  },
+  "trials": [
+    {
+      "mode": "serial",
+      "stage": false,
+      "elapsed_s": 0.526252199,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 287557,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 3855,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 192299,
+          "count": 1
+        },
+        "discover": {
+          "ns": 32878,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 59096,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 256318533,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 148707779,
+          "count": 4
+        },
+        "observe_commit": {
+          "ns": 4871724,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 411046794,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5859,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2712759,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2837130,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 6960,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 4576,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 243564,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 266907,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 8252,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 241070,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 258005,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 11015286,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 14547164,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 31459229,
+          "count": 1
+        },
+        "request": {
+          "ns": 62216911,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 230204,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4485893,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 25355478,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5370378,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2416609,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 958702,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 1958414,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 99634871,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 107913433,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": false,
+      "elapsed_s": 0.358761487,
+      "worker_window_overlap_s": 0.108853041,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 290262,
+          "count": 1
+        },
+        "discover": {
+          "ns": 190647,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 173152,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 203988023,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 145816938,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 350617532,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 8002,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 155716,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 2633944,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 2978264,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5749,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 1865849,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 1965754,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 9103,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 11257,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 653269,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 682521,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3486,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 120645,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 223895,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 12068393,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 12637681,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 31000413,
+          "count": 1
+        },
+        "request": {
+          "ns": 62921376,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 306454,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4784187,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 26390959,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5481033,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1927358,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1013652,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 1817779,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 99399985,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 107829245,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": false,
+      "elapsed_s": 0.373563254,
+      "worker_window_overlap_s": 0.120737397,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 341346,
+          "count": 1
+        },
+        "discover": {
+          "ns": 75981,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 202524,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 202101273,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 161611092,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 364377410,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 8001,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 398649,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 2577653,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 3361842,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5838,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2338365,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2427965,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 5358,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 10566,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 753795,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 881330,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3415,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 104692,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 165761,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 12212222,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 12602706,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 32244825,
+          "count": 1
+        },
+        "request": {
+          "ns": 67619746,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 328668,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4782675,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 29585702,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5758341,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1579424,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 883623,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 1870316,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 103642345,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 119664349,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "serial",
+      "stage": false,
+      "elapsed_s": 0.475338829,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 160378,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 3495,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 162191,
+          "count": 1
+        },
+        "discover": {
+          "ns": 30695,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 53399,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 192034045,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 155818535,
+          "count": 4
+        },
+        "observe_commit": {
+          "ns": 4796652,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 353608569,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 6590,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 1988823,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2098897,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 6009,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 5408,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 240037,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 287377,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 5107,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 138376,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 313145,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 13369500,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 16625699,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 33033539,
+          "count": 1
+        },
+        "request": {
+          "ns": 66684926,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 449307,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 3927862,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 28139974,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5481770,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1649940,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1248564,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2667311,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 108525172,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 116478652,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "serial",
+      "stage": false,
+      "elapsed_s": 0.482109001,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 224934,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 4287,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 181310,
+          "count": 1
+        },
+        "discover": {
+          "ns": 34241,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 119447,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 189171305,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 164052302,
+          "count": 4
+        },
+        "observe_commit": {
+          "ns": 2517308,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 357562379,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 17456,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2144604,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2357931,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 3915,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 4046,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 269471,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 288318,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 4286,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 117604,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 241228,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 15166380,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 16089181,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 30577789,
+          "count": 1
+        },
+        "request": {
+          "ns": 68056110,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 903754,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4134268,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 31271925,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 6179756,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2107424,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1147474,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 1922144,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 111114378,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 119390757,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": false,
+      "elapsed_s": 0.417473083,
+      "worker_window_overlap_s": 0.135065245,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 157013,
+          "count": 1
+        },
+        "discover": {
+          "ns": 85787,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 99839,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 225695343,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 178533818,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 404832766,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 27160,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 152176,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 3946681,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 4288458,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 6700,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 5142565,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 5263776,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 5057,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 75603,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 931153,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 959174,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 2814,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 101621,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 204313,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 10394484,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 20744181,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 40187632,
+          "count": 1
+        },
+        "request": {
+          "ns": 83070592,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 314127,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4186507,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 36861489,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5991346,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2178224,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1263937,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2211124,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 125996880,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 133926805,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "serial",
+      "stage": true,
+      "elapsed_s": 0.823821532,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 185395,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 4266,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 181459,
+          "count": 1
+        },
+        "discover": {
+          "ns": 31907,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 51046,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 209527778,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 156541415,
+          "count": 4
+        },
+        "stage_parent_sync": {
+          "ns": 2516917,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 82534558,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 1632484,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 162571421,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 77620622,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 68481,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 875660,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 1936946,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 697209384,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5559,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 3290661,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 3361516,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 3425,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 4356,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 235871,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 264242,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3044,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 162631,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 159937,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 10737495,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 15902154,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 28729728,
+          "count": 1
+        },
+        "request": {
+          "ns": 66695369,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 390930,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 3917977,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 30532873,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 7408770,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1897186,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1045582,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2124024,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 104071815,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 120355063,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": true,
+      "elapsed_s": 0.629772137,
+      "worker_window_overlap_s": 0.111212097,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 145004,
+          "count": 1
+        },
+        "discover": {
+          "ns": 68811,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 245863,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 198597661,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 150726796,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 349971271,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 7852,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 145445,
+          "count": 1
+        },
+        "stage_parent_sync": {
+          "ns": 1030021,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 34773457,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 1835881,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 154575738,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 78349462,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 48272,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 876103,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 1769939,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 273912086,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5298,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2863208,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2960692,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 3955,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 9504,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 530724,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 583371,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 2774,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 373161,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 195990,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 12363314,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 13303172,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 34916084,
+          "count": 1
+        },
+        "request": {
+          "ns": 64116579,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 306282,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4442069,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 23683088,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5488815,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2356750,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1038403,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2313957,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 102260760,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 110499946,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": true,
+      "elapsed_s": 0.626799793,
+      "worker_window_overlap_s": 0.126510001,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 292853,
+          "count": 1
+        },
+        "discover": {
+          "ns": 118314,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 55482,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 205755315,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 145808563,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 352211252,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 7882,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 158915,
+          "count": 1
+        },
+        "stage_parent_sync": {
+          "ns": 1009962,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 36823374,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 1670437,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 145210399,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 80202028,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 49884,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 675978,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 2218471,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 268614054,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5528,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2644855,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2746134,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 5028,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 8042,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 479348,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 602520,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 2754,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 162811,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 176140,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 11325134,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 18006768,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 30237965,
+          "count": 1
+        },
+        "request": {
+          "ns": 65835416,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 262477,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4312860,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 30360940,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5188532,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2140356,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 2980701,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2873904,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 109651472,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 125777930,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "serial",
+      "stage": true,
+      "elapsed_s": 0.7982079,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 147618,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 4066,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 161969,
+          "count": 1
+        },
+        "discover": {
+          "ns": 31697,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 50594,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 197446848,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 157618750,
+          "count": 4
+        },
+        "stage_parent_sync": {
+          "ns": 1577189,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 85501392,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 3803256,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 143006425,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 79671019,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 170362,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 889998,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 3810793,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 674860415,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5147,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2653207,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2761657,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 4206,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 3856,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 252262,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 296368,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3765,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 290539,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 256369,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 12058315,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 14511814,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 31420456,
+          "count": 1
+        },
+        "request": {
+          "ns": 65524741,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 3038477,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4220001,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 28588840,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5481945,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1810794,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1169577,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 4936028,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 109534700,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 117546029,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "serial",
+      "stage": true,
+      "elapsed_s": 0.817598531,
+      "worker_window_overlap_s": 0.0,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 148870,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 4036,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 175409,
+          "count": 1
+        },
+        "discover": {
+          "ns": 30345,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 58807,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 212399562,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 166997401,
+          "count": 4
+        },
+        "stage_parent_sync": {
+          "ns": 1255694,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 80921790,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 1918794,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 155002879,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 74001681,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 53759,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 779982,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 2783330,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 697441328,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5568,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2525429,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2612047,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 4156,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 2854,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 240085,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 279463,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3475,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 261947,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 228268,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 11112208,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 15798098,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 32910225,
+          "count": 1
+        },
+        "request": {
+          "ns": 67934603,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 752980,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 3744920,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 29235370,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 5762208,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 1893301,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 1171069,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 2336575,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 106813911,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 114786964,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    },
+    {
+      "mode": "overlap",
+      "stage": true,
+      "elapsed_s": 0.714324272,
+      "worker_window_overlap_s": 0.116664548,
+      "source_hash_bytes": 268435456,
+      "verified_receipt_bytes": 4194304,
+      "scan": {
+        "view_acquire": {
+          "ns": 153798,
+          "count": 1
+        },
+        "discover": {
+          "ns": 122872,
+          "count": 1
+        },
+        "candidate_inventory": {
+          "ns": 268186,
+          "count": 1
+        },
+        "media_probe": {
+          "ns": 203995851,
+          "count": 4
+        },
+        "candidate_hash": {
+          "ns": 156687006,
+          "count": 4
+        },
+        "bench_pure_scan": {
+          "ns": 361422860,
+          "count": 1
+        },
+        "observe_lock_wait": {
+          "ns": 6780,
+          "count": 1
+        },
+        "observe_recover": {
+          "ns": 170422,
+          "count": 1
+        },
+        "stage_parent_sync": {
+          "ns": 1167379,
+          "count": 1
+        },
+        "stage_copy": {
+          "ns": 104926425,
+          "count": 1
+        },
+        "stage_manifest": {
+          "ns": 1763995,
+          "count": 1
+        },
+        "stage_spool_verify": {
+          "ns": 158869117,
+          "count": 1
+        },
+        "stage_file_fsync": {
+          "ns": 75715301,
+          "count": 1
+        },
+        "stage_dir_fsync": {
+          "ns": 60189,
+          "count": 1
+        },
+        "stage_rename_parent_sync": {
+          "ns": 737163,
+          "count": 1
+        },
+        "observe_commit": {
+          "ns": 3458697,
+          "count": 1
+        },
+        "observe_lock_held": {
+          "ns": 347487312,
+          "count": 1
+        },
+        "cursor_lock_wait": {
+          "ns": 5097,
+          "count": 1
+        },
+        "cursor_commit": {
+          "ns": 2177316,
+          "count": 1
+        },
+        "cursor_lock_held": {
+          "ns": 2289772,
+          "count": 1
+        }
+      },
+      "upload": {
+        "capture_window": {
+          "ns": 4497,
+          "count": 1
+        },
+        "pending_lock_wait": {
+          "ns": 8001,
+          "count": 1
+        },
+        "pending_recover": {
+          "ns": 568369,
+          "count": 1
+        },
+        "pending_lock_held": {
+          "ns": 666865,
+          "count": 1
+        },
+        "transfer_lock_wait": {
+          "ns": 3365,
+          "count": 1
+        },
+        "transfer_recover": {
+          "ns": 173767,
+          "count": 1
+        },
+        "transfer_spool_inspect": {
+          "ns": 216970,
+          "count": 1
+        },
+        "request_prepare": {
+          "ns": 12798709,
+          "count": 6
+        },
+        "precharge_commit": {
+          "ns": 21519295,
+          "count": 6
+        },
+        "request_status": {
+          "ns": 27867380,
+          "count": 1
+        },
+        "request": {
+          "ns": 61623673,
+          "count": 6
+        },
+        "spool_read": {
+          "ns": 324719,
+          "count": 4
+        },
+        "payload_encode": {
+          "ns": 4586732,
+          "count": 4
+        },
+        "request_put": {
+          "ns": 27294431,
+          "count": 4
+        },
+        "request_commit": {
+          "ns": 6432387,
+          "count": 1
+        },
+        "receipt_commit": {
+          "ns": 2161577,
+          "count": 1
+        },
+        "receipt_cleanup": {
+          "ns": 996862,
+          "count": 1
+        },
+        "transfer_state_commit": {
+          "ns": 1822326,
+          "count": 1
+        },
+        "transfer_lock_held": {
+          "ns": 107951172,
+          "count": 1
+        },
+        "upload_window": {
+          "ns": 115764218,
+          "count": 1
+        }
+      },
+      "restore_sha_match": true
+    }
+  ]
+}
