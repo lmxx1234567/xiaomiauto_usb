@@ -94,7 +94,7 @@ def event_manifest(folder, profile, probe=probe_duration):
         raise ValueError("unknown/flat event layout")
     filename(folder.name)
     groups={}
-    records=[]
+    files=[]
     media=[]
     for path in sorted(folder.iterdir()):
         name=filename(path.name)
@@ -109,7 +109,7 @@ def event_manifest(folder, profile, probe=probe_duration):
             media.append(path)
         elif name not in profile.sidecars:
             raise ValueError("unknown file type")
-        records.append({"name":name,"bytes":path.stat().st_size,"sha256":hash_file(path)})
+        files.append((name,path))
     if not groups or any(cameras != set(profile.views) for cameras in groups.values()):
         raise ValueError("missing expected camera")
     for path in media:
@@ -119,6 +119,12 @@ def event_manifest(folder, profile, probe=probe_duration):
             raise ValueError("invalid media") from exc
         if not math.isfinite(duration) or duration < profile.min_duration_seconds:
             raise ValueError("clip shorter than configured minimum")
+    # Reject incomplete inventory or unclosed media before reading large
+    # payloads. This is only an early negative filter: every accepted
+    # candidate still hashes every file in this independently immutable view,
+    # even when an earlier observation or staged event has the same name.
+    records=[{"name":name,"bytes":path.stat().st_size,"sha256":hash_file(path)}
+             for name,path in files]
     # Hash the source identity, not content; reused folder with changed bytes
     # must conflict, never silently become another event.
     key=digest((profile.sentry_path+"/"+folder.name).encode())[:32]

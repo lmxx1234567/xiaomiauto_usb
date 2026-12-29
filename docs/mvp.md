@@ -124,7 +124,12 @@ unknown sidecars, corrupt MP4s, a missing sentry directory and a flat layout
 are held. A later changed file under an already staged event ID is a conflict.
 Source directories are never written. FFprobe checks readable MP4 video tracks
 and a configured minimum duration; this neither proves full decoded media
-integrity nor proves real event closure.
+integrity nor proves real event closure. Inventory/group checks and media
+probes are early negative filters before payload hashing: rejected partial
+events need not read their full contents. Every accepted candidate still
+hashes every file in each independent immutable view, including already
+staged event names, and must satisfy the existing two-view proof, conflict
+detection and full durable spool verification. No metadata cache is used.
 
 To run the candidate adapter against already-isolated test views:
 
