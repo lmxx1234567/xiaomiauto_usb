@@ -170,6 +170,44 @@ class TestMiCam(unittest.TestCase):
             self.assertEqual(self.queue.transfer(t,quota=10000000,allow=True),"verified")
         self.assertEqual(verify(self.nas/"archive"/obj["device"]/obj["event"]),body)
 
+    def test_bench_prepared_candidate_full_proof_and_reused_name(self):
+        def observe(path,seq):
+            return self.queue.observe(path,seq,profile=self.profile,
+                                      _bench_before_apply=lambda:None)
+        body,obj=event_manifest(self.event,self.profile)
+        self.assertEqual(observe(self.view,"one")["held"],1)
+        second=self.root/"second"
+        shutil.copytree(self.view,second)
+        self.assertEqual(observe(second,"two")["staged"],1)
+        third=self.root/"changed"
+        shutil.copytree(self.view,third)
+        sidecar=third/"MiCam/SentryClips/event-001/loc.json"
+        before=sidecar.stat()
+        sidecar.write_text('{"synthetic":null}')
+        os.utime(sidecar,ns=(before.st_atime_ns,before.st_mtime_ns))
+        self.assertEqual(sidecar.stat().st_size,before.st_size)
+        self.assertEqual(sidecar.stat().st_mtime_ns,before.st_mtime_ns)
+        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+            self.assertEqual(observe(third,"three")["conflict"],1)
+        self.assertEqual(hashed.call_count,9)
+        self.assertEqual(verify(self.queue.spool/obj["device"]/obj["event"]),body)
+
+    def test_bench_prepared_unknown_layout_clears_only_its_proof(self):
+        def observe(path,seq):
+            return self.queue.observe(path,seq,profile=self.profile,
+                                      _bench_before_apply=lambda:None)
+        self.assertEqual(observe(self.view,"one")["held"],1)
+        missing=self.root/"missing"
+        missing.mkdir()
+        self.assertEqual(observe(missing,"two")["held"],1)
+        self.assertEqual(self.queue.status()["status"]["warning"],"unknown_candidate_layout")
+        third=self.root/"third"
+        fourth=self.root/"fourth"
+        shutil.copytree(self.view,third)
+        shutil.copytree(self.view,fourth)
+        self.assertEqual(observe(third,"three")["held"],1)
+        self.assertEqual(observe(fourth,"four")["staged"],1)
+
     def test_profile_scope_excludes_missing_sentry(self):
         shutil.rmtree(self.event.parent)
         self.assertEqual(self.queue.observe(self.view,"one",profile=self.profile)["held"],1)
