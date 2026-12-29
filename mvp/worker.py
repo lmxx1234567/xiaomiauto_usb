@@ -11,7 +11,7 @@ _CAPTURE = ("power","snapshot_safe","recording_headroom","thermal_headroom")
 def capture_allowed(signals):
     return all(signals.get(name) is True for name in _CAPTURE)
 
-def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=1, profile=None):
+def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=1, profile=None, large_chunks=False):
     """Process at most one immutable view and a bounded transfer tick.
 
     snapshots() returns a context manager yielding (path, id). It owns the
@@ -56,7 +56,7 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
                 return "ready"
             with connect() as transport:
                 result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,
-                                      permit=permit,payload_limit=budget)
+                                      permit=permit,payload_limit=budget,large_chunks=large_chunks)
     if result.startswith(("hold_","unknown_")) or result=="budget_empty":
         policy={"mode":"defer","reason":result,"payload_bytes":0}
     return {"capture":capture,"transfer":result,"policy":policy}

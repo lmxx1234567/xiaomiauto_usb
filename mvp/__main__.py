@@ -10,6 +10,8 @@ def main():
     sub = p.add_subparsers(dest="command",required=True)
     s = sub.add_parser("serve")
     s.add_argument("archive")
+    s.add_argument("--large-chunks",action="store_true",
+                   help="bench opt-in: advertise and accept 1 MiB chunks")
     s = sub.add_parser("observe")
     s.add_argument("queue")
     s.add_argument("view")
@@ -31,6 +33,8 @@ def main():
     s.add_argument("--quota",type=int,required=True)
     s.add_argument("--overhead",type=int,default=4096)
     s.add_argument("--max-chunks",type=int,default=16)
+    s.add_argument("--large-chunks",action="store_true",
+                   help="bench opt-in: negotiate 1 MiB chunks, same tick byte budget")
     s.add_argument("--period")
     s = sub.add_parser("restore")
     s.add_argument("archive")
@@ -39,7 +43,7 @@ def main():
     s.add_argument("target")
     a = p.parse_args()
     if a.command == "serve":
-        serve(a.archive)
+        serve(a.archive, large_chunks=a.large_chunks)
         return
     if a.command == "restore":
         result = Receiver(a.archive).restore(a.device,a.event,a.target)
@@ -58,9 +62,9 @@ def main():
             if not a.allow:
                 result = q.transfer(None,quota=a.quota,period=a.period)
             else:
-                with (local_transport(a.local) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)) as t:
+                with (local_transport(a.local,large_chunks=a.large_chunks) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)) as t:
                     result = q.transfer(t,quota=a.quota,overhead=a.overhead,period=a.period,
-                                        max_chunks=a.max_chunks,allow=True)
+                                        max_chunks=a.max_chunks,allow=True,large_chunks=a.large_chunks)
     print(json.dumps(result,indent=2))
 
 if __name__ == "__main__":

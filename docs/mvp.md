@@ -197,6 +197,28 @@ connection. An unused connection expires after at most five seconds, reuse
 ends at sixty seconds (an in-flight request retains its existing timeout).
 No OpenSSH control multiplexing or cached offsets are used. The local adapter
 and standalone transfer command retain per-tick/process behavior.
+
+For isolated chunk-size A/B tests only, both endpoints may opt in:
+append `--large-chunks` to the fixed receiver command (`xiaomiauto-usb serve
+/absolute/disposable/archive --large-chunks`) and to the sender's `daemon`
+or `transfer` command. The local adapter's opt-in starts its own explicitly
+enabled disposable receiver. SSH receiver configuration remains administrator
+controlled; the sender never changes the remote command. Defaults are still
+256 KiB. Only an exact authenticated status capability of 1,048,576 bytes
+allows 1 MiB chunks, and only with sender opt-in; absent, malformed or
+unsupported capability falls back to 256 KiB (ambiguous duplicate JSON keys
+are rejected). New receivers advertise the
+optional field only when enabled; old clients ignore it. Both keep the same
+manifest, offsets, per-frame precharge, fsync-before-ACK and receipt checks.
+The daemon's **4 MiB maximum payload per tick** and any smaller policy limit
+remain unchanged, and standalone `--max-chunks N` still caps payload at
+`N × 256 KiB` as well as the request count. No larger chunk is supported.
+Only an opt-in receiver admits up to a 4 MiB serialized request frame (legacy
+limit 2.5 MiB); receiver validates actual decoded payload separately. A
+failed frame does not silently retry at a larger size. The opt-in increases
+only the maximum single in-flight request (1 MiB), which still has the original
+request timeout and cannot be revoked halfway through. Measure throughput and
+recording interference on a disposable bench before adopting this setting.
 The producer cursor acknowledges a consumed
 view, not an archived event; possible low-space/source-rotation gaps are latched
 in status. Reauthentication after holds/scans, base64 framing and staging I/O remain throughput

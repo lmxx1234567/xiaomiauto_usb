@@ -13,14 +13,16 @@ import stat
 import sys
 from pathlib import Path
 
-from .manifest import (MANIFEST, MAX_CHUNK, MAX_MANIFEST, checked_path,
+from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, MAX_MANIFEST, checked_path,
                        digest, hash_file, ident, inspect, load, parse, regular,
                        sync_dir, sync_tree, verify, write_file)
 
 MAX_FRAME = 2 * MAX_MANIFEST + 2 * MAX_CHUNK
+LARGE_FRAME = 2 * MAX_MANIFEST + 2 * LARGE_CHUNK
 
 class Receiver:
-    def __init__(self, root):
+    def __init__(self, root, *, large_chunks=False):
+        self.max_chunk = LARGE_CHUNK if large_chunks is True else MAX_CHUNK
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         for name in ("archive", "staging"):
@@ -129,13 +131,18 @@ class Receiver:
                 else:
                     offsets[name] = 0
             sync_tree(dest)
-            return {"state":"pending", "offsets":offsets}
+            result = {"state":"pending", "offsets":offsets}
+            if self.max_chunk == LARGE_CHUNK:
+                # Optional field understood by opt-in new senders; legacy
+                # clients ignore it and still send at most MAX_CHUNK bytes.
+                result["max_chunk_bytes"] = LARGE_CHUNK
+            return result
         if op == "put":
             name = req["name"]
             f = files[name]
             data = base64.b64decode(req["data"], validate=True)
             offset = req["offset"]
-            if type(offset) is not int or not 0 <= offset or not 0 < len(data) <= MAX_CHUNK or offset + len(data) > f["bytes"]:
+            if type(offset) is not int or not 0 <= offset or not 0 < len(data) <= self.max_chunk or offset + len(data) > f["bytes"]:
                 raise ValueError("invalid chunk")
             path = checked_path(dest, name)
             self._directory(path.parent)
@@ -195,15 +202,16 @@ class Receiver:
         verify(target, body)
         return digest(body)
 
-def serve(root, inp=None, out=None):
+def serve(root, inp=None, out=None, *, large_chunks=False):
     inp = inp or sys.stdin.buffer
     out = out or sys.stdout.buffer
-    receiver = Receiver(root)
+    receiver = Receiver(root, large_chunks=large_chunks)
+    frame_limit = LARGE_FRAME if large_chunks is True else MAX_FRAME
     while True:
-        line = inp.readline(MAX_FRAME + 1)
+        line = inp.readline(frame_limit + 1)
         if not line:
             return
-        if len(line) > MAX_FRAME or not line.endswith(b"\n"):
+        if len(line) > frame_limit or not line.endswith(b"\n"):
             return
         try:
             req = json.loads(line)
