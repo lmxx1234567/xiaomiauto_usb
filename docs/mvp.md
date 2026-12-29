@@ -46,8 +46,16 @@ eligible. Two consecutive views with matching bytes and different IDs are
 required. Keep source and queue on disjoint paths. The queue never removes
 source data; matching NAS receipts release only the spool.
 
-The receiver verifies every file before same-filesystem publication.
-Interruption can leave staging data, but the client queries offsets on retry.
+The receiver verifies and syncs every file before same-filesystem publication
+and syncs both rename parents before returning a receipt. Interruption can
+leave visibly appended but unsynced staging data; status and reused-offset
+responses re-sync those bytes and directory entries before reporting an
+offset. This preserves the v1 protocol and per-chunk durability boundary.
+During normal writes only the file and its immediate parent are synced for
+each successful chunk; directory ancestry and the marker are synced when
+established by a receiver process. A restart re-establishes those boundaries.
+Fault-injection tests exercise failed file/directory sync, restart and lost
+receipt reconciliation on disposable files, not physical power interruption.
 A conflicting event key cannot replace an archive; the conflicting spool is
 quarantined without blocking later pending events. SQLite tracks pending,
 verified, last verification, attempted payload, framed request bytes, reserved
