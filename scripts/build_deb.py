@@ -59,6 +59,7 @@ def build(output,version=DEFAULT_VERSION):
         (lib/"scripts").mkdir()
         shutil.copyfile(ROOT/"scripts/sync_project.py",lib/"scripts/sync_project.py")
         shutil.copyfile(ROOT/"README.md",lib/"README.md")
+        shutil.copyfile(ROOT/"LICENSE",lib/"LICENSE")
         bin_dir=staging/"usr/bin"
         bin_dir.mkdir(parents=True)
         wrapper=bin_dir/NAME
