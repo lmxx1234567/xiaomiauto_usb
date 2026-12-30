@@ -1,6 +1,6 @@
 # Prior public evidence: Sentry capture and connectivity
 
-2026-12-23. This is research, not T01/T03 qualification. Treat all older SU7 observations as candidate test fixtures rather than a guaranteed YU7 interface.
+This is research, not T01/T03 qualification. Treat all older SU7 observations as candidate test fixtures rather than a guaranteed YU7 interface.
 
 ## USB directory
 

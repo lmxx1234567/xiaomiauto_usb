@@ -18,7 +18,7 @@ Driving footage alone cannot establish sentry support. Never delete recordings f
 
 ## Hardware and USB path
 
-An owner-provided manual excerpt recommends a quality USB device of at least 128 GB, stable reads and writes each at or above 150 MB/s, and an operating range of −25 °C to 70 °C for driving recording. Record the model, edition and page before generalizing. The excerpt establishes neither the vehicle's negotiated USB speed nor its recording bitrate.
+A vehicle manual excerpt recommends a quality USB device of at least 128 GB, stable reads and writes each at or above 150 MB/s, and an operating range of −25 °C to 70 °C for driving recording. Record the model, edition and page before generalizing. The excerpt establishes neither the vehicle's negotiated USB speed nor its recording bitrate.
 
 - Verify SuperSpeed 5 Gbit/s or faster **peripheral** operation in the schematic, device tree, UDC driver and negotiated link. USB 2.0 tops out at 480 Mbit/s before overhead, below the 1.2 Gbit/s payload target. Host-only USB 3 ports cannot qualify a board.
 - Prefer separate system media and a high-endurance NVMe SSD with independent PCIe lanes. Budget space for the exposed volume, snapshots and offline events. Check cache exhaustion, write endurance, peak current, inrush, low voltage, cable losses and thermal throttling. Verify component operating ratings and sensor locations.

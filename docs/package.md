@@ -198,7 +198,7 @@ mount is not evidence of live USB capture or power-off durability.
 
 ## Pi 5 vehicle-side synthetic host
 
-In the current bench the Pi 5 runs the vehicle writer on USB-A 3.0 and CM4 + IO Board is the device under test. Its earlier USB-C DWC2 device experiment does not qualify or replace this host path, and does not require reconfiguring the boot to use the separate RP1 host ports. Start with [Pi 5 host bench and owner handoff](pi5-host-bench-zh.md).
+A Pi 5 or another calibrated USB3 host can run the vehicle writer; CM4 + IO Board is the device under test. Its earlier USB-C DWC2 device experiment does not qualify or replace this host path, and does not require reconfiguring the boot to use the separate RP1 host ports. Start with [Synthetic USB host bench](pi5-host-bench-zh.md).
 
 `xiaomiauto-usb vehicle-host --source-probe` measures RAM corpus + SHA256 only.
 `xiaomiauto-usb vehicle-host-replay --out NEW_DIR` checks synthetic writes, closed and partial multi-camera clips, fixture snapshot/queue, outage and restore; no network changes or physical storage are used. The physical writer requires an empty, verified XIAOMBENCH exFAT gadget and explicit disposable confirmation. Its buffered write submission rates do not replace the direct-I/O benchmark below.

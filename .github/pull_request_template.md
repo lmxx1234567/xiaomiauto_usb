@@ -15,4 +15,6 @@
      Note compatibility, migration, risks, rollback or follow-up work as relevant.
      For recording, storage, USB or power changes, explain failure behavior and rollback. -->
 
-<!-- Never include private footage, credentials or identifying details. -->
+## Review checklist
+
+- [ ] Privacy and information minimization reviewed: diff, commit messages, PR text, logs, screenshots, metadata and artifacts contain only necessary technical details; no private identifiers or credentials. Follow [AGENTS.md](../AGENTS.md).
