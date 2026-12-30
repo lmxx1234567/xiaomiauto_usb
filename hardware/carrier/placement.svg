@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="500" viewBox="0 0 840 500" role="img" aria-labelledby="title description">
+  <title id="title">Compact carrier allocation, top view</title>
+  <desc id="description">Planning rectangles for CM4, SSD, UI and power reserve, with body and carrier dimensions. No actual connector footprints, CAD or fit verification.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#52606d"/>
+    </marker>
+    <style>
+      text { font-family: sans-serif; fill: #172534; }
+      .dim { stroke: #52606d; stroke-width: 1.5; marker-start: url(#arrow); marker-end: url(#arrow); }
+      .zone { stroke-width: 1.5; rx: 7; }
+      .label { font-size: 15px; font-weight: 600; text-anchor: middle; }
+      .size { font-size: 12px; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="840" height="500" fill="#f6f8fa"/>
+  <text x="40" y="35" font-size="22" font-weight="600">Compact carrier • placement budget</text>
+  <text x="40" y="58" font-size="13" fill="#52606d">Top view / rectangle allocation only / not PCB or fit validation</text>
+  <!-- 4 px/mm; carrier at (124,96), enclosure reserves 3 mm on each edge. -->
+  <rect x="112" y="84" width="616" height="320" rx="24" fill="#e9eef0" stroke="#83919c" stroke-width="2"/>
+  <rect x="124" y="96" width="592" height="296" rx="14" fill="#fff" stroke="#405f5e" stroke-width="2"/>
+  <rect x="156" y="112" width="220" height="160" class="zone" fill="#d6e8d8" stroke="#5c8f67"/>
+  <text x="266" y="181" class="label">CM4</text>
+  <text x="266" y="199" class="size">55 × 40 mm</text>
+  <text x="266" y="219" class="size">Thermal path upward</text>
+  <rect x="156" y="284" width="320" height="88" class="zone" fill="#deebfb" stroke="#6997c3"/>
+  <text x="316" y="325" class="label">M.2 2280 NVMe</text>
+  <text x="316" y="345" class="size">80 × 22 mm nominal PCB</text>
+  <rect x="384" y="116" width="108" height="108" class="zone" fill="#fff0d8" stroke="#c88c31"/>
+  <text x="438" y="165" class="label">OLED / UI</text>
+  <text x="438" y="184" class="size">27 × 27</text>
+  <rect x="500" y="116" width="192" height="256" class="zone" fill="#f2e4ef" stroke="#a979a0"/>
+  <text x="596" y="229" class="label">Power + reserve</text>
+  <text x="596" y="247" class="size">48 × 64 mm allocation</text>
+  <text x="596" y="267" class="size">Package fit unverified</text>
+  <rect x="112" y="236" width="28" height="26" rx="5" fill="#52606d"/>
+  <text x="104" y="232" font-size="12" text-anchor="end">USB-C</text>
+  <text x="104" y="246" font-size="10" text-anchor="end">candidate</text>
+  <path d="M 399 241 h 86 v 28 h -86 z" fill="none" stroke="#647687" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="442" y="258" font-size="11" text-anchor="middle">RF / clearance*</text>
+  <line x1="112" y1="421" x2="728" y2="421" class="dim"/>
+  <text x="420" y="441" font-size="13" text-anchor="middle">154 mm enclosure / 148 mm carrier</text>
+  <line x1="749" y1="84" x2="749" y2="404" class="dim"/>
+  <text x="772" y="244" font-size="13" text-anchor="middle" transform="rotate(-90 772 244)">80 mm enclosure / 74 mm carrier</text>
+  <text x="40" y="476" font-size="12" fill="#52606d">* Antenna, SSD socket, standoff, connector bend and thermal keep-outs must be resolved with real parts.</text>
+</svg>
