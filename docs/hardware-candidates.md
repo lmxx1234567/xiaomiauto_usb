@@ -77,6 +77,10 @@ dual-band association.
   [2301 schematic](https://wiki.friendlyelec.com/wiki/images/9/97/NanoPC-T6_2301_SCH.PDF),
   [upstream DTS](https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux.git/+/master/arch/arm64/boot/dts/rockchip/rk3588-nanopc-t6.dtsi).
 
+## Production carrier
+
+See the [compact production carrier allocation](carrier-design.md) for provisional pin groups, power and energy budgets, and the planning envelope. It does not replace the physical bench gates.
+
 ## Required bench gates, not passed by this comparison
 
 1. Verify exact industrial board/SoM/accessory revisions and all component ratings.
