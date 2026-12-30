@@ -1567,6 +1567,734 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Device:L_Coupled_1423"
+		(pin_names
+			(offset 0.254)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "L"
+			(at 0 4.445 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "L_Coupled_1423"
+			(at 0 -4.445 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Coupled inductor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "inductor choke coil reactor magnetic coupled"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "L_Coupled_1423_0_1"
+			(circle
+				(center -3.048 1.524)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center -3.048 -1.27)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 2.032) (xy -2.54 2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 -2.032) (xy -2.54 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -1.524 2.032)
+				(mid -2.032 1.5262)
+				(end -2.54 2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -2.54 -2.032)
+				(mid -2.032 -1.5262)
+				(end -1.524 -2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -0.508 2.032)
+				(mid -1.016 1.5262)
+				(end -1.524 2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -1.524 -2.032)
+				(mid -1.016 -1.5262)
+				(end -0.508 -2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0.508 2.032)
+				(mid 0 1.5262)
+				(end -0.508 2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -0.508 -2.032)
+				(mid 0 -1.5262)
+				(end 0.508 -2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 1.524 2.032)
+				(mid 1.016 1.5262)
+				(end 0.508 2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0.508 -2.032)
+				(mid 1.016 -1.5262)
+				(end 1.524 -2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 2.54 2.032)
+				(mid 2.032 1.5262)
+				(end 1.524 2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 1.524 -2.032)
+				(mid 2.032 -1.5262)
+				(end 2.54 -2.032)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 2.54) (xy 2.54 2.032)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 -2.032) (xy 2.54 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "L_Coupled_1423_1_1"
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 2.54)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 2.54)
+				(name "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 5.08 -2.54 180)
+				(length 2.54)
+				(name "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 5.08 2.54 180)
+				(length 2.54)
+				(name "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Interface_USB:FUSB302BMPX"
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "U"
+			(at -10.16 8.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "FUSB302BMPX"
+			(at 3.81 8.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm"
+			(at 0 -12.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "http://www.onsemi.com/pub/Collateral/FUSB302B-D.PDF"
+			(at 2.54 -10.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Programmable USB Type-C Controller w/PD, I2C address 0x22, WQFN-14"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "USB USB-C PD Power Delivery PHY"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "WQFN*1EP*2.5x2.5mm*P0.5mm*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "FUSB302BMPX_0_1"
+			(rectangle
+				(start -10.16 7.62)
+				(end 10.16 -7.62)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "FUSB302BMPX_1_1"
+			(pin bidirectional line
+				(at 12.7 -2.54 180)
+				(length 2.54)
+				(name "CC2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at 12.7 2.54 180)
+				(length 2.54)
+				(name "VBUS"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -2.54 10.16 270)
+				(length 2.54)
+				(name "VDD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -2.54 10.16 270)
+				(length 2.54)
+				(hide yes)
+				(name "VDD"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin open_collector line
+				(at -12.7 -2.54 0)
+				(length 2.54)
+				(name "INT_N"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -12.7 0 0)
+				(length 2.54)
+				(name "SCL"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at -12.7 2.54 0)
+				(length 2.54)
+				(name "SDA"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -10.16 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -10.16 90)
+				(length 2.54)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 12.7 0 180)
+				(length 2.54)
+				(name "CC1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 12.7 0 180)
+				(length 2.54)
+				(hide yes)
+				(name "CC1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 10.16 270)
+				(length 2.54)
+				(name "VCONN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 2.54 10.16 270)
+				(length 2.54)
+				(name "VCONN"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin bidirectional line
+				(at 12.7 -2.54 180)
+				(length 2.54)
+				(hide yes)
+				(name "CC2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -10.16 90)
+				(length 2.54)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 (symbol "Power_Protection:TPD4E02B04DQA"
 		(pin_names
 			(hide yes)
@@ -2091,6 +2819,751 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Power_Protection:TPD4E05U06DQA"
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "U"
+			(at -0.635 8.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TPD4E05U06DQA"
+			(at 1.905 -10.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_SON:USON-10_2.5x1.0mm_P0.5mm"
+			(at 1.905 -12.065 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(italic yes)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+			(at 1.905 -13.97 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "4-Channel ESD Protection for Super-Speed USB 3.0 Interface, USON-10"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "ESD protection USB 3.0"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "USON*2.5x1.0mm*P0.5mm*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "TPD4E05U06DQA_0_0"
+			(rectangle
+				(start -5.715 6.477)
+				(end 5.715 -6.604)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -3.175 -6.604) (xy -3.175 6.477)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 6.477) (xy 0 -6.604)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.175 6.477) (xy 3.175 -6.604)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TPD4E05U06DQA_0_1"
+			(polyline
+				(pts
+					(xy -7.747 2.54) (xy -3.175 2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -7.62 7.62)
+				(end 7.62 -7.62)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(polyline
+				(pts
+					(xy -7.62 -2.54) (xy -5.715 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center -5.715 -2.54)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy -5.08 5.08) (xy -6.35 5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -5.08 3.81) (xy -6.35 3.81) (xy -5.715 5.08) (xy -5.08 3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -5.08 -3.81) (xy -6.35 -3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -5.08 -5.08) (xy -6.35 -5.08) (xy -5.715 -3.81) (xy -5.08 -5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center -3.175 6.477)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center -3.175 2.54)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center -3.175 -6.604)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 5.08) (xy -3.81 5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 3.81) (xy -3.81 3.81) (xy -3.175 5.08) (xy -2.54 3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 -3.81) (xy -3.81 -3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.54 -5.08) (xy -3.81 -5.08) (xy -3.175 -3.81) (xy -2.54 -5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -0.635 0.889) (xy -1.016 0.635)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 0 6.477)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 -6.604) (xy 0 -7.62)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 0 -6.604)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.635 0.889) (xy -0.635 0.889)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.635 0.889) (xy 1.016 1.143)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.635 -0.381) (xy -0.635 -0.381) (xy 0 0.889) (xy 0.635 -0.381)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 3.175 6.477)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center 3.175 -2.54)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center 3.175 -6.604)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.81 5.08) (xy 2.54 5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.81 3.81) (xy 2.54 3.81) (xy 3.175 5.08) (xy 3.81 3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.81 -3.81) (xy 2.54 -3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.81 -5.08) (xy 2.54 -5.08) (xy 3.175 -3.81) (xy 3.81 -5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 5.715 2.54)
+				(radius 0.2794)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 6.35 5.08) (xy 5.08 5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 6.35 3.81) (xy 5.08 3.81) (xy 5.715 5.08) (xy 6.35 3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 6.35 -3.81) (xy 5.08 -3.81)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 6.35 -5.08) (xy 5.08 -5.08) (xy 5.715 -3.81) (xy 6.35 -5.08)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 7.62 2.54) (xy 5.715 2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 7.62 -2.54) (xy 3.175 -2.54)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TPD4E05U06DQA_1_1"
+			(pin passive line
+				(at -12.7 2.54 0)
+				(length 5.08)
+				(name "D1+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -12.7 -2.54 0)
+				(length 5.08)
+				(name "D1-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -12.7 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 12.7 2.54 180)
+				(length 5.08)
+				(name "D2+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 12.7 -2.54 180)
+				(length 5.08)
+				(name "D2-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin free line
+				(at 12.7 -7.62 180)
+				(length 5.08)
+				(name "NC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin free line
+				(at 12.7 7.62 180)
+				(length 5.08)
+				(name "NC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -12.7 90)
+				(length 5.08)
+				(hide yes)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin free line
+				(at -12.7 -7.62 0)
+				(length 5.08)
+				(name "NC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin free line
+				(at -12.7 7.62 0)
+				(length 5.08)
+				(name "NC"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 )
 (symbol (lib_id "Carrier:CM4_C1") (at 105.41 140.97 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 6dadb997-78e2-5df8-bbac-90e858bd4bcf)(property "Reference" "J1" (at 105.41 73.66 0) (effects (font (size 1.5 1.5))))(property "Value" "CM4_C1" (at 105.41 208.28 0) (effects (font (size 1.5 1.5))))(property "Footprint" "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm" (at 105.41 140.97 0) (effects (font (size 1.0 1.0)) (hide yes)))(property "Datasheet" "https://docs.radxa.com/en/som/cm/cm4/download" (at 105.41 140.97 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid fa482615-0689-51c7-92da-d0b3399a72c8))(pin "2" (uuid 7bbc279a-d683-56d0-b64b-8ad096bdffd6))(pin "3" (uuid b87a3068-2dc7-5e58-8ea5-b5f704ea85e2))(pin "4" (uuid 39676365-3b82-51f4-b5a9-ceb767650d3e))(pin "5" (uuid d730656b-a268-5e69-a64c-ee7dda64d39c))(pin "6" (uuid 6ac51606-49d9-5d6c-8575-40985219d321))(pin "7" (uuid 18d77a3b-ce35-57fe-aa25-eecfacf5af63))(pin "8" (uuid 24ce8d6c-0ceb-5a0c-806d-fcbc6e4629e1))(pin "9" (uuid 303252c6-ee9c-514d-bb5d-2af8934e6855))(pin "10" (uuid 5a1f708f-2976-5ae6-a829-16ac2d6688bc))(pin "11" (uuid 08a39c7d-c3a2-5cf6-89d1-398b53fdc14a))(pin "12" (uuid 9c16222f-c33b-559c-b64b-050f809f1644))(pin "13" (uuid 87ca2346-747d-5c08-85b5-dedb173b66f5))(pin "14" (uuid 98732068-43d1-5aa2-bb0c-6d5af5d21b1f))(pin "15" (uuid 704b15da-bff6-582c-8952-2b382c7aacbc))(pin "16" (uuid 1c6b5ede-bea1-574a-8ed1-1ce6799cfe4c))(pin "17" (uuid 78b205fc-0bcf-5dcd-9bf1-06844b75ffd8))(pin "18" (uuid 793e05b6-6659-5d5a-95ec-2fad6a3065b1))(pin "19" (uuid edc6eaf5-f60f-5c02-ba1d-bc5b12720f7b))(pin "20" (uuid 30f6fba3-235b-524b-b05a-727d48a3ad7a))(pin "21" (uuid 8b916ffe-b10f-5d5f-832e-3be35044f952))(pin "22" (uuid ea9808bc-0418-5544-90b0-967ae55a6089))(pin "23" (uuid 5aad1db0-2eb0-5e3d-83f1-c402bff706c7))(pin "24" (uuid 402c7ba6-0099-58ac-9ff4-8b5c103b6882))(pin "25" (uuid 9aa16787-c59b-5ca2-bdbd-29296e81912b))(pin "26" (uuid 33e4a367-5023-5e20-828c-44aa2a17ce0a))(pin "27" (uuid 171dc6fe-efdf-52c7-a11d-fa95a5c3ad2f))(pin "28" (uuid e0b33fd0-6e68-57ca-8a4f-a9875a261cb0))(pin "29" (uuid cf363fdc-b4b7-5885-b133-77a1e308e209))(pin "30" (uuid 77357481-a1ad-5f1c-a182-1a11eca15467))(pin "31" (uuid b7482ca6-6996-5975-8381-8f7b6021694f))(pin "32" (uuid 98e34d15-9e06-5b41-800e-4a1b0939236a))(pin "33" (uuid beff7213-f0bb-571c-9230-51852b6a4ecc))(pin "34" (uuid d4776247-d7b9-5ea3-99b3-495bff8409e8))(pin "35" (uuid f9bb5ee1-0f5a-52c6-b15b-1ea525aac516))(pin "36" (uuid 1fc5b367-0dc7-5501-a2fc-438ae377bdbd))(pin "37" (uuid cf975a4d-6113-5e5b-8dc2-925be609790d))(pin "38" (uuid 6e219d0c-1280-5870-9773-20db83b6747e))(pin "39" (uuid 75f26d18-79d2-546f-bcda-4b8a7e1cad47))(pin "40" (uuid 7c5e56d0-194e-544e-98e1-6291df13c2fe))(pin "41" (uuid f0ca3eda-596c-5605-8fc7-a108a8757d20))(pin "42" (uuid 2954f57d-323c-5b5e-b180-29121b4fb28e))(pin "43" (uuid 083d12ff-7663-592b-aad8-2f5596e00460))(pin "44" (uuid 35660526-3cbc-53c4-b628-fd8842eb4d70))(pin "45" (uuid e734b8a3-df8c-501c-9010-5fafa7d0b195))(pin "46" (uuid a9752398-f340-5d4a-ade6-db0a61887331))(pin "47" (uuid 1b562edf-c7f6-5302-a536-8ec823741c8e))(pin "48" (uuid c7ff3c62-fd89-510b-9542-b883e5ade9e9))(pin "49" (uuid a961a9f4-01f9-5a3a-939c-8bed9488dc31))(pin "50" (uuid a7da1318-5955-55bf-b708-17d720968130))(pin "51" (uuid f3a5a3cb-be73-5da9-9bbb-9e9950fad463))(pin "52" (uuid 70008ab6-01bf-5165-aeeb-61a0d138e452))(pin "53" (uuid d1217ed9-806c-5d35-9656-3c7da68a5323))(pin "54" (uuid 4b479895-0e65-57cc-bae2-d02703bd4115))(pin "55" (uuid c0d4178d-51e3-577e-8b3d-640877b59e0d))(pin "56" (uuid dc5cbffa-426a-5333-b034-63f753e6d021))(pin "57" (uuid 29f98854-bb62-56b9-9871-ef2ba1e8f60e))(pin "58" (uuid 3c28adf6-95da-5655-b5ca-1466dddf914f))(pin "59" (uuid 2132dfce-484a-51bb-b627-48aaf61adeba))(pin "60" (uuid 52166f65-18ee-513d-8e54-377935b363b9))(pin "61" (uuid 2974aa17-9eef-5380-b8a8-457300ff7a47))(pin "62" (uuid de6ecbf2-5735-58ac-a392-266de7bd7dde))(pin "63" (uuid d1347d18-b305-54be-ab3e-e30387190284))(pin "64" (uuid 79a5cbcd-dc0b-5ad3-956c-f12f2328d3eb))(pin "65" (uuid 5d4191df-2df5-5c36-99e0-b181797d4886))(pin "66" (uuid 9cc45936-9a4d-52fb-83fb-2a281040961d))(pin "67" (uuid c2a65427-70a3-5d2c-abf4-e0db0437fe00))(pin "68" (uuid 1359f059-5678-53a4-af28-b4e42f7056be))(pin "69" (uuid 6676cca6-fb37-5ec0-b17c-8511210a9c09))(pin "70" (uuid 4b26626c-456f-57e0-a1f4-7c2ef896dbd0))(pin "71" (uuid 8ea83355-fd99-5cd9-aae8-ca3243effb25))(pin "72" (uuid 4c4dfd41-9d00-5570-bf5f-f80df3465916))(pin "73" (uuid 03b8b4fe-4407-5cf4-a02d-222ef6342f45))(pin "74" (uuid d11c3d86-3553-5a03-ba45-9a1e203a29a5))(pin "75" (uuid 6e03ce4a-760a-5629-8908-276e068d02ac))(pin "76" (uuid a60e90aa-4c51-5db3-8bc6-eeb6914e2973))(pin "77" (uuid 4f98dd05-9c31-54b1-b99c-4b81b3aa5a69))(pin "78" (uuid ce599a97-ceef-59d0-b4be-370627a293d4))(pin "79" (uuid 4fe97ddf-47ee-5ae4-9f22-7b195c4464b5))(pin "80" (uuid 675d8e84-63d6-53e0-bcc5-35dc1e13a817))(pin "81" (uuid d30ca650-68ed-5c92-9eae-de49ea8c77c3))(pin "82" (uuid adfbf6b8-a678-5893-a0c6-60b673d4741b))(pin "83" (uuid 454f9947-186f-5581-a88f-adf4b27c0fea))(pin "84" (uuid ad16ecb8-bc97-5311-ab81-557aa09d63fc))(pin "85" (uuid 3f628ff0-fd18-5c56-a2b2-b27fafa59168))(pin "86" (uuid b3964b9a-782d-5b91-b45b-3f478e99112c))(pin "87" (uuid 8c6afb9b-537e-50f3-9a50-6d3f186e83f6))(pin "88" (uuid 67dfcffb-4941-5621-931e-13c788c53fd7))(pin "89" (uuid f44f4ed4-f79e-52ae-bde6-3e24e803ad72))(pin "90" (uuid 231f626b-9d2b-5db8-aef6-03383bf664b2))(pin "91" (uuid a35e3ad1-e22a-5cab-9252-18e4d54c860d))(pin "92" (uuid eb844401-df73-58cf-9190-59fb35752241))(pin "93" (uuid c96611c8-ce3c-512b-a1d9-f577e17c5e84))(pin "94" (uuid e6b3121c-79d8-56d6-9036-e727930a4ac6))(pin "95" (uuid 5bad90f7-0d64-5711-bb5a-a70703b15893))(pin "96" (uuid 1d778979-a092-5e01-8b92-c59a392f9dd6))(pin "97" (uuid 2b22109a-4077-507c-9743-eb9dd3a60443))(pin "98" (uuid 4adedcdf-db4b-535c-ad79-f491f4ed1e15))(pin "99" (uuid 80918c94-3921-590f-8d7f-f4e61c79e3a5))(pin "100" (uuid dbef09b5-f6d4-5724-8bdc-5d3060f3da4f))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "J1") (unit 1)))))
 (wire (pts (xy 54.61 78.74) (xy 48.26 78.74)) (stroke (width 0) (type default)) (uuid fddae9f6-6186-5a62-b6b0-2214b07e644f))
@@ -2482,5 +3955,75 @@
 (no_connect (at 500.38 355.60) (uuid 94b0bacb-b002-5cfe-be51-ca2406239126))
 (no_connect (at 500.38 347.98) (uuid 049190a4-6018-54db-9a79-91c42c39f0d3))
 (no_connect (at 500.38 342.90) (uuid 4b40db76-a9b0-578f-9760-6709efe21c3a))
-(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid bc151cd1-98f3-5a07-a858-be4679cf6314))
+(symbol (lib_id "Interface_USB:FUSB302BMPX") (at 408.94 252.73 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid bc151cd1-98f3-5a07-a858-be4679cf6314)(property "Reference" "U1" (at 388.62 236.22 0) (effects (font (size 1.27 1.27)) ))(property "Value" "FUSB302BMPX" (at 388.62 238.76 0) (effects (font (size 1 1)) ))(property "Footprint" "Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm" (at 408.94 252.73 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C132291" (at 408.94 252.73 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 68077dfd-24b5-51c1-ae6c-354d1edf139d))(pin "14" (uuid 5e93dd47-a2a2-5086-baa4-508b0441798c))(pin "10" (uuid 2d10f689-4f14-57ef-b722-8bde67622300))(pin "11" (uuid 10320dfa-3864-5464-9c2c-151fc2bbda03))(pin "2" (uuid 2762def8-efbb-557e-b30d-e4f7b7286bf4))(pin "3" (uuid d309c611-d647-5b80-9bd8-8de1d32ea6a3))(pin "4" (uuid a2463060-3fb4-5b45-8234-eed8c210e635))(pin "5" (uuid 9e9d2c25-1a02-54a3-adee-4b31aafcf5e1))(pin "6" (uuid 1b710872-906c-50b1-966d-df45c7b119f9))(pin "7" (uuid 76c1f529-b3e8-5136-8483-aa1a3ca02101))(pin "8" (uuid fe5a8b51-5911-5cf5-a1d1-d1a9b17a028c))(pin "9" (uuid 428f3f5c-9b69-564f-844f-e2c2ba92553e))(pin "15" (uuid 42b4bbf2-1392-5b71-a074-90f00b5fbb9b))(pin "12" (uuid 763626ba-996e-5f63-aab6-4630fb7c371f))(pin "13" (uuid 3c51e11e-72cc-5aef-aa18-1b8a769b5f5e))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "U1") (unit 1)))))
+(wire (pts (xy 421.64 255.27) (xy 426.72 255.27)) (stroke (width 0) (type default)) (uuid cd163176-940c-5e3a-b1ad-3450c5d561be))
+(label "USB_CC2" (at 426.72 255.27 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ba4e09ef-3a3c-5423-ab85-531a328fb39f))
+(wire (pts (xy 421.64 252.73) (xy 426.72 252.73)) (stroke (width 0) (type default)) (uuid 8cd75faf-e911-54d1-a51e-68f9dbde2c05))
+(label "USB_CC1" (at 426.72 252.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid f4c728d6-ae47-506d-9589-3fb14d9e026b))
+(wire (pts (xy 421.64 250.19) (xy 426.72 250.19)) (stroke (width 0) (type default)) (uuid c7c1cd9b-e29e-5b08-b7b6-3c2c41821c17))
+(label "USB_VBUS_SENSE_PROTECTED" (at 426.72 250.19 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 98e075c8-8d04-56fb-8bef-03c49e0c16cf))
+(wire (pts (xy 406.40 242.57) (xy 406.40 237.49)) (stroke (width 0) (type default)) (uuid 0e8a86df-03bd-50f6-8e23-6d8f68833465))
+(label "VCC_3V3_S0" (at 406.40 237.49 90) (effects (font (size 1 1)) (justify left bottom)) (uuid 7fd184e4-081a-5699-8e1b-98e29ac17d03))
+(wire (pts (xy 396.24 255.27) (xy 391.16 255.27)) (stroke (width 0) (type default)) (uuid 578b0e3a-5230-5284-b11f-0b704f6d7178))
+(label "USBCC_INT_L" (at 391.16 255.27 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 5646eddc-a486-5714-a96a-8d0594cbea69))
+(wire (pts (xy 396.24 252.73) (xy 391.16 252.73)) (stroke (width 0) (type default)) (uuid 52ab41d6-1654-5025-a0e2-aa3d981c09bd))
+(label "I2C6_SCL_M3" (at 391.16 252.73 180) (effects (font (size 1 1)) (justify right bottom)) (uuid b13c4abf-2e12-5f58-817f-fd469067574d))
+(wire (pts (xy 396.24 250.19) (xy 391.16 250.19)) (stroke (width 0) (type default)) (uuid c3c154c0-e978-50f0-ab39-81028b6e0a3c))
+(label "I2C6_SDA_M3" (at 391.16 250.19 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 2def3f24-1de6-525b-bbd4-ab29617f4924))
+(wire (pts (xy 408.94 262.89) (xy 408.94 267.97)) (stroke (width 0) (type default)) (uuid a49a46a2-e996-528f-8962-c13fd9482168))
+(label "GND" (at 408.94 267.97 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 89c10d90-c07c-537e-aada-53260d33b554))
+(wire (pts (xy 408.94 242.57) (xy 408.94 237.49)) (stroke (width 0) (type default)) (uuid 3457a688-8bc5-5d12-b9bd-a1c696b57cb4))
+(label "VCONN_NO_SOURCE_REVIEW" (at 408.94 237.49 90) (effects (font (size 1 1)) (justify left bottom)) (uuid 39dd9517-1e61-5753-ae5f-3bb2cd219544))
+(wire (pts (xy 411.48 242.57) (xy 411.48 237.49)) (stroke (width 0) (type default)) (uuid 7f048702-d73c-52ae-aede-3e709a980a0e))
+(label "VCONN_NO_SOURCE_REVIEW" (at 411.48 237.49 90) (effects (font (size 1 1)) (justify left bottom)) (uuid cf808dad-9f45-5480-a820-b0b2228b550c))
+(symbol (lib_id "Device:C") (at 55.88 245.11 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 14559a41-cdd6-5e8a-82db-007c1845efa0)(property "Reference" "C5" (at 60.96 243.84 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "220pF 50V C0G" (at 60.96 246.38000000000002 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 55.88 245.11 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C71693" (at 55.88 245.11 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid f47fc9cc-98eb-5465-8ad3-c663c9aae1fd))(pin "2" (uuid 7ec5ec69-f7a9-59d6-a384-604d9a633eba))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C5") (unit 1)))))
+(wire (pts (xy 55.88 241.30) (xy 55.88 236.22)) (stroke (width 0) (type default)) (uuid 6ab83e8b-7e18-5dd5-a7ec-ec6fd705193e))
+(label "USB_CC1" (at 55.88 236.22 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ce1961f7-7e3a-5d0f-a9a0-f9f732b3a1fe))
+(wire (pts (xy 55.88 248.92) (xy 55.88 254.00)) (stroke (width 0) (type default)) (uuid abe6820f-3ebc-5593-9a5d-cef074a19d76))
+(label "GND" (at 55.88 254.00 0) (effects (font (size 1 1)) (justify left bottom)) (uuid d40db6b2-dd1d-50c6-aa01-a3dc0080823e))
+(symbol (lib_id "Device:C") (at 129.54 245.11 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 1bb59a7d-5bb7-52b3-9ddb-1bc27a4c4c2b)(property "Reference" "C6" (at 134.62 243.84 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "220pF 50V C0G" (at 134.62 246.38000000000002 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 129.54 245.11 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C71693" (at 129.54 245.11 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 0e0a7e9b-fd4c-5402-b92a-fe35d4472f0c))(pin "2" (uuid 6ca29476-47e7-5365-9d49-617302ac1d45))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C6") (unit 1)))))
+(wire (pts (xy 129.54 241.30) (xy 129.54 236.22)) (stroke (width 0) (type default)) (uuid 17285189-d2f6-5cfe-8248-191b9d2628bb))
+(label "USB_CC2" (at 129.54 236.22 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 3ab02203-214a-5b86-9d77-922e0864a314))
+(wire (pts (xy 129.54 248.92) (xy 129.54 254.00)) (stroke (width 0) (type default)) (uuid 8dc6d55b-d8c1-585a-b562-de7be12fd277))
+(label "GND" (at 129.54 254.00 0) (effects (font (size 1 1)) (justify left bottom)) (uuid da31180f-4fa2-5317-82ec-5fceb0a4eeb6))
+(symbol (lib_id "Device:C") (at 203.2 245.11 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 5375efab-95e6-5221-8604-7499415136f7)(property "Reference" "C7" (at 208.28 243.84 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "100nF 16V" (at 208.28 246.38000000000002 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 203.2 245.11 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126523" (at 203.2 245.11 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid c8c615cc-b523-5d7a-88b8-4fb4fd799d11))(pin "2" (uuid 5cec3d74-7dab-5a27-a3f1-6eeaace9883c))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C7") (unit 1)))))
+(wire (pts (xy 203.20 241.30) (xy 203.20 236.22)) (stroke (width 0) (type default)) (uuid 1a461423-a737-5248-9acd-b3e4ee53e01d))
+(label "VCC_3V3_S0" (at 203.20 236.22 0) (effects (font (size 1 1)) (justify left bottom)) (uuid c6d262df-8f89-56dc-ab66-19612cb2593f))
+(wire (pts (xy 203.20 248.92) (xy 203.20 254.00)) (stroke (width 0) (type default)) (uuid bd003803-a47b-5ced-888d-878e8cd038bd))
+(label "GND" (at 203.20 254.00 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 7ee0fbe5-d7fc-5452-82e3-862a15dbf2a7))
+(symbol (lib_id "Device:C") (at 276.86 245.11 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 5d080237-6cb4-59a0-afd5-c342c4f85f29)(property "Reference" "C8" (at 281.94 243.84 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "1uF 10V X7R" (at 281.94 246.38000000000002 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 276.86 245.11 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C528974" (at 276.86 245.11 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 247f181e-3f20-5054-b11c-7a8a72c631e8))(pin "2" (uuid 77e912bc-409e-59bf-8a88-eb2d81649461))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C8") (unit 1)))))
+(wire (pts (xy 276.86 241.30) (xy 276.86 236.22)) (stroke (width 0) (type default)) (uuid a451b4b6-ce11-51f5-a337-1a2e78c4bf7b))
+(label "VCC_3V3_S0" (at 276.86 236.22 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 7f3d2cb2-acaa-5aa2-a252-9b36b358372c))
+(wire (pts (xy 276.86 248.92) (xy 276.86 254.00)) (stroke (width 0) (type default)) (uuid cad77ee3-7fc6-5bc7-93c5-a1a31c3b5593))
+(label "GND" (at 276.86 254.00 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 18d27aa7-9126-5882-8e66-ee12d791df58))
+(symbol (lib_id "Device:R") (at 330.2 245.11 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid a15a414e-1a6f-529c-809b-1952e8e2ac2f)(property "Reference" "R7" (at 335.28 243.84 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "10k 1%" (at 335.28 246.38000000000002 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 330.2 245.11 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25744" (at 330.2 245.11 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 47fb84a4-db12-5b72-8ca6-4d2c9309f18f))(pin "2" (uuid 75013fb7-dc39-5667-9f5e-a2733568e368))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R7") (unit 1)))))
+(wire (pts (xy 330.20 241.30) (xy 330.20 236.22)) (stroke (width 0) (type default)) (uuid 3418f868-91e6-52b2-aae0-b32d6f620459))
+(label "VCC_3V3_S0" (at 330.20 236.22 0) (effects (font (size 1 1)) (justify left bottom)) (uuid b5d0cdda-5256-567d-be73-e2f9754e9401))
+(wire (pts (xy 330.20 248.92) (xy 330.20 254.00)) (stroke (width 0) (type default)) (uuid 2dfcf414-1eb3-5e50-9de5-1a3de79d4708))
+(label "USBCC_INT_L" (at 330.20 254.00 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 1017516f-d2e3-5f9e-a1b3-ab32cd439c17))
+(symbol (lib_id "Device:L_Coupled_1423") (at 302.26 292.1 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 80366ff3-c647-5f28-9665-f00598b3ed71)(property "Reference" "L1" (at 302.26 285.75 0) (effects (font (size 1.27 1.27)) ))(property "Value" "ACM2012-900-2P-T001" (at 302.26 298.45000000000005 0) (effects (font (size 1 1)) ))(property "Footprint" "Carrier:TDK_ACM2012_2P" (at 302.26 292.1 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C307642" (at 302.26 292.1 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid a4fa1b26-c6b3-504e-b282-2d0caea845d5))(pin "4" (uuid 56f96bf7-4a7e-51a5-babe-db0d80d7ca12))(pin "2" (uuid b732104c-3b3e-535e-99f2-51087ed60ccb))(pin "3" (uuid 307b3d4e-5ae8-5bcc-8af3-44a5c2045ac0))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "L1") (unit 1)))))
+(wire (pts (xy 297.18 289.56) (xy 292.10 289.56)) (stroke (width 0) (type default)) (uuid 1e4b9373-beb3-5b00-81f9-ac048e262354))
+(label "USB2_PORT_DP" (at 292.10 289.56 180) (effects (font (size 1 1)) (justify right bottom)) (uuid b60575d1-2563-5ecf-8f7b-7637047734e7))
+(wire (pts (xy 307.34 289.56) (xy 312.42 289.56)) (stroke (width 0) (type default)) (uuid 680f28aa-24e3-5c3d-ae9d-321d6c753d15))
+(label "USB2_OTG0_DP" (at 312.42 289.56 0) (effects (font (size 1 1)) (justify left bottom)) (uuid b9fb3e6b-9fcd-5372-8b16-cdc210680a1c))
+(wire (pts (xy 297.18 294.64) (xy 292.10 294.64)) (stroke (width 0) (type default)) (uuid d6d31865-a1a3-5581-885f-63d560f68beb))
+(label "USB2_PORT_DM" (at 292.10 294.64 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 012050c0-0de1-5172-9390-4986494eea00))
+(wire (pts (xy 307.34 294.64) (xy 312.42 294.64)) (stroke (width 0) (type default)) (uuid 68b12bb1-651f-564a-aaa3-1c75380e536b))
+(label "USB2_OTG0_DM" (at 312.42 294.64 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 12cf4aa6-f92c-5879-b3a0-9c93977e034a))
+(symbol (lib_id "Power_Protection:TPD4E05U06DQA") (at 203.2 290.83 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 9047e5b9-2b30-5f4a-9020-aafd0056095d)(property "Reference" "D3" (at 203.2 273.04999999999995 0) (effects (font (size 1.27 1.27)) ))(property "Value" "TPD4E05U06DQAR" (at 203.2 275.59 0) (effects (font (size 1 1)) ))(property "Footprint" "Package_SON:USON-10_2.5x1.0mm_P0.5mm" (at 203.2 290.83 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C138714" (at 203.2 290.83 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 1d86b797-ee67-5021-ac19-66aa689290ad))(pin "2" (uuid e5390484-06ed-52ee-add6-fb6970ea0b26))(pin "4" (uuid 84002a96-db89-5416-a5af-efca9cfda4f4))(pin "5" (uuid 359b0086-fa3d-53da-89d9-dfdb5f33c7dc))(pin "3" (uuid ebe186e5-c54d-570b-b08a-ac3e55ef3046))(pin "8" (uuid 1cca317b-4a62-5de1-a349-e41b1ad260ce))(pin "6" (uuid fd836433-5af4-50d1-9789-e2e120ffa893))(pin "7" (uuid 4379bea8-8e3c-5451-a766-b6959822c982))(pin "9" (uuid 361c6744-34b2-5e66-824e-a2f2ffdab2f7))(pin "10" (uuid 8143b408-2532-5cbe-923a-875a1a39172f))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "D3") (unit 1)))))
+(wire (pts (xy 190.50 288.29) (xy 185.42 288.29)) (stroke (width 0) (type default)) (uuid 54ad819c-3aae-524f-9105-13bc9540314f))
+(label "USB2_PORT_DP" (at 185.42 288.29 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 6e0a6f39-08c6-50af-afb7-6e659ebd2430))
+(wire (pts (xy 190.50 293.37) (xy 185.42 293.37)) (stroke (width 0) (type default)) (uuid 32552607-bff9-5ed7-87fc-c745f737143e))
+(label "USB2_PORT_DM" (at 185.42 293.37 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 87e91520-188d-5651-8086-054d1cb13e93))
+(wire (pts (xy 215.90 288.29) (xy 220.98 288.29)) (stroke (width 0) (type default)) (uuid 51152912-9757-5897-b9c1-f6a5d2395a8a))
+(label "USB_CC1" (at 220.98 288.29 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 4f2269e3-f643-5c61-9e30-d35f1ea03b81))
+(wire (pts (xy 215.90 293.37) (xy 220.98 293.37)) (stroke (width 0) (type default)) (uuid 344fc1d0-a27a-5acc-bf47-55232b8edc44))
+(label "USB_CC2" (at 220.98 293.37 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 8171efb7-5f7b-5c22-a8f8-af8e46a516a1))
+(wire (pts (xy 203.20 303.53) (xy 203.20 308.61)) (stroke (width 0) (type default)) (uuid 7e49d31f-323a-5a36-9fa4-dfb7ca421660))
+(label "GND" (at 203.20 308.61 0) (effects (font (size 1 1)) (justify left bottom)) (uuid b480b938-c8c5-5cd6-8b6c-9bbdbd8b9886))
+(no_connect (at 215.90 298.45) (uuid cb4c5ab5-9183-52d2-91c8-d73056ad229b))
+(no_connect (at 215.90 283.21) (uuid 6ed38fbf-d93d-58f2-b809-2b2c1b44a23e))
+(no_connect (at 190.50 298.45) (uuid 29e90497-0df0-5672-b7df-8bf97de63e81))
+(no_connect (at 190.50 283.21) (uuid c0e16cfb-0d36-559e-874f-cb295eef3017))
+(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid 1c0c96a5-ece3-5f4e-8f5f-cb9596c06bbd))
 (sheet_instances (path "/" (page "1"))))

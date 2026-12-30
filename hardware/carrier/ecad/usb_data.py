@@ -1,4 +1,4 @@
-"""Native USB3 data path capture; CC, power and USB2 filter remain open.
+"""Native USB3/USB2 data and sink CC capture; protected power remains open.
 
 Each tuple maps the reference CM4 lane to its connector-side net. The
 receptacle, coupling capacitors and array pads have verified pin designators.
@@ -47,12 +47,57 @@ PARTS=[
     ("D2","Power_Protection:TPD4E02B04DQA",ESD,"TPD4E02B04QDQARQ1","C1973193",(508.0,350.52),(12.6,55.0,0),esd_pins(("USB_TX2_P","USB_TX2_N","USB_RX1_P","USB_RX1_N"))),
 ]
 
+# CC controller: onsemi Rev.5 default sink/0x22 variant. Native SCL/SDA
+# pull-ups already exist on the module (V1.20 sheet 6 R190/R191).
+CC_FP="Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm"
+CC_PINS={
+    "1":"USB_CC2","14":"USB_CC2","10":"USB_CC1","11":"USB_CC1",
+    "2":"USB_VBUS_SENSE_PROTECTED", # raw VBUS remains isolated until protected sensing circuit
+    "3":"VCC_3V3_S0","4":"VCC_3V3_S0",
+    "5":"USBCC_INT_L","6":"I2C6_SCL_M3","7":"I2C6_SDA_M3",
+    "8":"GND","9":"GND","15":"GND",
+    "12":"VCONN_NO_SOURCE_REVIEW","13":"VCONN_NO_SOURCE_REVIEW",
+}
+PARTS += [
+    ("U1","Interface_USB:FUSB302BMPX",CC_FP,"FUSB302BMPX","C132291",
+        (408.94,252.73),(28,52,0),CC_PINS),
+    ("C5","Device:C",CAP,"220pF 50V C0G","C71693",(55.88,245.11),(24,55,0),{"1":"USB_CC1","2":"GND"}),
+    ("C6","Device:C",CAP,"220pF 50V C0G","C71693",(129.54,245.11),(24,57.5,0),{"1":"USB_CC2","2":"GND"}),
+    ("C7","Device:C",CAP,"100nF 16V","C126523",(203.2,245.11),(32,49,0),{"1":"VCC_3V3_S0","2":"GND"}),
+    ("C8","Device:C",CAP,"1uF 10V X7R","C528974",(276.86,245.11),(32,53,0),{"1":"VCC_3V3_S0","2":"GND"}),
+    ("R7","Device:R",RES,"10k 1%","C25744",(330.2,245.11),(32,57,0),{"1":"VCC_3V3_S0","2":"USBCC_INT_L"}),
+]
+# USB2 common-mode filter and connector-side 5.5 V ESD array.
+# TDK ACM2012 automotive catalogue p. 3 confirms coils 1-4 and 2-3.
+# The custom footprint follows the exact official land dimensions, not
+# a similarly named drop-in. JLC assembly availability still unverified.
+PARTS += [
+    ("L1","Device:L_Coupled_1423","Carrier:TDK_ACM2012_2P","ACM2012-900-2P-T001","C307642",
+        (302.26,292.10),(27.5,45.4,0),
+        {"1":"USB2_PORT_DP","4":"USB2_OTG0_DP","2":"USB2_PORT_DM","3":"USB2_OTG0_DM"}),
+    ("D3","Power_Protection:TPD4E05U06DQA",ESD,"TPD4E05U06DQAR","C138714",
+        (203.20,290.83),(15.5,54.8,0),
+        esd_pins(("USB2_PORT_DP","USB2_PORT_DM","USB_CC1","USB_CC2"))),
+]
+
 def stock_symbol(symbol_id):
     lib,name=symbol_id.split(":")
     symbols=Path(f"/usr/share/kicad/symbols/{lib}.kicad_sym").read_text()
     start=symbols.index(f'(symbol "{name}"\n')
     end=symbols.index('\n\t(symbol "',start+1)
-    return symbols[start:end].replace(f'(symbol "{name}"',f'(symbol "{symbol_id}"',1)
+    source=symbols[start:end]
+    # Flatten KiCad's inherited symbol using the alias's own metadata
+    # and the base's drawing and pins (native library parity).
+    match=re.search(r'\(extends "([^"]+)"\)',source)
+    if match:
+        parent=match.group(1)
+        base=stock_symbol(f"{lib}:{parent}")
+        first_prop=base.index('\n\t\t(property ')
+        graphics=base.index('\n\t\t(symbol ')
+        alias_props=source[source.index('\n\t\t(property '):source.index('\n\t\t(embedded_fonts ')]
+        source=(base[:first_prop].replace(f'"{lib}:{parent}"',f'"{name}"')
+                +alias_props+base[graphics:].replace(f'"{parent}_',f'"{name}_'))
+    return source.replace(f'(symbol "{name}"',f'(symbol "{symbol_id}"',1)
 
 def pin_positions(symbol_id):
     source=stock_symbol(symbol_id)

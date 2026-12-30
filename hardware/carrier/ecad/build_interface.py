@@ -38,7 +38,7 @@ def symbol(c,embedded=False):
     a.append('))')
     return '\n'.join(a)
 (root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n)\n')
-(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")))\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
     ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (20, 36)),
@@ -101,6 +101,12 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     if ref.startswith(("C","R")):
         rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
         justify="(justify left)"
+    elif ref=="U1":
+        rx,ry,vx,vy=cx-20.32,cy-16.51,cx-20.32,cy-13.97
+        justify=""
+    elif ref=="L1":
+        rx,ry,vx,vy=cx,cy-6.35,cx,cy+6.35
+        justify=""
     elif ref=="J4":
         rx,ry,vx,vy=cx,cy-31.75,cx,cy-29.21
         justify=""
@@ -128,10 +134,10 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
         dx,dy={0:(-5.08,0),90:(0,5.08),180:(5.08,0),270:(0,-5.08)}[angle]
         ex,ey=x+dx,y+dy
         s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
-        orient=180 if dx<0 else 0
+        orient=90 if ref=="U1" and dy<0 else 180 if dx<0 else 0
         justify="right" if dx<0 else "left"
         s.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {orient}) (effects (font (size 1 1)) (justify {justify} bottom)) (uuid {u()}))')
-s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
 
@@ -162,12 +168,15 @@ for ref,value,lcsc,n1,n2,(x,y) in passive_parts:
     for p,net in [('1',n1),('2',n2)]:f.FindPadByNumber(p).SetNet(net_objs['/'+net])
 for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     library,name=fp.split(":")
-    f=pcbnew.FootprintLoad(f'/usr/share/kicad/footprints/{library}.pretty',name)
+    f=pcbnew.FootprintLoad(str(root/'Carrier.pretty') if library=='Carrier' else f'/usr/share/kicad/footprints/{library}.pretty',name)
     f.SetFPID(pcbnew.LIB_ID(library,name));f.SetReference(ref);f.SetValue(value)
     link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link)
     f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
-    assert {p.GetNumber() for p in f.Pads()}==set(pins),ref
+    assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins),ref
     for p in f.Pads():
+        if not p.GetNumber():
+            assert not p.IsOnLayer(pcbnew.F_Cu) and not p.IsOnLayer(pcbnew.B_Cu)
+            continue
         net=pins[p.GetNumber()]
         if net is None:continue
         net='/'+net
