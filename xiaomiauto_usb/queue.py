@@ -16,6 +16,7 @@ from pathlib import Path
 from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, checked_path, digest, ident, inspect, load,
                        sync_dir, sync_tree, verify, write_file, unique_object)
 from .receiver import MAX_FRAME, LARGE_FRAME
+from .framing import encode_request, VERSION as BINARY_VERSION
 from .timing import phase
 
 class Queue:
@@ -348,11 +349,15 @@ class Queue:
             raise ValueError("accounting clock rollback")
         return period
 
-    def _request(self, transport, req, period, quota, overhead):
+    def _request(self, transport, req, period, quota, overhead, *, binary_frames=False):
         timing = self.timing
         with phase(timing, "request_prepare"):
-            frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
-            payload = len(base64.b64decode(req["data"])) if req["op"] == "put" else 0
+            if binary_frames:
+                frame = encode_request(req)
+                payload = len(req["data"]) if req["op"]=="put" else 0
+            else:
+                frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
+                payload = len(base64.b64decode(req["data"])) if req["op"] == "put" else 0
         # Conservative application-level accounting. Physical/tunnel bytes must
         # be measured separately before vehicle qualification.
         reserved = len(frame)+overhead
@@ -370,12 +375,16 @@ class Queue:
             timing.count("charged_frame_bytes",len(frame))
             timing.count("charged_reserved_bytes",reserved)
         with phase(timing, "request"), phase(timing, "request_"+req["op"]):
-            return transport.request(frame)
+            result = transport.request(frame)
+        if binary_frames and (not isinstance(result,dict) or type(result.get("binary_version")) is not int or
+                              result["binary_version"] != BINARY_VERSION):
+            return {"state":"transport_error"}
+        return result
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
                  max_chunks=16, allow=False, reason="policy_unknown", permit=None,
-                 payload_limit=None, large_chunks=False):
-        if type(max_chunks) is not int or min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
+                 payload_limit=None, large_chunks=False, binary_frames=False):
+        if type(binary_frames) is not bool or type(max_chunks) is not int or min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
                 (type(payload_limit) is not int or payload_limit <= 0)):
             raise ValueError("invalid limits")
         timing = self.timing
@@ -413,7 +422,8 @@ class Queue:
                     hold=permit()
                     if hold != "ready":
                         return {"state":hold}
-                return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead)
+                return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead,
+                                     binary_frames=binary_frames)
             def receipt(res):
                 if res.get("receipt") != h:
                     return done("invalid_receipt")
@@ -464,7 +474,7 @@ class Queue:
                             if not data:
                                 return done("source_changed")
                             with phase(timing, "payload_encode"):
-                                encoded_data=base64.b64encode(data).decode()
+                                encoded_data=data if binary_frames else base64.b64encode(data).decode()
                             reply = call("put",name=name,offset=off,data=encoded_data)
                             if reply["state"] == "conflict":
                                 return quarantine("conflict")

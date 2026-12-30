@@ -1,0 +1,210 @@
+"""Binary control keeps receiver, durability, policy and identity semantics."""
+import base64
+import io
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from bench.binary_framing import binary_local_transport, compare, fixture
+from xiaomiauto_usb.framing import (MAGIC, MAX_HEADER, PREFIX, encode_request,
+                                    read_request, serve_binary)
+from xiaomiauto_usb.manifest import LARGE_CHUNK, MAX_CHUNK, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
+
+
+class Fragmented(io.BytesIO):
+    def read(self,n=-1):
+        return super().read(min(n,37))
+
+
+class TestBinaryFraming(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)
+        self.view,self.body=fixture(self.root,4)
+        self.queue=Queue(self.root/"queue")
+        self.addCleanup(self.queue.db.close)
+        self.nas=self.root/"nas"
+        self.queue.observe(self.view,"one")
+        self.assertEqual(self.queue.observe(self.view,"two")["staged"],1)
+        self.manifest=base64.b64encode(self.body).decode()
+
+    def req(self,op,**fields):
+        return {"op":op,"manifest":self.manifest,**fields}
+
+    def transfer(self,transport,**kwargs):
+        return self.queue.transfer(transport,**({"quota":50_000_000,"allow":True,
+            "binary_frames":True,"large_chunks":True}|kwargs))
+
+    def restore(self):
+        recovered=self.root/"recovered"
+        self.assertEqual(Receiver(self.nas).restore("demo","transfer",recovered),
+                         self.queue.db.execute("SELECT hash FROM events").fetchone()[0])
+        self.assertEqual(verify(recovered),self.body)
+        self.assertEqual(self.queue.status()["pending"],0)
+
+    def test_fragmented_binary_payload_and_multiple_frames(self):
+        data=bytes(range(256))*100
+        one=self.req("put",name="front.mp4",offset=0,data=data)
+        two=self.req("status")
+        stream=Fragmented(encode_request(one)+encode_request(two))
+        self.assertEqual(read_request(stream,LARGE_CHUNK),({k:v for k,v in one.items() if k!="data"},data))
+        self.assertEqual(read_request(stream,LARGE_CHUNK),(two,b""))
+        self.assertIsNone(read_request(stream,LARGE_CHUNK))
+
+    def test_malformed_and_truncated_prefix_never_reaches_receiver(self):
+        valid=encode_request(self.req("put",name="front.mp4",offset=0,data=b"x"*30))
+        cases=[b"WRONG"+valid[5:],PREFIX.pack(MAGIC,MAX_HEADER+1,0),
+               PREFIX.pack(MAGIC,1,MAX_CHUNK+1),valid[:8],valid[:-1],
+               PREFIX.pack(MAGIC,0,0)]
+        raw=b'{"op":"status","op":"put","manifest":"x"}'
+        cases.append(PREFIX.pack(MAGIC,len(raw),0)+raw)
+        raw=json.dumps(self.req("status")).encode()
+        cases.append(PREFIX.pack(MAGIC,len(raw),1)+raw+b"x")
+        raw=json.dumps(self.req("put",name="front.mp4",offset=0)).encode()
+        cases.append(PREFIX.pack(MAGIC,len(raw),0)+raw)
+        for index,frame in enumerate(cases):
+            with self.subTest(index=index):
+                root=self.root/f"malformed-{index}"
+                output=io.BytesIO()
+                serve_binary(root,io.BytesIO(frame),output)
+                self.assertEqual(output.getvalue(),b"")
+                self.assertFalse(any((root/"staging").iterdir()))
+                self.assertFalse(any((root/"archive").iterdir()))
+
+    def test_wrong_mode_and_version_fail_closed(self):
+        with local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"transport_error")
+        self.assertFalse(any((self.nas/"staging").iterdir()))
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t,binary_frames=False),"transport_error")
+        self.assertEqual(self.queue.status()["pending"],1)
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            request=t.request
+            ops=[]
+            def wrong_version(frame):
+                header,_=read_request(io.BytesIO(frame),LARGE_CHUNK)
+                ops.append(header["op"])
+                return request(frame)|{"binary_version":True}
+            t.request=wrong_version
+            self.assertEqual(self.transfer(t),"transport_error")
+            self.assertEqual(ops,["status"])
+        self.assertEqual(self.queue.status()["usage"][0]["payload_attempted"],0)
+
+    def test_chunk_negotiation_and_durable_quota_precharges_actual_frames(self):
+        # A binary receiver without the large-chunk opt-in still has the
+        # same exact legacy byte budget.
+        frames=[]
+        with binary_local_transport(self.nas) as t:
+            request=t.request
+            def charged(frame):
+                header,payload=read_request(io.BytesIO(frame),MAX_CHUNK)
+                frames.append((header["op"],len(frame),len(payload)))
+                with sqlite3.connect(self.queue.root/"queue.sqlite") as db:
+                    self.assertEqual(db.execute("SELECT framed,reserved FROM usage").fetchone(),
+                        (sum(x[1] for x in frames),sum(x[1]+4096 for x in frames)))
+                return request(frame)
+            t.request=charged
+            self.assertEqual(self.transfer(t,max_chunks=1),"partial")
+        self.assertEqual([x[2] for x in frames],[0,MAX_CHUNK])
+        self.assertEqual(self.transfer_quota_hold(), "quota")
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"verified")
+        self.restore()
+
+    def transfer_quota_hold(self):
+        reserved=self.queue.status()["usage"][0]["reserved_bytes"]
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            t.request=lambda _:self.fail("frame emitted without available quota")
+            return self.transfer(t,quota=reserved)
+
+    def test_disconnect_after_put_then_resume_same_offsets(self):
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            request=t.request
+            def drop(frame):
+                header,payload=read_request(io.BytesIO(frame),LARGE_CHUNK)
+                reply=request(frame)
+                if header["op"]=="put":
+                    self.assertEqual(reply["offset"],len(payload))
+                    raise EOFError("synthetic lost acknowledgement")
+                return reply
+            t.request=drop
+            self.assertEqual(self.transfer(t),"transport_error")
+        self.assertEqual(self.queue.status()["pending"],1)
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"verified")
+        self.assertEqual(self.queue.status()["usage"][0]["payload_attempted"],4*1048576)
+        self.restore()
+
+    def test_lost_receipt_then_reconcile_existing_archive(self):
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            request=t.request
+            def drop(frame):
+                header,_=read_request(io.BytesIO(frame),LARGE_CHUNK)
+                reply=request(frame)
+                if header["op"]=="commit":
+                    self.assertEqual(reply["state"],"receipt")
+                    raise EOFError("synthetic lost receipt")
+                return reply
+            t.request=drop
+            self.assertEqual(self.transfer(t),"transport_error")
+        self.assertEqual(self.queue.status()["pending"],1)
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"verified")
+        self.assertEqual(self.queue.status()["usage"][0]["payload_attempted"],4*1048576)
+        self.restore()
+
+    def test_corrupt_payload_rejected_and_retried(self):
+        corrupted=False
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            request=t.request
+            def corrupt(frame):
+                nonlocal corrupted
+                header,payload=read_request(io.BytesIO(frame),LARGE_CHUNK)
+                if header["op"]=="put" and not corrupted:
+                    corrupted=True
+                    frame=encode_request(header|{"data":bytes([payload[0]^1])+payload[1:]})
+                return request(frame)
+            t.request=corrupt
+            self.assertEqual(self.transfer(t),"corrupt")
+        self.assertFalse((self.nas/"archive"/"demo"/"transfer").exists())
+        self.assertEqual(self.queue.status()["pending"],1)
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"verified")
+        self.restore()
+
+    def test_policy_recheck_between_frames(self):
+        allowed=True
+        ops=[]
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            request=t.request
+            def hold(frame):
+                nonlocal allowed
+                header,_=read_request(io.BytesIO(frame),LARGE_CHUNK)
+                ops.append(header["op"])
+                answer=request(frame)
+                if header["op"]=="put":
+                    allowed=False
+                return answer
+            t.request=hold
+            self.assertEqual(self.transfer(t,permit=lambda:"ready" if allowed else "hold_hotspot"),"hold_hotspot")
+        self.assertEqual(ops,["status","put"])
+        with binary_local_transport(self.nas,large_chunks=True) as t:
+            self.assertEqual(self.transfer(t),"verified")
+        self.restore()
+
+    def test_matched_local_durability_control(self):
+        lab=self.root/"ab"
+        lab.mkdir()
+        def connect_for(mode,target):
+            factory=binary_local_transport if mode=="binary" else local_transport
+            return lambda:factory(target,large_chunks=True)
+        result=compare(lab,connect_for,size_mib=4,repeats=1)
+        base,binary=result["median"]["base64"],result["median"]["binary"]
+        self.assertEqual(base["payload_bytes"],binary["payload_bytes"])
+        self.assertEqual(base["put_count"],binary["put_count"])
+        self.assertLess(binary["framed_request_bytes"],base["framed_request_bytes"])
