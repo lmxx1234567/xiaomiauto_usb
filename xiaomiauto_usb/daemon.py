@@ -398,6 +398,8 @@ def main():
                    help="bench-only: opt in to 4 MiB binary PUT, same tick budget; requires binary and large chunks")
     p.add_argument("--timing-log",type=Path,
                    help="bench opt-in: new private bounded aggregate JSONL timing log")
+    p.add_argument("--proof-key-file",type=Path,
+                   help="bench opt-in: private per-run 32-byte key for event timing pseudonyms")
     p.add_argument("--meter-ledger",type=Path)
     p.add_argument("--meter-interface")
     p.add_argument("--meter-limit",type=int,help="independent interface Rx+Tx monthly limit in bytes")
@@ -416,6 +418,8 @@ def main():
         p.error("--wide-binary requires --binary-frames, --large-chunks and SSH")
     if a.priority_stage and not a.parallel:
         p.error("--priority-stage requires --parallel")
+    if a.proof_key_file is not None and a.timing_log is None:
+        p.error("--proof-key-file requires --timing-log")
     if a.ssh and not (a.known_hosts and a.identity):
         p.error("--ssh requires --known-hosts and --identity")
     meters=(a.meter_ledger,a.meter_interface,a.meter_limit)
@@ -427,9 +431,9 @@ def main():
             excluded=tuple(path for path in (a.queue,a.inbox,a.local,a.signals,
                                                a.candidate_profile,a.known_hosts,
                                                a.identity,a.meter_ledger) if path is not None)
-            timing_log=TimingLog(a.timing_log,excluded=excluded)
+            timing_log=TimingLog(a.timing_log,excluded=excluded,proof_key_file=a.proof_key_file)
         except (OSError,ValueError):
-            p.error("timing log requires a new writable file outside bench paths")
+            p.error("timing log requires a new writable file and any proof key must be a private 32-byte file outside bench paths")
     queue=Queue(a.queue)
     inbox=Inbox(queue,a.inbox,kind=a.snapshot_kind)
     signals=SignalFile(a.signals,a.max_age)

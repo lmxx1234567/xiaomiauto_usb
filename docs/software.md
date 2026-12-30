@@ -266,6 +266,26 @@ authoritative evidence. No filenames, event IDs, hashes, addresses, keys,
 raw signal contents or exception text are recorded. The numeric provider
 sequence is included only for a chosen snapshot.
 
+For a synthetic per-event timing comparison only, supply an additional
+`--proof-key-file /absolute/disposable/logs/run.key`. Generate a fresh
+32-byte random key per run in a private directory (`umask 077; openssl rand
+-out run.key 32`); the key must be a regular file owned by the daemon user,
+mode 0600, outside the queue/inbox/receiver and input paths. The same private
+key may be used in the independent restore checker to correlate a verified
+manifest without publishing its identifiers or digest. Each record contains
+an HMAC-SHA256 token over the **32 raw bytes** of the manifest SHA-256, stage
+(`observed`, `staged`, or `verified`), payload bytes and monotonic/Unix
+nanosecond timestamps. The observation and stage times follow the SQLite
+commit, and verified follows the durable receipt commit. Recovered spools
+are not labelled as newly staged. A tick is limited to 256 records; check
+`event_proofs_dropped` and the 32 MiB log limit before interpreting results.
+This correlation is diagnostic only: verify the independent archive, host
+closure journal and full file hashes; do not infer successful transfer from
+the token. No key, manifest digest, name or path is written to the log.
+Keep the key and detailed log private, never reuse a key across runs, and
+report only aggregate measurements on issue threads. Without the extra flag,
+the existing aggregate JSONL schema and default operation are unchanged.
+
 - `start/end_mono_ns`, `start/end_unix_ns` align host and device observations;
   compare elapsed time on monotonic clocks. Include the gap between
   iterations (poll/defer sleep) when computing overall duty. A clock offset

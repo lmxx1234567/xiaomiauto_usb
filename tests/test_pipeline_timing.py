@@ -2,6 +2,8 @@
 import contextlib
 import errno
 import fcntl
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -58,7 +60,7 @@ class TestPipelineTiming(unittest.TestCase):
         sig.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
         return root,inbox,sig
 
-    def cli(self, name, *, timed, parallel=False, priority=False):
+    def cli(self, name, *, timed, parallel=False, priority=False, proofs=False):
         root,inbox,sig=self.lab(name)
         args=[sys.executable,"-P","-m","xiaomiauto_usb.daemon","--queue",str(root/"queue"),
               "--inbox",str(inbox),"--snapshot-kind","fixture","--signals",str(sig),
@@ -66,6 +68,11 @@ class TestPipelineTiming(unittest.TestCase):
               "--quota","10000000","--reserve","0","--poll",".001","--iterations","2"]
         path=root/"timing.jsonl"
         if timed: args+=["--timing-log",str(path)]
+        if proofs:
+            key=root/"proof.key"
+            key.write_bytes(os.urandom(32))
+            key.chmod(0o600)
+            args+=["--proof-key-file",str(key)]
         if parallel: args+=["--parallel","--poll",".02","--iterations","120"]
         if priority: args+=["--priority-stage"]
         p=subprocess.run(args,cwd=self.root,env=os.environ|{"PYTHONPATH":str(self.repo)},
@@ -96,6 +103,8 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertEqual([first["snapshot_sequence"],second["snapshot_sequence"]],
                          [f"{1:020}",f"{2:020}"])
         self.assertNotIn("stage_commit_mono_ns",first)
+        self.assertNotIn("event_proofs",first)
+        self.assertNotIn("event_proofs",second)
         self.assertEqual(second["counters"]["source_hash_bytes"],self.payload)
         self.assertEqual(second["counters"]["staged_payload_bytes"],self.payload)
         self.assertEqual(second["counters"]["charged_payload_bytes"],self.payload)
@@ -140,6 +149,28 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertEqual(sum(row["counters"].get("verified_receipt_payload_bytes",0)
                              for row in rows),self.payload)
 
+    def test_private_event_proofs_join_independent_restore(self):
+        _,_,_,usage0,manifest0=self.cli("baseline-proof",timed=True,parallel=True,priority=True)
+        _,_,path,usage,manifest=self.cli("event-proof",timed=True,parallel=True,priority=True,proofs=True)
+        self.assertEqual(usage0,usage)
+        self.assertEqual(manifest0,manifest)
+        key=(path.parent/"proof.key").read_bytes()
+        body_hash=hashlib.sha256(manifest).digest()
+        token=hmac.digest(key,body_hash,"sha256").hex()
+        raw=path.read_text()
+        self.assertNotIn(body_hash.hex(),raw)
+        self.assertNotIn(key.hex(),raw)
+        self.assertNotIn("test-private-event-name",raw)
+        self.assertNotIn(str(self.root),raw)
+        proofs=sorted((p for line in raw.splitlines() for p in json.loads(line).get("event_proofs",[])),
+                      key=lambda p:p["mono_ns"])
+        self.assertEqual([p["kind"] for p in proofs],["observed","staged","verified"])
+        self.assertEqual({p["token"] for p in proofs},{token})
+        self.assertEqual({p["payload_bytes"] for p in proofs},{self.payload})
+        self.assertEqual(len({p["mono_ns"] for p in proofs}),3)
+        _,_,other,_,_=self.cli("event-proof2",timed=True,proofs=True)
+        self.assertNotIn(token,other.read_text())
+
     def test_write_failure_disables_only_metrics_not_queue(self):
         root,inbox,sig=self.lab("write-fault")
         q=Queue(root/"queue")
@@ -167,7 +198,10 @@ class TestPipelineTiming(unittest.TestCase):
         root,inbox,sig=self.lab("stage-fault")
         q=Queue(root/"queue")
         self.addCleanup(q.db.close)
-        log=TimingLog(root/"timing.jsonl")
+        key=root/"proof.key"
+        key.write_bytes(os.urandom(32))
+        key.chmod(0o600)
+        log=TimingLog(root/"timing.jsonl",proof_key_file=key)
         self.addCleanup(log.close)
         with patch("xiaomiauto_usb.queue.shutil.copytree",side_effect=OSError(errno.EIO,"injected copy failure")),contextlib.redirect_stdout(io.StringIO()):
             run(q,Inbox(q,inbox,kind="fixture"),lambda:dict.fromkeys(SIGNALS,True),
@@ -179,11 +213,35 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertNotIn("stage_commit_mono_ns",failed)
         self.assertNotIn("cursor_commit_mono_ns",failed)
         self.assertNotIn("staged_payload_bytes",failed["counters"])
+        self.assertEqual([p["kind"] for p in first["event_proofs"]],["observed"])
+        self.assertNotIn("event_proofs",failed)
         self.assertEqual(q.status()["pending"],0)
         self.assertEqual(q.status()["status"]["last_snapshot_sequence"],f"{1:020}")
 
 
 class TestTimingBoundaries(unittest.TestCase):
+    def test_proof_key_validation_and_record_bound(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            key=root/"key"
+            key.write_bytes(os.urandom(32))
+            key.chmod(0o644)
+            with self.assertRaises(ValueError):
+                TimingLog(root/"log",proof_key_file=key)
+            key.chmod(0o600)
+            (root/"link").symlink_to(key)
+            with self.assertRaises(OSError):
+                TimingLog(root/"log",proof_key_file=root/"link")
+            with self.assertRaises(ValueError):
+                TimingLog(root/"log",proof_key_file=key,excluded=(key,))
+            log=TimingLog(root/"log",proof_key_file=key)
+            try:
+                tick=log.begin(1)
+                for _ in range(300):
+                    tick.event("staged","00"*32,123)
+                self.assertEqual(len(tick.fields["event_proofs"]),256)
+                self.assertEqual(tick.counters["event_proofs_dropped"],44)
+            finally:log.close()
     def test_new_file_excluded_paths_cap_and_redaction(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
