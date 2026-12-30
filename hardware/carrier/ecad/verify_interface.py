@@ -31,6 +31,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert pad is not None
         if r['allocation_candidate'] in ('review_unused','nc_external'):
             assert pad.GetNetname().replace("{slash}","/")==nets[ref,pin] and nets[ref,pin].startswith('unconnected-')
+            if r['allocation_candidate']=='nc_external':
+                assert not any(t.GetNetCode()==pad.GetNetCode() for t in board.GetTracks()),(ref,pin)
+                assert [node for node,name in nets.items() if name==nets[ref,pin]]==[(ref,pin)],(ref,pin)
         else:
             assert pad.GetNetname().replace("{slash}","/")==nets[ref,pin]=='/'+r['reference_net']
             assigned+=1
