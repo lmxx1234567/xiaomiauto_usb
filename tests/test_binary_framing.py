@@ -15,7 +15,7 @@ from bench.binary_framing import binary_local_transport, compare, fixture
 from xiaomiauto_usb.daemon import Inbox, SIGNALS, run
 from xiaomiauto_usb.framing import (MAGIC, MAX_HEADER, PREFIX, encode_request,
                                     read_request, serve_binary)
-from xiaomiauto_usb.manifest import LARGE_CHUNK, MAX_CHUNK, verify
+from xiaomiauto_usb.manifest import LARGE_CHUNK, MAX_CHUNK, WIDE_BINARY_CHUNK, verify
 from xiaomiauto_usb.queue import Queue, local_transport
 from xiaomiauto_usb.receiver import Receiver
 
@@ -241,6 +241,96 @@ class TestBinaryFraming(unittest.TestCase):
         self.assertEqual(p.returncode,2)
         self.assertIn("--binary-frames requires an explicitly configured SSH receiver",p.stderr)
         self.assertFalse((self.root/"cli-queue").exists())
+
+    def test_wide_request_requires_both_explicit_opt_ins(self):
+        req=self.req("put",name="front.mp4",offset=0,data=b"x"*WIDE_BINARY_CHUNK)
+        with self.assertRaises(ValueError):
+            encode_request(req)
+        frame=encode_request(req,wide_binary=True)
+        self.assertEqual(len(read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)[1]),WIDE_BINARY_CHUNK)
+        with self.assertRaises(ValueError):
+            read_request(io.BytesIO(frame),LARGE_CHUNK)
+        with self.assertRaises(ValueError):
+            read_request(io.BytesIO(PREFIX.pack(MAGIC,1,WIDE_BINARY_CHUNK+1)),WIDE_BINARY_CHUNK)
+        with self.assertRaises(ValueError):
+            self.queue.transfer(None,quota=10000000,wide_binary=True)
+        with self.assertRaises(ValueError):
+            serve_binary(self.nas,io.BytesIO(),io.BytesIO(),wide_binary=True)
+        for wide_receiver,wide_sender,expected in ((False,True,LARGE_CHUNK),
+                (True,False,MAX_CHUNK),(True,True,2*LARGE_CHUNK)):
+            target=self.root/f"width-{wide_receiver}-{wide_sender}"
+            sizes=[]
+            with binary_local_transport(target,large_chunks=True,wide_binary=wide_receiver) as t:
+                request=t.request
+                def record(frame):
+                    header,payload=read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)
+                    if header["op"]=="put":
+                        sizes.append(len(payload))
+                    return request(frame)
+                t.request=record
+                self.assertEqual(self.transfer(t,wide_binary=wide_sender,payload_limit=2*LARGE_CHUNK),"partial")
+            self.assertEqual(max(sizes),expected)
+            self.assertEqual(sum(sizes),2*LARGE_CHUNK)
+        self.assertEqual(self.queue.status()["pending"],1)
+
+    def test_wide_precharge_and_resume_after_lost_ack(self):
+        frames=[]
+        with binary_local_transport(self.nas,large_chunks=True,wide_binary=True) as t:
+            request=t.request
+            def lost(frame):
+                header,payload=read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)
+                frames.append((len(frame),len(payload)))
+                with sqlite3.connect(self.queue.root/"queue.sqlite") as db:
+                    self.assertEqual(db.execute("SELECT framed,reserved FROM usage").fetchone(),
+                        (sum(x[0] for x in frames),sum(x[0]+4096 for x in frames)))
+                reply=request(frame)
+                if header["op"]=="put":
+                    self.assertGreater(len(payload),LARGE_CHUNK)
+                    raise EOFError("synthetic lost acknowledgement")
+                return reply
+            t.request=lost
+            self.assertEqual(self.transfer(t,wide_binary=True),"transport_error")
+        reserved=self.queue.status()["usage"][0]["reserved_bytes"]
+        with binary_local_transport(self.nas,large_chunks=True,wide_binary=True) as t:
+            request=t.request
+            t.request=lambda _:self.fail("frame emitted without available quota")
+            self.assertEqual(self.transfer(t,wide_binary=True,quota=reserved),"quota")
+            t.request=request
+            self.assertEqual(self.transfer(t,wide_binary=True),"verified")
+        self.assertEqual(self.queue.status()["usage"][0]["payload_attempted"],4*LARGE_CHUNK)
+        self.restore()
+
+    def test_wide_policy_recheck_before_commit(self):
+        allowed=True
+        with binary_local_transport(self.nas,large_chunks=True,wide_binary=True) as t:
+            request=t.request
+            def hold(frame):
+                nonlocal allowed
+                header,payload=read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)
+                reply=request(frame)
+                if header["op"]=="put":
+                    self.assertGreater(len(payload),LARGE_CHUNK)
+                    allowed=False
+                return reply
+            t.request=hold
+            self.assertEqual(self.transfer(t,wide_binary=True,permit=lambda:"ready" if allowed else "hold_hotspot"),"hold_hotspot")
+        self.assertEqual(self.queue.status()["pending"],1)
+        self.assertFalse((self.nas/"archive"/"demo"/"transfer").exists())
+        with binary_local_transport(self.nas,large_chunks=True,wide_binary=True) as t:
+            self.assertEqual(self.transfer(t,wide_binary=True),"verified")
+        self.restore()
+
+    def test_matched_wide_control(self):
+        lab=self.root/"wide-ab"
+        lab.mkdir()
+        def connect_for(mode,target):
+            return lambda:binary_local_transport(target,large_chunks=True,wide_binary=mode=="wide")
+        result=compare(lab,connect_for,size_mib=8,repeats=1,wide=True)
+        small,wide=result["median"]["binary"],result["median"]["wide"]
+        self.assertEqual(small["ticks"],wide["ticks"])
+        self.assertLess(wide["put_count"],small["put_count"])
+        self.assertLess(wide["request_count"],small["request_count"])
+        self.assertLess(wide["reserved_bytes"],small["reserved_bytes"])
 
     def test_matched_local_durability_control(self):
         lab=self.root/"ab"

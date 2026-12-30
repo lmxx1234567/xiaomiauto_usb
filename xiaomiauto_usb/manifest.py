@@ -9,6 +9,7 @@ from pathlib import Path
 MAX_MANIFEST = 1024 * 1024
 MAX_CHUNK = 256 * 1024  # legacy v1 frame and invariant tick-budget unit
 LARGE_CHUNK = 1024 * 1024  # explicit bench opt-in, negotiated per status
+WIDE_BINARY_CHUNK = 4 * LARGE_CHUNK  # isolated binary-only experiment
 MANIFEST = "manifest.json"
 
 def digest(body):

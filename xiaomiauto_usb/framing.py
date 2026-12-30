@@ -9,7 +9,7 @@ import json
 import struct
 import sys
 
-from .manifest import LARGE_CHUNK, MAX_MANIFEST, unique_object
+from .manifest import LARGE_CHUNK, WIDE_BINARY_CHUNK, MAX_MANIFEST, unique_object
 
 MAGIC = b"XUB1\n"
 PREFIX = struct.Struct("!5sII")
@@ -30,12 +30,12 @@ def _validate(header, payload_size, max_chunk):
         raise ValueError("unexpected binary payload")
 
 
-def encode_request(req):
+def encode_request(req, *, wide_binary=False):
     header = dict(req)
     data = header.pop("data",b"")
     if not isinstance(data,bytes):
         raise ValueError("binary payload must be bytes")
-    _validate(header,len(data),LARGE_CHUNK)
+    _validate(header,len(data),WIDE_BINARY_CHUNK if wide_binary is True else LARGE_CHUNK)
     body = json.dumps(header,separators=(",",":")).encode()
     if not 0 < len(body) <= MAX_HEADER:
         raise ValueError("oversized binary header")
@@ -68,12 +68,12 @@ def read_request(inp, max_chunk):
     return header,payload
 
 
-def serve_binary(root, inp=None, out=None, *, large_chunks=False):
+def serve_binary(root, inp=None, out=None, *, large_chunks=False, wide_binary=False):
     """Separate explicit receiver entry; no autodetection or fallback."""
     from .receiver import Receiver
     inp = inp or sys.stdin.buffer
     out = out or sys.stdout.buffer
-    receiver = Receiver(root,large_chunks=large_chunks)
+    receiver = Receiver(root,large_chunks=large_chunks,wide_binary=wide_binary)
     while True:
         try:
             frame = read_request(inp,receiver.max_chunk)

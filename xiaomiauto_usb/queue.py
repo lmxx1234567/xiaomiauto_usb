@@ -13,10 +13,10 @@ import sys
 import time
 from pathlib import Path
 
-from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, checked_path, digest, ident, inspect, load,
+from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, WIDE_BINARY_CHUNK, checked_path, digest, ident, inspect, load,
                        sync_dir, sync_tree, verify, write_file, unique_object)
 from .receiver import MAX_FRAME, LARGE_FRAME
-from .framing import encode_request, VERSION as BINARY_VERSION
+from .framing import encode_request, MAX_HEADER, PREFIX, VERSION as BINARY_VERSION
 from .timing import phase
 
 class Queue:
@@ -349,11 +349,11 @@ class Queue:
             raise ValueError("accounting clock rollback")
         return period
 
-    def _request(self, transport, req, period, quota, overhead, *, binary_frames=False):
+    def _request(self, transport, req, period, quota, overhead, *, binary_frames=False, wide_binary=False):
         timing = self.timing
         with phase(timing, "request_prepare"):
             if binary_frames:
-                frame = encode_request(req)
+                frame = encode_request(req,wide_binary=wide_binary)
                 payload = len(req["data"]) if req["op"]=="put" else 0
             else:
                 frame = json.dumps(req,separators=(",",":")).encode()+b"\n"
@@ -383,7 +383,9 @@ class Queue:
 
     def transfer(self, transport, *, quota, overhead=4096, period=None,
                  max_chunks=16, allow=False, reason="policy_unknown", permit=None,
-                 payload_limit=None, large_chunks=False, binary_frames=False):
+                 payload_limit=None, large_chunks=False, binary_frames=False, wide_binary=False):
+        if (type(wide_binary) is not bool or (wide_binary and not (binary_frames is True and large_chunks is True))):
+            raise ValueError("wide binary requires explicit binary and large-chunk opt-in")
         if type(binary_frames) is not bool or type(max_chunks) is not int or min(quota,overhead,max_chunks) < 0 or (payload_limit is not None and
                 (type(payload_limit) is not int or payload_limit <= 0)):
             raise ValueError("invalid limits")
@@ -423,7 +425,7 @@ class Queue:
                     if hold != "ready":
                         return {"state":hold}
                 return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead,
-                                     binary_frames=binary_frames)
+                                     binary_frames=binary_frames,wide_binary=wide_binary)
             def receipt(res):
                 if res.get("receipt") != h:
                     return done("invalid_receipt")
@@ -449,9 +451,12 @@ class Queue:
                 # Exact allowlist; absent, malformed, unsupported, or
                 # disabled capability cannot increase the legacy chunk size.
                 advertised = res.get("max_chunk_bytes")
-                chunk_size = (LARGE_CHUNK if large_chunks is True and
-                              type(advertised) is int and advertised == LARGE_CHUNK
-                              else MAX_CHUNK)
+                chunk_size = MAX_CHUNK
+                if type(advertised) is int and large_chunks is True:
+                    if advertised == LARGE_CHUNK:
+                        chunk_size = LARGE_CHUNK
+                    elif advertised == WIDE_BINARY_CHUNK and wide_binary:
+                        chunk_size = WIDE_BINARY_CHUNK
                 chunks = 0
                 # The legacy count is ALSO an invariant byte budget, not a
                 # multiplier for the newly negotiated frame size.
@@ -523,11 +528,12 @@ class Queue:
 
 class ProcessTransport:
     """One subprocess per transfer tick. SSH is optional; no shell interpolation."""
-    def __init__(self, argv, env=None):
+    def __init__(self, argv, env=None, *, wide_binary=False):
+        self.max_request = PREFIX.size + MAX_HEADER + WIDE_BINARY_CHUNK if wide_binary is True else LARGE_FRAME
         self.process = subprocess.Popen(argv,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL,env=env)
     def request(self, frame):
-        if len(frame) > LARGE_FRAME:
+        if len(frame) > self.max_request:
             raise ValueError("oversized request")
         p = self.process
         deadline = time.monotonic()+30
@@ -593,7 +599,7 @@ def local_transport(root, *, large_chunks=False):
     return ProcessTransport(args,
                             env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
 
-def ssh_transport(host, known_hosts, identity, user, port=22):
+def ssh_transport(host, known_hosts, identity, user, port=22, *, wide_binary=False):
     # Host/user are configuration, never taken from a manifest.
     import re
     if not re.fullmatch(r"[A-Za-z0-9._:-]+",host) or host.startswith("-") or not re.fullmatch(r"[A-Za-z0-9_-]+",user):
@@ -606,4 +612,4 @@ def ssh_transport(host, known_hosts, identity, user, port=22):
                              "-o","ControlMaster=no","-o","ControlPath=none","-o","ControlPersist=no",
                              "-o","PasswordAuthentication=no","-o","KbdInteractiveAuthentication=no",
                              "-o","ConnectTimeout=8","-o","ServerAliveInterval=5",
-                             "-o","ServerAliveCountMax=2","-i",str(identity),"-l",user,host])
+                             "-o","ServerAliveCountMax=2","-i",str(identity),"-l",user,host],wide_binary=wide_binary)
