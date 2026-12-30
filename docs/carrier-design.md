@@ -64,21 +64,53 @@ For a shortfall energy E at the system rail, proposed effective capacitance: C �
 
 Series cells have lower equivalent capacitance; include ESR voltage sag, leakage, balancing, charger current, voltage/cold/hot/aging derating and independent shutdown energy. Sizing examples are not cell selection or a wiring diagram. Charge time ≥ E / available net charge power even with ideal charge transfer. If input energy budget or physical/thermal limits fail, choose a measured compliant lower-power architecture or documented separate protected power, not upstream overload. No ordinary consumer battery in vehicle heat.
 
-## First placement screen
+## Double-sided placement screen
 
-Target carrier outline 148 × 74 mm inside a planning enclosure body 154 × 80 × 25 mm (0.308 L). Compare candidate 2280 SSD with 2242 only if equivalent durable storage capacity, sustained rate and temperature can be met. Coordinates below reserve rectangles measured from a nominal carrier corner, not a finished CAD or PCB footprint.
+The custom carrier uses both PCB faces: move the full-length internal NVMe to the underside, overlapping the CM4 in plan view instead of occupying its own lateral strip. Keep the CM4 and its heat spreader on the top face, power circuitry and status interface beside it; place low-profile reserve components in available underside and top zones. This preserves replaceable storage and uses the two enclosure faces as independent heat paths.
 
-![Placement allocation, not mechanical fit](../hardware/carrier/placement.svg)
+| Architecture screen | Carrier (mm) | Body (mm) | Body volume | Status |
+|---|---:|---:|---:|---|
+| Prior coplanar allocation | 148 × 74 | 154 × 80 × 25 | 308.0 cm³ | Reference only |
+| **Double-sided target** | **110 × 60** | **116 × 66 × 25** | **191.4 cm³** | Proposed compact envelope |
+| Same carrier, thicker lid/base | 110 × 60 | 116 × 66 × 27 | 206.7 cm³ | Contingency for verified z-stack |
+| Reserve/thermal fallback | 120 × 64 | 126 × 70 × 28 | 247.0 cm³ | Only if the required reserve or thermal stack does not fit |
 
-| Zone | Nominal rectangle (mm) | Intent |
+The double-sided target reduces carrier area from 10,952 to 6,600 mm² (~40%) and body volume by ~38% versus the coplanar budget. Retain standard 2280 geometry (including both-sided SSD candidates if the stack permits); a 2242 SSD is not necessary for this reduction and is an optional later tradeoff only if capacity, sustained rate, temperature and endurance remain acceptable. Body excludes protruding cable/plug and mounting clearance. These are allocation targets, not manufactured dimensions.
+
+![Double-sided allocation and height budget, not mechanical fit](../hardware/carrier/placement.svg)
+
+Coordinates use the same non-mirrored board XY frame on both faces; bottom view in the drawing is explicitly a projection, not a manufacturing drawing.
+
+| Face / zone | Nominal rectangle (mm) | Intent |
 |---|---|---|
-| CM4 | x 8–63, y 4–44 | 55×40 module, mount holes, thermal spreader upward. |
-| NVMe | x 8–88, y 47–69 | 80×22 SSD; socket, retention, insertion/removal and heatsink clearance still to allocate beyond nominal board. |
-| Power/reservoir | x 94–142, y 5–69 | 48×64 planning zone including converters and protected reserve; no part-fit claim. |
-| Display/UI | x 65–92, y 5–32 | 27×27 screen/control planning area or top-mounted module; cable clearance and button reach TBD. |
-| Connector and antenna | Left edge / independent RF window | Reserve Type-C plug, strain relief and antenna cable/RF clearance before finalizing any rectangle. |
+| Top: CM4 | x 6–61, y 5–45 | 55×40 module; top thermal spreader. |
+| Top: power/control | x 65–105, y 5–29 | Input protection, regulation, sensing, charge and power path. Place actual converter/inductor by electrical and thermal design. |
+| Top: status UI | x 67–94, y 31–58 | Lid-mounted display projection, flex and controls. Local board components below only if vertical stack and thermal checks permit. |
+| Bottom: NVMe 2280 | x 8–88, y 15–37 | 80×22 SSD; below CM4 between nominal mount rows. Independent lower heat path and removable bottom cover. |
+| Bottom: socket and service | x 88–99, y 13–39 | Provisional M.2 socket/insertion space; exact socket and mounting STEP required. |
+| Bottom: reserve candidate | x 65–105, y 42–56 | Low-profile reservoir/auxiliary power allocation; actual capacitance, ESR, package, cooling and retention unknown. |
+| USB-C / RF | Short edge / separated RF window | Protect plug/cable and antenna keep-out; reconcile routes and case wall material with actual connector/antenna models. |
 
-Heights: 1.8 mm bottom shell + 2 mm underside clearance + 1.6 mm PCB + 2 mm top clearance + 1.8 mm top shell leaves 15.8 mm from carrier top to tallest mounted stack at 25 mm body height. This is a mechanical budget, not a confirmed assembly: check mated B2B heights, SoM/spreader, SSD socket and both-sided components, reservoir package/retention, display, screws and connectors using STEP models. Measure cable bend separately from body. If clearance conflicts, adjust outline or choose validated component alternatives before reducing insulation, thermal or connector margins.
+Radxa's published [module mechanical drawing](https://dl.radxa.com/cm4/docs/radxa_cm4_product_brief.pdf#page=8) indicates 48×33 mm nominal corner-hole pitch. With the chosen module origin, nominal hole centers are x=9.5/57.5 and y=8.5/41.5 mm. Reserve an illustrative radius of 3.5 mm around all four projected mounting features on *both* faces. The 22 mm SSD strip has at least 4.5 mm center-to-strip separation from those rows, hence at least 1 mm beyond the illustrative keep-out. This only checks circle/rectangle separation; actual hardware, screw heads/washers, component height and insert retention must be checked against CAD. The SSD socket/insertion area, module B2B breakout/backside vias, copper keep-outs, all fasteners, tolerances and component height need detailed review. No long through-board parts or protruding screws underneath the SSD; use appropriate captive/low-profile fasteners, not unsupported PCB bending or inaccessible screw retention.
+
+### Separate vertical budgets
+
+For a 25 mm body, the following allocation totals 25.0 mm; all mount heights are planning ceilings, not measured component datasheet matches.
+
+| Layer (bottom to top) | Budget |
+|---|---:|
+| Lower enclosure wall | 1.8 mm |
+| Lower noncontact clearance | 1.2 mm |
+| Bottom maximum stack (M.2 socket, SSD components, lower thermal interface or reserve) | 4.8 mm |
+| Carrier PCB | 1.6 mm |
+| Top maximum stack (mated B2B, SoM and spreader or UI/power) | 12.0 mm |
+| Upper noncontact clearance | 1.8 mm |
+| Upper enclosure wall | 1.8 mm |
+| **Total** | **25.0 mm** |
+
+The 27 mm variant provides an extra 2 mm of allocation, not automatic clearance for every component. Model exact mated connector height and SSD double-sided thickness, insertion angle, thermal-pad compression, case flatness, screw heads, cable exits and reservoir retention; do not place a large energy store or display on top of another component without a separate local stack budget. Fit the replaceable SSD and lower insulated spreader together without pressing on populated components or blocking its screw.
+
+Route heat from the CM4 to the upper shell/spreader and from the SSD toward a lower spreader. Keep energy storage away from the highest sustained heat flux; use independent temperature sensing for SSD/SoM/reservoir as required and qualify enclosure temperature with concurrent capture and upload. A shared confined cavity cannot be assumed to cool both faces adequately. Validate the antenna edge independently of both spreaders. Maintain real creepage/clearance and stack-up, RF keep-outs, USB/PCIe signal return reference, board via fanout and shielding. If cap size, thermal or stack budgets fail, expand the body or use the separately protected power fallback; never trade recording reliability for an aspirational size.
 
 ## Product status and controls
 

@@ -1,46 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="500" viewBox="0 0 840 500" role="img" aria-labelledby="title description">
-  <title id="title">Compact carrier allocation, top view</title>
-  <desc id="description">Planning rectangles for CM4, SSD, UI and power reserve, with body and carrier dimensions. No actual connector footprints, CAD or fit verification.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="670" viewBox="0 0 1100 670" role="img" aria-labelledby="title desc">
+  <title id="title">Double-sided compact carrier allocation</title>
+  <desc id="desc">Top and bottom projected views share board coordinates, showing SSD underneath CM4. Proposed 116 by 66 by 25 mm enclosure with nominal vertical allocations, not an actual PCB or fit validation.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#52606d"/>
+      <path d="M0 0L10 5L0 10z" fill="#52606d"/>
     </marker>
     <style>
-      text { font-family: sans-serif; fill: #172534; }
-      .dim { stroke: #52606d; stroke-width: 1.5; marker-start: url(#arrow); marker-end: url(#arrow); }
-      .zone { stroke-width: 1.5; rx: 7; }
-      .label { font-size: 15px; font-weight: 600; text-anchor: middle; }
-      .size { font-size: 12px; text-anchor: middle; }
+      text {font-family:sans-serif;fill:#172534}
+      .dim {stroke:#52606d;stroke-width:1.4;marker-start:url(#arrow);marker-end:url(#arrow)}
+      .body {fill:#e9eef0;stroke:#83919c;stroke-width:2}
+      .pcb {fill:white;stroke:#405f5e;stroke-width:2}
+      .zone {stroke-width:1.5}
+      .label {font-size:15px;font-weight:600;text-anchor:middle}
+      .size {font-size:12px;text-anchor:middle}
+      .mount {fill:#fff;fill-opacity:.75;stroke:#475866;stroke-width:1.4;stroke-dasharray:3 3}
     </style>
+    <g id="board">
+      <rect x="-12" y="-12" width="464" height="264" rx="23" class="body"/>
+      <rect width="440" height="240" rx="10" class="pcb"/>
+    </g>
+    <g id="mounts">
+      <circle cx="38" cy="34" r="14" class="mount"/>
+      <circle cx="230" cy="34" r="14" class="mount"/>
+      <circle cx="38" cy="166" r="14" class="mount"/>
+      <circle cx="230" cy="166" r="14" class="mount"/>
+    </g>
   </defs>
-  <rect width="840" height="500" fill="#f6f8fa"/>
-  <text x="40" y="35" font-size="22" font-weight="600">Compact carrier • placement budget</text>
-  <text x="40" y="58" font-size="13" fill="#52606d">Top view / rectangle allocation only / not PCB or fit validation</text>
-  <!-- 4 px/mm; carrier at (124,96), enclosure reserves 3 mm on each edge. -->
-  <rect x="112" y="84" width="616" height="320" rx="24" fill="#e9eef0" stroke="#83919c" stroke-width="2"/>
-  <rect x="124" y="96" width="592" height="296" rx="14" fill="#fff" stroke="#405f5e" stroke-width="2"/>
-  <rect x="156" y="112" width="220" height="160" class="zone" fill="#d6e8d8" stroke="#5c8f67"/>
-  <text x="266" y="181" class="label">CM4</text>
-  <text x="266" y="199" class="size">55 × 40 mm</text>
-  <text x="266" y="219" class="size">Thermal path upward</text>
-  <rect x="156" y="284" width="320" height="88" class="zone" fill="#deebfb" stroke="#6997c3"/>
-  <text x="316" y="325" class="label">M.2 2280 NVMe</text>
-  <text x="316" y="345" class="size">80 × 22 mm nominal PCB</text>
-  <rect x="384" y="116" width="108" height="108" class="zone" fill="#fff0d8" stroke="#c88c31"/>
-  <text x="438" y="165" class="label">OLED / UI</text>
-  <text x="438" y="184" class="size">27 × 27</text>
-  <rect x="500" y="116" width="192" height="256" class="zone" fill="#f2e4ef" stroke="#a979a0"/>
-  <text x="596" y="229" class="label">Power + reserve</text>
-  <text x="596" y="247" class="size">48 × 64 mm allocation</text>
-  <text x="596" y="267" class="size">Package fit unverified</text>
-  <rect x="112" y="236" width="28" height="26" rx="5" fill="#52606d"/>
-  <text x="104" y="232" font-size="12" text-anchor="end">USB-C</text>
-  <text x="104" y="246" font-size="10" text-anchor="end">candidate</text>
-  <path d="M 399 241 h 86 v 28 h -86 z" fill="none" stroke="#647687" stroke-width="1.5" stroke-dasharray="5 4"/>
-  <text x="442" y="258" font-size="11" text-anchor="middle">RF / clearance*</text>
-  <line x1="112" y1="421" x2="728" y2="421" class="dim"/>
-  <text x="420" y="441" font-size="13" text-anchor="middle">154 mm enclosure / 148 mm carrier</text>
-  <line x1="749" y1="84" x2="749" y2="404" class="dim"/>
-  <text x="772" y="244" font-size="13" text-anchor="middle" transform="rotate(-90 772 244)">80 mm enclosure / 74 mm carrier</text>
-  <text x="40" y="476" font-size="12" fill="#52606d">* Antenna, SSD socket, standoff, connector bend and thermal keep-outs must be resolved with real parts.</text>
+  <rect width="1100" height="670" fill="#f6f8fa"/>
+  <text x="42" y="37" font-size="24" font-weight="600">Compact carrier • double-sided allocation</text>
+  <text x="42" y="62" font-size="14" fill="#52606d">116 × 66 × 25 mm target body / 191.4 cm³ / not PCB artwork or verified fit</text>
+  <text x="290" y="94" class="label">TOP — compute, power and UI</text>
+  <text x="820" y="94" class="label">BOTTOM — same XY projection, not mirrored</text>
+  <g transform="translate(70 116)">
+    <use href="#board"/>
+    <rect x="24" y="20" width="220" height="160" rx="8" class="zone" fill="#d6e8d8" stroke="#5c8f67"/>
+    <text x="134" y="85" class="label">CM4</text>
+    <text x="134" y="105" class="size">55 × 40 mm</text>
+    <text x="134" y="124" class="size">Upper thermal path</text>
+    <rect x="260" y="20" width="160" height="96" rx="7" class="zone" fill="#f2e4ef" stroke="#a979a0"/>
+    <text x="340" y="62" class="label">Power/control</text>
+    <text x="340" y="82" class="size">40 × 24 mm allocation</text>
+    <rect x="268" y="124" width="108" height="108" rx="7" class="zone" fill="#fff0d8" stroke="#c88c31"/>
+    <text x="322" y="170" class="label">OLED / UI</text>
+    <text x="322" y="188" class="size">Lid projection</text>
+    <rect x="-12" y="189" width="28" height="25" rx="4" fill="#52606d"/>
+    <text x="24" y="232" font-size="11">USB-C candidate</text>
+    <use href="#mounts"/>
+    <line x1="-12" x2="452" y1="274" y2="274" class="dim"/>
+    <text x="220" y="291" class="size">116 mm body / 110 mm carrier</text>
+  </g>
+  <g transform="translate(600 116)">
+    <use href="#board"/>
+    <rect x="24" y="20" width="220" height="160" rx="8" fill="none" stroke="#5c8f67" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="134" y="16" class="size">Projected CM4</text>
+    <rect x="32" y="60" width="320" height="88" rx="6" class="zone" fill="#deebfb" stroke="#6997c3"/>
+    <text x="192" y="96" class="label">M.2 2280 SSD</text>
+    <text x="192" y="116" class="size">80 × 22 mm nominal PCB</text>
+    <text x="192" y="133" class="size">Lower thermal path</text>
+    <rect x="352" y="52" width="44" height="104" rx="4" fill="#d6e4f1" stroke="#6997c3"/>
+    <text x="374" y="104" font-size="11" text-anchor="middle" transform="rotate(-90 374 104)">Socket / service</text>
+    <rect x="260" y="168" width="160" height="56" rx="6" class="zone" fill="#f2e4ef" stroke="#a979a0"/>
+    <text x="340" y="188" class="label">Reserve zone</text>
+    <text x="340" y="206" class="size">Fit and energy unverified</text>
+    <use href="#mounts"/>
+    <line x1="468" x2="468" y1="-12" y2="252" class="dim"/>
+    <text x="489" y="120" class="size" transform="rotate(-90 489 120)">66 mm body / 60 mm carrier</text>
+    <text x="220" y="280" class="size">Dashed circles: illustrative radius 3.5 mm projected mount keep-out</text>
+  </g>
+  <text x="42" y="435" font-size="19" font-weight="600">Z-stack budget • 25 mm target</text>
+  <text x="42" y="457" font-size="12">Local stacks are ceilings; actual socket, mated connector, thermal interfaces, screws and reservoir need CAD.</text>
+  <!-- Section is schematic height scale = 6px/mm. -->
+  <g transform="translate(72 480)">
+    <rect x="0" y="0" width="520" height="10.8" fill="#8a99a4"/>
+    <rect x="0" y="10.8" width="520" height="10.8" fill="#eef2f4" stroke="#b8c3ca"/>
+    <rect x="16" y="21.6" width="300" height="72" rx="5" fill="#d6e8d8" stroke="#5c8f67"/>
+    <text x="166" y="50" class="label">SoM + heat path</text>
+    <text x="166" y="69" class="size">12 mm top ceiling</text>
+    <rect x="360" y="21.6" width="144" height="72" rx="5" fill="#fff0d8" stroke="#c88c31"/>
+    <text x="432" y="51" class="label">UI / power</text>
+    <text x="432" y="69" class="size">same ceiling</text>
+    <rect x="0" y="93.6" width="520" height="9.6" fill="#456e5e"/>
+    <rect x="16" y="103.2" width="350" height="28.8" rx="4" fill="#deebfb" stroke="#6997c3"/>
+    <text x="190" y="122" class="size">SSD + socket / thermal path • 4.8 mm ceiling</text>
+    <rect x="398" y="103.2" width="106" height="28.8" rx="4" fill="#f2e4ef" stroke="#a979a0"/>
+    <text x="451" y="122" class="size">Reserve</text>
+    <rect x="0" y="132" width="520" height="7.2" fill="#eef2f4" stroke="#b8c3ca"/>
+    <rect x="0" y="139.2" width="520" height="10.8" fill="#8a99a4"/>
+    <line x1="-18" x2="-18" y1="0" y2="150" class="dim"/>
+    <text x="-32" y="75" class="size" transform="rotate(-90 -32 75)">25 mm</text>
+    <text x="540" y="9" font-size="12">Upper wall 1.8</text>
+    <text x="540" y="23" font-size="12">Upper clearance 1.8</text>
+    <text x="540" y="53" font-size="12">Top stack ≤12.0</text>
+    <text x="540" y="101" font-size="12">Carrier 1.6</text>
+    <text x="540" y="122" font-size="12">Bottom stack ≤4.8</text>
+    <text x="540" y="138" font-size="12">Lower clearance 1.2</text>
+    <text x="540" y="151" font-size="12">Lower wall 1.8</text>
+    <text x="760" y="58" font-size="13" font-weight="600">Separate heat paths</text>
+    <text x="760" y="79" font-size="12">Do not stack heat sources</text>
+    <text x="760" y="96" font-size="12">on an unqualified reservoir.</text>
+  </g>
+  <text x="42" y="653" font-size="12" fill="#52606d">27 mm body is the first stack contingency. Installed cable envelope, RF clearance and actual reserve parts are not included.</text>
 </svg>
