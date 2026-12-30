@@ -143,6 +143,18 @@ Both setup and teardown plans require operator review. Do not mount the active
 exported backing image on the device. The setup keeps host FUA requests
 enabled and refuses to intentionally displace an occupied UDC.
 
+The existing bench default presents a removable logical medium. For an
+explicit **disposable** internal-SSD compatibility experiment, add
+`--fixed-media` to both setup and teardown plan generation. This sets
+`removable=0` but leaves FUA enabled and all bench identity guards intact.
+A fixed logical medium is still physically unplug-able; host flush,
+unmount/release and independent offline image verification are required
+before teardown. Do not assume it prevents host OS device removal or
+changes authorization, and do not change the descriptor on a live gadget.
+See [Linux mass-storage gadget documentation](https://docs.kernel.org/usb/mass-storage.html).
+The virtual guest compares both modes; real host/vehicle compatibility is
+a separate acceptance gate, not a fix for an OS-level mount refusal.
+
 The unprivileged fixture provider publishes an already closed synthetic
 directory into an atomic READY snapshot inbox:
 

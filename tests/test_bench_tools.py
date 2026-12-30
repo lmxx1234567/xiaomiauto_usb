@@ -50,6 +50,25 @@ class TestBenchTools(unittest.TestCase):
             with self.assertRaises(ValueError):
                 commands(image,"../escape")
 
+    def test_fixed_media_opt_in_keeps_safety_and_fua(self):
+        with tempfile.TemporaryDirectory() as d:
+            image=Path(d)/"disposable.img";image.touch()
+            default=commands(image,"dummy-udc")
+            fixed=commands(image,"dummy-udc",fixed_media=True)
+            self.assertEqual(fixed,[line.replace("printf 1 > functions/mass_storage.0/lun.0/removable",
+                                                "printf 0 > functions/mass_storage.0/lun.0/removable")
+                                    for line in default])
+            self.assertIn("printf 0 > functions/mass_storage.0/lun.0/nofua",fixed)
+            down=teardown_commands(image,"dummy-udc",fixed_media=True)
+            self.assertIn('test "$(cat functions/mass_storage.0/lun.0/removable)" = 0',down)
+            self.assertFalse(any("test -z" in line or "forced_eject" in line for line in down))
+            self.assertIn('test "$(cat functions/mass_storage.0/lun.0/removable)" = 1',
+                          teardown_commands(image,"dummy-udc"))
+            for plan in (fixed,down):
+                subprocess.run(["sh","-n"],input="set -eu\n"+"\n".join(plan),text=True,check=True)
+            with self.assertRaises(ValueError):
+                commands(image,"../bad",fixed_media=True)
+
     def test_product_name_does_not_weaken_disposable_identity(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

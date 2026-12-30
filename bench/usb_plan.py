@@ -14,7 +14,7 @@ GADGET = "/sys/kernel/config/usb_gadget/" + GADGET_NAME
 # Only a migration guard, never created by the current version.
 LEGACY_GADGET = "/sys/kernel/config/usb_gadget/xiaomiauto_bench"
 
-def commands(image, udc):
+def commands(image, udc, *, fixed_media=False):
     image = Path(image)
     if image.is_symlink():
         raise ValueError("no symlinks")
@@ -42,16 +42,16 @@ def commands(image, udc):
         "printf test > configs/c.1/strings/0x409/configuration",
         "mkdir functions/mass_storage.0",
         "printf 0 > functions/mass_storage.0/lun.0/ro",
-        "printf 1 > functions/mass_storage.0/lun.0/removable",
+        f"printf {0 if fixed_media else 1} > functions/mass_storage.0/lun.0/removable",
         "printf 0 > functions/mass_storage.0/lun.0/nofua",
         "printf %s " + q(str(image)) + " > functions/mass_storage.0/lun.0/file",
         "ln -s functions/mass_storage.0 configs/c.1/",
         "printf %s " + q(udc) + " > UDC",
     ]
 
-def teardown_commands(image,udc):
+def teardown_commands(image,udc, *, fixed_media=False):
     # Same strict image and UDC validation, even for teardown.
-    commands(image,udc)
+    commands(image,udc,fixed_media=fixed_media)
     q=shlex.quote
     image=Path(image).resolve(strict=True)
     return [
@@ -59,8 +59,9 @@ def teardown_commands(image,udc):
         "test \"$(cat UDC)\" = "+q(udc),
         "test \"$(cat strings/0x409/serialnumber)\" = bench-only",
         "test \"$(cat strings/0x409/product)\" = "+q(PRODUCT_NAME),
+        f'test "$(cat functions/mass_storage.0/lun.0/removable)" = {0 if fixed_media else 1}',
         "test \"$(cat functions/mass_storage.0/lun.0/file)\" = "+q(str(image))+
-        " || test -z \"$(cat functions/mass_storage.0/lun.0/file)\"",
+        ("" if fixed_media else " || test -z \"$(cat functions/mass_storage.0/lun.0/file)\""),
         "printf '\\n' > UDC",
         "rm configs/c.1/mass_storage.0",
         "rmdir functions/mass_storage.0",
@@ -75,13 +76,15 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("image",type=Path)
     p.add_argument("udc")
-    p.add_argument("--teardown-after-host-eject",action="store_true",help="generate teardown plan only after confirmed safe host eject")
+    p.add_argument("--fixed-media",action="store_true",help="explicit fixed logical medium experiment (same flag for setup and teardown)")
+    p.add_argument("--teardown-after-host-eject",action="store_true",help="generate teardown only after safe host flush and release (eject if supported)")
     a=p.parse_args()
     if a.image.is_symlink():
         p.error("no symlinks")
     print("#!/bin/sh\nset -eu")
-    print("\n".join(teardown_commands(a.image,a.udc) if a.teardown_after_host_eject else commands(a.image,a.udc)))
-    print("# Teardown only after host has safely ejected the disposable media.")
+    generate=teardown_commands if a.teardown_after_host_eject else commands
+    print("\n".join(generate(a.image,a.udc,fixed_media=a.fixed_media)))
+    print("# Teardown only after safe host flush and release; never force eject.")
     print("# Never detach an active recording host.")
 
 if __name__ == "__main__":
