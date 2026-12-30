@@ -779,8 +779,14 @@ def route_local(board):
     tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
     a,b=pad("J3","37"),pad("R12","1");n=a.GetNet()
     qa,qb=xy(50.0,32.5),xy(45.49,49.2)
+    # Local service-layer hop clears the actual module 3.3 V supply
+    # fanout without crossing or splitting the 5 V power trunk.
+    wa,wb=xy(23.2,14.5),xy(31.6,14.5)
     tracks(n,p.F_Cu,[a.GetPosition(),xy(6.9,22.28),xy(6.9,13.8),
-                   xy(7.9,12.8),xy(48.5,12.8),xy(50,14.3),qa],.15)
+                   xy(7.9,12.8),xy(21.5,12.8),wa],.15)
+    via(n,wa);via(n,wb)
+    tracks(n,p.B_Cu,[wa,wb],.15)
+    tracks(n,p.F_Cu,[wb,xy(33.3,12.8),xy(48.5,12.8),xy(50,14.3),qa],.15)
     via(n,qa);via(n,qb)
     tracks(n,p.B_Cu,[qa,xy(50.0,47.5),xy(48.3,49.2),qb],.15)
     tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
@@ -804,6 +810,67 @@ def route_local(board):
                    xy(59.5,38.8),xy(57.5,36.8),xy(57.5,33.0),qb],.18)
     via(n,qb)
     tracks(n,p.F_Cu,[qb,xy(61.4,22.4),xy(64.69,22.4),b.GetPosition()],.18)
+
+    # Module-generated VCC_3V3_S0 only: two real parallel contacts,
+    # local GPIO reference strap, and the protected Type-C controller rail.
+    # This is NOT the SSD's 3V3_PCIE supply or connector VBUS.
+    a,b=pad("J1","84"),pad("J1","86");n=a.GetNet()
+    q=xy(24.19,10.2)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(24.39,10.0),q,b.GetPosition()],.15)
+    tracks(n,p.F_Cu,[q,xy(24.19,14.0),pad("R1","1").GetPosition()],.25)
+    qa,qb=xy(24.19,15.5),xy(23.7,44.3)
+    tracks(n,p.F_Cu,[xy(24.19,14.0),qa],.3)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(24.19,43.81),qb],.35)
+    tracks(n,p.F_Cu,[qb,xy(30.7,44.3),xy(31.52,45.12),
+                   pad("C8","1").GetPosition()],.3)
+    route(("C8","1"),("R7","1"),width=.25)
+    tracks(n,p.F_Cu,[pad("R7","1").GetPosition(),xy(31.49,58.7),
+                   xy(26.23,58.7),pad("C7","1").GetPosition()],.25)
+    route(("C7","1"),("R47","1"),((26.23,56.44),),width=.2)
+    # Dedicated short decoupling from the protector VDD pin.
+    route(("U10","10"),("C46","1"),((18.6,57.5),),width=.2)
+    qa,qb=xy(20.32,58.7),xy(26.23,58.7)
+    tracks(n,p.F_Cu,[pad("C46","1").GetPosition(),qa],.25)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(20.72,59.1),xy(25.83,59.1),qb],.25)
+
+    # Branch to the remote voltage-window comparator, clear of its
+    # sense/divider copper. Use the rear side past the right end of the
+    # module-presence network, never cross via the ground planes.
+    q=xy(65.32,30.8)
+    tracks(n,p.B_Cu,[xy(24.19,15.5),xy(25.19,16.5),xy(68.9,16.5),
+                    xy(68.9,19.9),xy(70.7,21.7),xy(70.7,31.4),
+                    xy(70.1,32.0),xy(66.52,32.0),q],.35)
+    via(n,q)
+    tracks(n,p.F_Cu,[q,pad("C31","1").GetPosition()],.25)
+
+    # Actual module reference strap output, separate from VCC_3V3_S0
+    # on either side of R1. The same reference supplies the user button
+    # pull-up and OLED translator's module-side domain.
+    route(("J1","78"),("R1","2"),((25.59,11.6),(30.51,11.6)),width=.18)
+    a,b=pad("R1","2"),pad("C44","1");n=a.GetNet()
+    qa,qb=xy(30.51,15.2),xy(75.3,15.2)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.25);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(66.8,15.2),xy(67.3,15.7),xy(69.3,15.7),xy(69.8,15.2),qb],.25);via(n,qb)
+    tracks(n,p.F_Cu,[qb,xy(75.9,15.8),xy(83.8,15.8),xy(83.8,27.0),
+                   xy(80.75,27.0),xy(80.55,26.8)],.25)
+    route(("C44","1"),("U9","7"),((77.52,26.8),(80.55,26.8),
+          (80.55,28.75)),width=.2)
+    gnd_via("C44","2",78.48,25.2,.2)
+    qa,qb=xy(82.6,28.75),xy(84.2,40.3)
+    tracks(n,p.F_Cu,[xy(80.55,28.75),qa],.2);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(84.2,30.35),qb],.25);via(n,qb)
+    tracks(n,p.F_Cu,[qb,xy(80.0,44.5),xy(80.0,49.5),xy(78.0,51.5),xy(78.0,56.5),xy(96.5,56.5),
+                   xy(96.5,51.0),pad("R34","1").GetPosition()],.2)
+    # The local CC IRQ pull-up branch is physically connected, leaving
+    # the long SoM path for the next routing step.
+    a,b=pad("U1","5"),pad("R7","2");n=a.GetNet()
+    qa,qb=xy(30.4,55.2),xy(32.51,57.8)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(27.75,54.6),xy(29.8,54.6),qa],.15)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(30.4,55.69),qb],.15)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
 
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.

@@ -108,3 +108,23 @@ for total,mod in ((1.5,.7),(3.,1.),(4.,1.3)):
           f"5.03 V minus positive copper and two eFuses = {5.03-pin_total:.3f} V at worst SoM pin.")
 print("Excluded ground return, real barrel and pad spreading, connector/cable, component and thermal "
       "tolerances, load transients and current sharing; compare actual module minimum and measure.")
+
+# Small-signal module-generated rail, worst single source pin screen.
+# The two real module supply contacts are wired in parallel. Use deliberately
+# separated hypothetical point loads until the module regulator envelope and
+# attached circuit currents are independently established.
+name="/VCC_3V3_S0"
+sinks=[pad(name,r,pin) for r,pin in (("U10","10"),("U1","3"),("U6","5"),("R1","1"))]
+f=model(name,pad(name,"J1","84"),sinks)
+for load in (.005,.02,.05):
+    drops=f([load]*len(sinks))
+    print("Module 3.3V copper-only, hypothetical %.0f mA at each of protector/controller/window/strap (single source pin):"% (load*1000),
+          [round(v*1000,3) for v in drops],"mV")
+name="/GPIO_VREF"
+sinks=[pad(name,r,pin) for r,pin in (("J1","78"),("U9","7"),("R34","1"))]
+f=model(name,pad(name,"R1","2"),sinks)
+for load in (.001,.01,.025):
+    drops=f([load,load,.00033])
+    print("GPIO reference copper-only, hypothetical %.0f mA each module/translator + 0.33 mA pull-up:"%(load*1000),
+          [round(v*1000,3) for v in drops],"mV")
+print("Small-signal screens omit conductor return/contact, R1 resistance, actual regulator rating, hot current, GPIO switching and startup loads.")

@@ -387,7 +387,10 @@ expect("U10","12",[("U10","12"),("U1","10"),("U1","11"),("C5","1")])
 expect("U10","11",[("U10","11"),("U1","1"),("U1","14"),("C6","1")])
 expect("U10","3",[("U10","3"),("C45","1")])
 expect("U1","12",[("U1","12"),("U1","13")])
-expect("U1","3",[("U1","3"),("U1","4"),("C7","1")])
+expect("U1","3",[("J1","84"),("J1","86"),("R1","1"),
+                 ("U1","3"),("U1","4"),("C7","1"),("C8","1"),
+                 ("C46","1"),("U10","10"),("R7","1"),("R47","1"),
+                 ("U6","5"),("C31","1")])
 expect("U5","C2",[("U5","C2"),("U5","C3"),("U5","B3"),("C28","1")])
 expect("U5","A3",[("U5","A3"),("U5","A2"),("U5","B2"),("C29","1"),("R31","1")])
 expect("U5","B1",[("U5","B1"),("C30","1")])
@@ -400,10 +403,14 @@ print("Protected USB2, receiver CC and local VBUS sense paths verified; raw conn
 expect("U6","1",[("U6","1"),("U6","6"),("J3","98")])
 expect("U6","3",[("U6","3"),("R27","2"),("R28","1"),("C32","1")])
 expect("U6","4",[("U6","4"),("R29","2"),("R30","1"),("C33","1")])
-expect("U6","5",[("U6","5"),("C31","1")])
+assert connected("U6","5")==connected("U1","3")
 assert not (Counter([("U6","2"),("R26","2"),("R28","2"),("R30","2"),
                     ("C31","2"),("C32","2"),("C33","2")])-gnd)
 for pin,ref in (("9","R10"),("2","R11")):
     expect("J2",pin,[("J2",pin),(ref,"1")])
 expect("J3","37",[("J3","37"),("R12","1")])
 print("Actual remote VBUS detector and module-side PCIe controls verified; no positive power net join.")
+expect("R1","2",[("R1","2"),("J1","78"),("C44","1"),("U9","7"),("R34","1")])
+expect("U1","5",[("U1","5"),("R7","2")])
+assert not (Counter([("C44","2")])-gnd)
+print("Exact module 3.3 V rail and GPIO reference strap remain distinct from each other and from SSD/USB power.")
