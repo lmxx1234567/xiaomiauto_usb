@@ -1,27 +1,27 @@
 # Pi 5 模拟车机 / CM4 台架验证
 
-状态：软件验证先行。**CM4 未到台架；真实 5Gbps、SSD 持续吞吐、实际 YU7 逻辑和车规环境尚未验证。**
+状态：软件 replay 和初步 CM4 USB3 实物性能已验证；Pi 5 为可选合成主机。并发性能、真实 YU7 和车规环境仍待验收。
 
 ## 分工
 
 | 部件 | 本次角色 | 边界 |
 |---|---|---|
 | Raspberry Pi 5 16GB | USB-A 3.0 Host，模拟车机写入、读盘、状态日志 | 不做视频实时编码，不还原车机 OS/私有协议 |
-| 已下单 CM4 + IO Board | USB3 Device / UDC、独立 SSD、只读 COW 快照、队列、备份 | 核对是否为预选 Radxa CM4 RK3576/J + Radxa IO V1.10，不可直接套用树莓派 CM4 配置 |
-| 可控 AP / 测试接收端 | 模拟 2.4/5GHz、弱网、断网、受限 SSH 接收与恢复 | 与正常家庭网络和真实 NAS 数据隔离；用测试账号/目录 |
+| CM4 + IO Board | USB3 Device / UDC、独立 SSD、只读 COW 快照、队列、备份 | 核对是否为预选 Radxa CM4 RK3576/J + Radxa IO V1.10，不可直接套用树莓派 CM4 配置 |
+| 可控 AP / 测试接收端 | 模拟 2.4/5GHz、弱网、断网、受限 SSH 接收与恢复 | 与生产网络和真实 NAS 数据隔离；用测试账号/目录 |
 
-[开发 #31](https://github.com/lmxx1234567/xiaomiauto_usb/issues/31) · [到货后人工 #32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32) · [台架验收 #33](https://github.com/lmxx1234567/xiaomiauto_usb/issues/33) · [总验收 #11](https://github.com/lmxx1234567/xiaomiauto_usb/issues/11)
+[开发 #31](https://github.com/lmxx1234567/xiaomiauto_usb/issues/31) · [硬件装配 #32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32) · [台架验收 #33](https://github.com/lmxx1234567/xiaomiauto_usb/issues/33) · [总验收 #11](https://github.com/lmxx1234567/xiaomiauto_usb/issues/11)
 
 ### Pi 5 能力
 
-2026-12-25 原板只读核查：
+台架只读核查：
 
 | 项目 | 确认结果 |
 |---|---|
 | 处理器 / 可用内存 | 4× Cortex-A76 2.4GHz；16GB 版，约 15GiB |
 | USB-A Host | RP1 xHCI 两个 5000M root hubs，已有正常 Host；尚未有下游设备 |
 | USB-C | 供电 / 之前验证的 DWC2 device mode，USB2；不作为本次 Host 数据连接，也无需为了 USB-A Host 改启动配置 |
-| 网口 / 状态 | 1GbE；52°C 量级，无降频/欠压标志；Docker/containerd 保持运行 |
+| 网口 / 状态 | 1GbE；52°C 量级，无降频/欠压标志 |
 | 系统盘 | microSD；**不把系统盘写入性能当作车机 Host 性能** |
 | RAM 生成与 SHA256 短测 | 256MiB Python 实时随机生成 + 哈希约 173 MB/s；预生成 RAM 数据重复哈希 512MiB 约 1,439 MB/s。未测 USB |
 
@@ -31,7 +31,7 @@
 
 ## 车机运行逻辑与模拟范围
 
-- 公开 **SU7** USB 例子有 MiCam/RecentClips、Savedclips、SentryClips 及按时间/视角命名 MP4，见 [现有调查](field-research.md)。[小米问答转述](https://finance.sina.com.cn/roll/2026-04-08/doc-inhtvfcw1411281.shtml)提及四路及循环录像、手动保存空间回收；[SU7/YU7 OTA 摘要](https://xinwen.bjd.com.cn/content/s68ccc050e4b02424b0c0676b.html)提及哨兵循环录像。它们不是该辆 YU7 的实际目录、段长、码率或写入时序。
+- 公开 **SU7** USB 例子有 MiCam/RecentClips、Savedclips、SentryClips 及按时间/视角命名 MP4，见 [现有调查](field-research.md)。[小米问答转述](https://finance.sina.com.cn/roll/2026-04-08/doc-inhtvfcw1411281.shtml)提及四路及循环录像、手动保存空间回收；[SU7/YU7 OTA 摘要](https://xinwen.bjd.com.cn/content/s68ccc050e4b02424b0c0676b.html)提及哨兵循环录像。它们不是 YU7 的已验证目录、段长、码率或写入时序。
 - 合成状态机：开始录制 → 多摄像头交错写 → 延迟写 MP4 最后索引（模拟未完成文件） → 每文件 fsync、关闭并记录 SHA256 → 完成事件、写 loc.json → 留存窗口满时仅删除本工具本轮创建的旧完整事件。驾驶/保存/哨兵分类；现有候选 parser 只处理哨兵目录。
 - 每事件模式、合成热点可用性、相对时刻、字节数、哈希、回收和 flush 指标输出 JSONL；本地 replay 状态驱动现有 worker hold/resume，验证队列与接收端。**不声称捕获真实车机上报接口，不改现有 Wi-Fi / 路由，不自动控制车辆、电源、UDC**。物理 AP/断电另做验收。
 - 真实 YU7 视角、重复命名、闭合确认、写速率 P60、锁车热点时间和断电窗口仍由 #1/#2/#12 实测，配置需要据此调整。
@@ -64,16 +64,16 @@ Replay 合成 3 个完整哨兵事件、1 个不完整事件、2 个源轮替，
 
 ## 人工交付（仅实物操作）
 
-用户已分配 [#32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32)：
+硬件装配见 [#32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32)，剩余实物验收见 [#55](https://github.com/lmxx1234567/xiaomiauto_usb/issues/55)：
 
 1. 核实 CM4 品牌、规格、IO Board 版号、SSD、电源标称；照片隐藏序列号。
-2. 安装散热、SSD、电源、启动 Linux，先各自上电不接 USB，确保 SSH。私聊提供 IP 与可清空的独立测试介质型号/容量，明确只用于台架。保留系统盘和已有数据。
-3. 工程师核对板号、确认无回灌后才连接。人工仅负责插拔数据线、按提示开关 DUT 电源与记相对时间。软件下发、日志、性能与报告由助手完成。
+2. 安装散热、SSD、电源、启动 Linux，先各自上电不接 USB，确保 SSH。确认独立可清空测试介质的型号、容量与用途。保留系统盘和已有数据。
+3. 工程师核对板号、确认无回灌后才连接。人工仅负责插拔数据线、按提示开关 DUT 电源与记相对时间。软件与报告由测试工具生成。
 4. 不接真实车辆。物理断电先确认 DUT 支持与已知安全恢复状态。
 
 ## 实物流程与通过标准（#33 / #11）
 
-工具准备由助手执行，须先确认板卡、独立测试盘和供电；以下不是自动执行脚本。
+运行工具前须先确认板卡、独立测试盘和供电；以下不是自动执行脚本。
 
 - Pi 5: lsusb -t、lsblk -o NAME,SIZE,FSTYPE,LABEL,TRAN,MOUNTPOINTS、vcgencmd get_throttled、vcgencmd measure_temp、fio --version（Linux fio）。
 - CM4: 核对 UDC/供电/Device Tree、PCIe/SSD 共存、独立 Btrfs 测试子卷容量。按照 [USB/存储计划](package.md#disposable-usb-and-snapshot-preparation)创建新 disposable.img（≥128GB 且实物容量满足，另预留 Btrfs 空间）。不挂载导出中的镜像。

@@ -2,7 +2,7 @@
 
 These are targets awaiting qualification. The **Required** column defines the release gate. Stretch targets guide engineering choices. A dash means no separate stretch target. IDs are stable across edits.
 
-An owner-supplied manual excerpt recommends a branded USB device with at least 128 GB, stable reads and writes of at least 150 MB/s each, and an operating range of −25 °C to 70 °C for driving recording. The project adopts these recommendations. All other thresholds, test windows and margins below are engineering choices. Confirm the relevant manual edition before claiming vehicle support.
+A vehicle manual excerpt recommends a branded USB device with at least 128 GB, stable reads and writes of at least 150 MB/s each, and an operating range of −25 °C to 70 °C for driving recording. The project adopts these recommendations. All other thresholds, test windows and margins below are engineering choices. Confirm the relevant manual edition before claiming vehicle support.
 
 ## Capture and USB
 

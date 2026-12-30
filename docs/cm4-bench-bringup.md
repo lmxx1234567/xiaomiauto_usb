@@ -1,10 +1,10 @@
 # CM4 physical bench bring-up
 
-**2026-12-30 (China time) · preliminary bench evidence, not vehicle qualification**
+**Preliminary bench evidence, not vehicle qualification**
 
-<img src="images/cm4-bench-2026-12-30.png" width="480" alt="Powered Radxa CM4 IO prototype with active cooler and blue NVMe SSD">
+<img src="images/cm4-bench.png" width="480" alt="Powered Radxa CM4 IO prototype with active cooler and blue NVMe SSD">
 
-Owner-provided bench photo, background softened and Ethernet identifier obscured with image editing. Small component details may differ from the original; do not use the illustrative photo as a mechanical or electrical reference. No final enclosure or vehicle installation is shown.
+Illustrative prototype; not an assembly drawing.
 
 ## Device under test
 
@@ -33,12 +33,12 @@ No additional DWC3 reset/disconnect or NVMe I/O error was observed in the kernel
 
 ## Wireless observation
 
-WLAN hardware enumerates and scans; without the external antenna, strongest observed home-network scan RSSI was −46 dBm at 5 GHz and −63 dBm at 2.4 GHz. Not associated; no Wi-Fi throughput or in-car signal test. External antenna routing/clearance must be considered in final enclosure. Network identifiers are deliberately omitted.
+WLAN enumeration and dual-band scanning were observed. Association, throughput, antenna performance and in-car signal remain unqualified.
 
 ## Boundaries and remaining work
 
 - Mac file-level uncached host I/O is not a Linux direct-I/O qualification; the gadget and backing NVMe may cache. No controlled cold remount, SSD-cache exhaustion, full durability, or 2-hour recording/backup concurrency was asserted.
 - 832 GiB was chosen to fit the conservative full-logical-size snapshot reserve; an actual full-volume write has not been performed. Efficient COW capacity budgeting remains a product improvement.
-- Run Pi 5 reference calibration and formal T02–T06 with recording, snapshot and encrypted receiver concurrency. Confirm vehicle hotspot, actual YU7 file closure/write rate, reverse-current measurements and vehicle thermal behavior before qualification.
+- Run formal T02–T06 with recording, snapshot and encrypted receiver concurrency. Confirm vehicle hotspot, actual YU7 file closure/write rate, reverse-current measurements and vehicle thermal behavior before qualification.
 
-[Hardware setup #32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32) · [Performance qualification #33](https://github.com/lmxx1234567/xiaomiauto_usb/issues/33) · [Pi 5 bench guide](pi5-host-bench-zh.md)
+[Hardware setup #32](https://github.com/lmxx1234567/xiaomiauto_usb/issues/32) · [Performance qualification #33](https://github.com/lmxx1234567/xiaomiauto_usb/issues/33) · [Synthetic host bench guide](pi5-host-bench-zh.md)
