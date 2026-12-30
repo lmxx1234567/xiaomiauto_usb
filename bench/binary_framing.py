@@ -24,11 +24,13 @@ from xiaomiauto_usb.session import ReusableSession
 from xiaomiauto_usb.timing import TickTiming
 
 
-def binary_local_transport(root, *, large_chunks=False):
+def binary_local_transport(root, *, large_chunks=False, wide_binary=False):
     args=[sys.executable,"-P","-m","bench.binary_framing","serve",str(root)]
     if large_chunks:
         args.append("--large-chunks")
-    return ProcessTransport(args,env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
+    if wide_binary:
+        args.append("--wide-binary")
+    return ProcessTransport(args,env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])},wide_binary=wide_binary)
 
 
 def fixture(root, size_mib):
@@ -54,7 +56,7 @@ def fixture(root, size_mib):
     return view,body
 
 
-def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subprocess"):
+def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subprocess", wide=False):
     """connect_for(mode, isolated_destination) returns a matched session factory."""
     view,body=fixture(root,size_mib)
     baseline=root/"baseline"
@@ -64,10 +66,11 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
         assert queue.observe(view,"two")["staged"]==1
     finally:
         queue.db.close()
-    results={"base64":[],"binary":[]}
+    modes=("binary","wide") if wide else ("base64","binary")
+    results={mode:[] for mode in modes}
     expected=size_mib*1048576
     for i in range(repeats):
-        for mode in (("base64","binary") if i%2==0 else ("binary","base64")):
+        for mode in (modes if i%2==0 else modes[::-1]):
             trial=root/f"{mode}-{i}"
             trial.mkdir()
             destination=trial/"nas"
@@ -90,7 +93,7 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
                     timing=q.timing=TickTiming(tick+1)
                     with session() as t:
                         result=q.transfer(t,quota=expected*4,allow=True,large_chunks=True,
-                                          binary_frames=mode=="binary")
+                                          binary_frames=mode!="base64",wide_binary=mode=="wide")
                     phases.update({k:v["ns"]/1e9 for k,v in timing.phases.items()})
                     phase_counts.update({k:v["count"] for k,v in timing.phases.items()})
                     counters.update(timing.counters)
@@ -129,7 +132,8 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
                 q.db.close()
             # Only the uniquely created disposable trial is removed after SHA proof.
             shutil.rmtree(trial)
-    for metric in ("payload_bytes","put_count","request_count","ticks"):
+    metrics=("payload_bytes","ticks") if wide else ("payload_bytes","put_count","request_count","ticks")
+    for metric in metrics:
         assert len({r[metric] for rows in results.values() for r in rows})==1,metric
     return {"fixture_only":True,"transport":transport,"size_mib":size_mib,"repeats":repeats,
             "trials":results,"median":{mode:{metric:statistics.median(r[metric] for r in rows)
@@ -142,19 +146,22 @@ def main():
     s=commands.add_parser("serve",help="explicit binary receiver for the isolated experiment")
     s.add_argument("root")
     s.add_argument("--large-chunks",action="store_true")
+    s.add_argument("--wide-binary",action="store_true")
     s=commands.add_parser("compare")
     s.add_argument("--size-mib",type=int,choices=range(4,129),default=32)
     s.add_argument("--repeats",type=int,choices=range(1,6),default=3)
     s.add_argument("--work-dir",type=Path,default=Path("."))
+    s.add_argument("--wide",action="store_true",help="compare binary 1 MiB to 4 MiB within identical tick budget")
     a=p.parse_args()
     if a.command=="serve":
-        serve_binary(a.root,large_chunks=a.large_chunks)
+        serve_binary(a.root,large_chunks=a.large_chunks,wide_binary=a.wide_binary)
     else:
         with tempfile.TemporaryDirectory(dir=a.work_dir,prefix="binary-framing-") as tmp:
             def connect_for(mode,target):
-                factory=binary_local_transport if mode=="binary" else local_transport
-                return lambda:factory(target,large_chunks=True)
-            print(json.dumps(compare(Path(tmp),connect_for,size_mib=a.size_mib,repeats=a.repeats),indent=2))
+                if mode=="base64":
+                    return lambda:local_transport(target,large_chunks=True)
+                return lambda:binary_local_transport(target,large_chunks=True,wide_binary=mode=="wide")
+            print(json.dumps(compare(Path(tmp),connect_for,size_mib=a.size_mib,repeats=a.repeats,wide=a.wide),indent=2))
 
 
 if __name__=="__main__":

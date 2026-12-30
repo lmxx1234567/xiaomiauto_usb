@@ -196,13 +196,32 @@ LogLevel ERROR
                 binary_lab=root/"binary-control"
                 binary_lab.mkdir()
                 def framing_connect(mode,target):
-                    command=("bench.binary_framing" if mode=="binary" else "xiaomiauto_usb")
+                    command=("xiaomiauto_usb" if mode=="base64" else "bench.binary_framing")
                     wrapper.write_text("#!/bin/sh\nset -eu\nexport PYTHONPATH="+shlex.quote(str(repo))+
                         "\nexec "+shlex.quote(sys.executable)+" -P -m "+command+" serve "+
-                        shlex.quote(str(target))+" --large-chunks\n")
-                    return lambda:ssh_transport("127.0.0.1",known,client,user,port)
+                        shlex.quote(str(target))+" --large-chunks"+(" --wide-binary" if mode=="wide" else "")+"\n")
+                    return lambda:ssh_transport("127.0.0.1",known,client,user,port,wide_binary=mode=="wide")
                 framing=compare_framing(binary_lab,framing_connect,size_mib=32,repeats=3,
                                         transport="pinned OpenSSH loopback")
+                wide_lab=root/"wide-control"
+                wide_lab.mkdir()
+                wide=compare_framing(wide_lab,framing_connect,size_mib=32,repeats=3,
+                                     transport="pinned OpenSSH loopback",wide=True)
+                assert wide["median"]["wide"]["request_count"]<wide["median"]["binary"]["request_count"]
+                wide_auth=root/"wide-auth-nas"
+                framing_connect("wide",wide_auth)
+                q=Queue(root/"wide-auth-queue")
+                q.observe(view,"one")
+                assert q.observe(view,"two")["staged"]==1
+                try:
+                    for kh,identity in ((wrong_known,client),(known,wrong)):
+                        with ssh_transport("127.0.0.1",kh,identity,user,port,wide_binary=True) as t:
+                            assert q.transfer(t,quota=10000000,allow=True,binary_frames=True,large_chunks=True,wide_binary=True)=="transport_error"
+                    assert q.status()["pending"]==1 and not wide_auth.exists()
+                    result=subprocess.run(cmd,input=b"",capture_output=True,timeout=10)
+                    assert result.returncode==0 and b"UNAUTHORIZED_SHELL" not in result.stdout
+                finally:
+                    q.db.close()
                 # Recheck authentication and forced command on the actual
                 # binary receiver entry, not just on its legacy counterpart.
                 binary_nas=root/"binary-auth-nas"
@@ -241,7 +260,7 @@ LogLevel ERROR
                     assert verify(binary_nas/"archive"/"demo"/"ssh-event")==body
                 finally:
                     q.db.close()
-                return {"binary_framing_control":framing,
+                return {"binary_framing_control":framing,"wide_binary_control":wide,
                         "binary_authentication":"wrong pin/key rejected; forced command only",
                         "wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,

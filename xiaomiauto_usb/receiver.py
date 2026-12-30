@@ -13,7 +13,7 @@ import stat
 import sys
 from pathlib import Path
 
-from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, MAX_MANIFEST, checked_path,
+from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, WIDE_BINARY_CHUNK, MAX_MANIFEST, checked_path,
                        digest, hash_file, ident, inspect, load, parse, regular,
                        sync_dir, sync_tree, verify, write_file)
 
@@ -21,8 +21,10 @@ MAX_FRAME = 2 * MAX_MANIFEST + 2 * MAX_CHUNK
 LARGE_FRAME = 2 * MAX_MANIFEST + 2 * LARGE_CHUNK
 
 class Receiver:
-    def __init__(self, root, *, large_chunks=False):
-        self.max_chunk = LARGE_CHUNK if large_chunks is True else MAX_CHUNK
+    def __init__(self, root, *, large_chunks=False, wide_binary=False):
+        if type(wide_binary) is not bool or (wide_binary and large_chunks is not True):
+            raise ValueError("wide binary requires explicit large-chunk opt-in")
+        self.max_chunk = WIDE_BINARY_CHUNK if wide_binary else LARGE_CHUNK if large_chunks is True else MAX_CHUNK
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         for name in ("archive", "staging"):
@@ -134,17 +136,18 @@ class Receiver:
                     offsets[name] = 0
             sync_tree(dest)
             result = {"state":"pending", "offsets":offsets}
-            if self.max_chunk == LARGE_CHUNK:
+            if self.max_chunk >= LARGE_CHUNK:
                 # Optional field understood by opt-in new senders; legacy
                 # clients ignore it and still send at most MAX_CHUNK bytes.
-                result["max_chunk_bytes"] = LARGE_CHUNK
+                result["max_chunk_bytes"] = self.max_chunk
             return result
         if op == "put":
             name = req["name"]
             f = files[name]
             data = base64.b64decode(req["data"], validate=True) if raw_data is None else raw_data
+            limit = min(self.max_chunk,LARGE_CHUNK) if raw_data is None else self.max_chunk
             offset = req["offset"]
-            if type(offset) is not int or not 0 <= offset or not 0 < len(data) <= self.max_chunk or offset + len(data) > f["bytes"]:
+            if type(offset) is not int or not 0 <= offset or not 0 < len(data) <= limit or offset + len(data) > f["bytes"]:
                 raise ValueError("invalid chunk")
             path = checked_path(dest, name)
             self._directory(path.parent)
