@@ -1,6 +1,6 @@
 # Local Wi-Fi onboarding design
 
-Status: design for review and offline reference model, not a deployed portal.
+Status: design for review and offline reference models, not a deployed portal.
 [Requirement and acceptance](https://github.com/lmxx1234567/xiaomiauto_usb/issues/46).
 
 ## User flow
@@ -61,4 +61,37 @@ Relevant NetworkManager interfaces: [settings](https://www.networkmanager.dev/do
 | Isolated hardware | With authorized test AP on 2.4 and 5 GHz, validate AP/STA switching, phone and desktop UI, wrong password, no DHCP, crash/reboot and scoped firewall (IPv4/IPv6, WAN forwarding and Ethernet preservation). Check protected profile permissions and absence of secrets in argv/logs/exports. |
 | Recording integration | Perform the same synthetic capture while onboarding, check independent byte-for-byte restores, queue continuity, no USB interruptions, and eligible-interface throughput. Keep all existing recording/transport qualification required. |
 
-Only the first gate is addressed by this change. No portal, helper, service, DHCP or network changes are delivered or authorized by the simulation.
+### Offline portal request-boundary fixture
+
+`sim/wifi_portal.py` connects a normalized synthetic request to the existing
+single-radio state model without starting an HTTP server. Trusted fixture
+inputs establish a single AP-local session, fenced to the current model
+generation. Writes require the exact configured Host and Origin, session and
+CSRF tokens, a supported JSON content type, a bounded body, unique keys and a
+strict candidate schema. Unauthorized input does not reach the association
+state; eight invalid authenticated writes close the write budget for that
+session without consuming an association attempt. Accepted submissions
+invalidate the session before handoff. Retrying after a failed candidate
+requires a fresh session and remains within the original three-attempt,
+600-second window; a state change, expiration or reboot cannot reuse an old
+session. An expired request returns the pending cleanup operation to the local
+fixture controller even if its authentication is absent.
+
+The decisions expose only fixed JSON status values and non-cacheable headers.
+The synthetic candidate is a separate, transient helper input, excluded from
+request/decision representations. The UI must serialize only the explicit
+response bytes, never the candidate, request or entire decision. This is a reference contract, not secure memory erasure. No
+credential readback, saved profile, command-line arguments, access log, scan
+network or device configuration is implemented. The candidate parser is
+intentionally limited to UTF-8 SSIDs (1–32 bytes), a personal
+passphrase fixture and a WPA2 hexadecimal PSK branch. Actual security and
+encoding support must be checked with the device adapter.
+
+Run `python3 -m unittest tests.test_wifi_onboarding tests.test_wifi_portal -v`.
+The fixture tests strict ingress/host/origin/session/CSRF rejection, duplicate
+and oversized input, no secret in status, session fencing, expiry/cleanup,
+retry/attempt bounds and reboot. It does not establish the actual AP ingress
+proof, HTTP parsing/duplicate-header protections, TLS, login/authentication
+rate limits for unauthenticated traffic, physical cleanup, profile persistence
+or NetworkManager operation fencing. No web listener, helper service, DHCP or
+network changes are delivered or authorized by this simulation.
