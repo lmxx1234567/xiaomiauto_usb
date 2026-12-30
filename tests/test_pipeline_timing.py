@@ -128,13 +128,25 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertLessEqual(second["receipt_commit_mono_ns"],second["end_mono_ns"])
 
     def test_parallel_actual_cli_and_timing_roles(self):
-        output,err,path,usage,body=self.cli("parallel",timed=True,parallel=True)
+        output,err,path,usage,body=self.cli("parallel",timed=True,parallel=True,proofs=True)
         self.assertEqual(err,"")
         rows=[json.loads(line) for line in path.read_text().splitlines()]
         self.assertEqual({row["role"] for row in rows},{"scanner","uploader"})
         self.assertEqual(sum(row["counters"].get("staged_payload_bytes",0) for row in rows),self.payload)
         self.assertEqual(sum(row["counters"].get("verified_receipt_payload_bytes",0) for row in rows),self.payload)
         self.assertEqual({json.loads(line)["role"] for line in output.splitlines()},{"scanner","uploader"})
+        # Scheduling may add a valid STATUS request when capture preempts a
+        # transfer; compare each actual trace with its own durable ledger,
+        # not the request count from a different parallel run.
+        for counter,field in (("charged_payload_bytes","payload_attempted"),
+                              ("charged_frame_bytes","framed_request_bytes"),
+                              ("charged_reserved_bytes","reserved_bytes")):
+            self.assertEqual(sum(row["counters"].get(counter,0) for row in rows),usage[field])
+        proofs=sorted((p for row in rows for p in row.get("event_proofs",[])),
+                      key=lambda p:p["mono_ns"])
+        self.assertEqual([p["kind"] for p in proofs],["observed","staged","verified"])
+        token=hmac.digest((path.parent/"proof.key").read_bytes(),hashlib.sha256(body).digest(),"sha256").hex()
+        self.assertEqual({p["token"] for p in proofs},{token})
 
     def test_priority_stage_actual_cli(self):
         output,err,path,usage,body=self.cli("priority",timed=True,parallel=True,priority=True)
@@ -150,8 +162,8 @@ class TestPipelineTiming(unittest.TestCase):
                              for row in rows),self.payload)
 
     def test_private_event_proofs_join_independent_restore(self):
-        _,_,_,usage0,manifest0=self.cli("baseline-proof",timed=True,parallel=True,priority=True)
-        _,_,path,usage,manifest=self.cli("event-proof",timed=True,parallel=True,priority=True,proofs=True)
+        _,_,_,usage0,manifest0=self.cli("baseline-proof",timed=True)
+        _,_,path,usage,manifest=self.cli("event-proof",timed=True,proofs=True)
         self.assertEqual(usage0,usage)
         self.assertEqual(manifest0,manifest)
         key=(path.parent/"proof.key").read_bytes()
