@@ -382,7 +382,14 @@ responses remain JSON with an explicit binary version field. Malformed,
 truncated or mismatched frames fail closed. The exact serialized frame and
 overhead are durably charged before send. No protocol autodetection,
 fallback, public listener, Tailscale login, or additional trust assumption
-is introduced. The binary receiver entry is a bench command only; production
-sender/daemon, container receiver configuration and default wire protocol
-remain unchanged. This experiment does not qualify the eventual paired
-LAN/tailnet transport or measure vehicle performance.
+is introduced. To run a separate concurrent recording diagnostic, explicitly
+append `--binary-frames` to a daemon command configured with pinned
+`--ssh` and a dedicated binary receiver entry. It works with the existing
+serial/parallel scheduler and optional priority staging, preserving the
+normal capture, quota, frame permission, timeout and receipt logic.
+A mismatched peer fails closed (no automatic protocol fallback); use only
+a dedicated experimental receiver, never a production service. The CLI
+rejects `--binary-frames` without SSH. The receiver entry remains a bench
+command and normal daemon and container defaults remain unchanged.
+This experiment does not qualify the eventual paired LAN/tailnet transport
+or vehicle performance.

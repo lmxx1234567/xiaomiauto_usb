@@ -1,13 +1,18 @@
 """Binary control keeps receiver, durability, policy and identity semantics."""
 import base64
+import contextlib
 import io
 import json
+import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from bench.binary_framing import binary_local_transport, compare, fixture
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, run
 from xiaomiauto_usb.framing import (MAGIC, MAX_HEADER, PREFIX, encode_request,
                                     read_request, serve_binary)
 from xiaomiauto_usb.manifest import LARGE_CHUNK, MAX_CHUNK, verify
@@ -196,6 +201,46 @@ class TestBinaryFraming(unittest.TestCase):
         with binary_local_transport(self.nas,large_chunks=True) as t:
             self.assertEqual(self.transfer(t),"verified")
         self.restore()
+
+    def daemon(self, *, parallel, factory, binary_frames=True):
+        inbox=self.root/"inbox"
+        inbox.mkdir(exist_ok=True)
+        signals=lambda:dict.fromkeys(SIGNALS,True)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            run(self.queue,Inbox(self.queue,inbox,kind="fixture"),signals,
+                lambda:factory(self.nas,large_chunks=True),profile=None,
+                quota=50_000_000,reserve=0,poll=.01,iterations=60 if parallel else 2,
+                reuse_ssh=True,large_chunks=True,binary_frames=binary_frames,
+                parallel=parallel,capture_signals=signals)
+        return [json.loads(line) for line in output.getvalue().splitlines()]
+
+    def test_binary_parallel_daemon_receipt_and_restore(self):
+        rows=self.daemon(parallel=True,factory=binary_local_transport)
+        self.assertTrue(any(row.get("role")=="uploader" and row["transfer"]=="verified" for row in rows))
+        self.restore()
+
+    def test_binary_serial_daemon_receipt_and_restore(self):
+        rows=self.daemon(parallel=False,factory=binary_local_transport)
+        self.assertEqual(rows[0]["transfer"],"verified")
+        self.restore()
+
+    def test_binary_daemon_never_downgrades_to_legacy(self):
+        rows=self.daemon(parallel=False,factory=local_transport)
+        self.assertTrue(all(row["transfer"]=="transport_error" for row in rows))
+        self.assertEqual(self.queue.status()["pending"],1)
+        self.assertEqual(self.queue.status()["usage"][0]["payload_attempted"],0)
+
+    def test_bench_cli_binary_requires_explicit_ssh_endpoint(self):
+        p=subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+            "--queue",str(self.root/"cli-queue"),"--inbox",str(self.root/"unused"),
+            "--signals",str(self.root/"unused-signals"),"--candidate-profile",str(self.root/"unused-profile"),
+            "--quota","10000000","--reserve","0","--local",str(self.nas),"--binary-frames"],
+            capture_output=True,text=True,env=os.environ|{
+                "PYTHONPATH":str(Path(__file__).resolve().parents[1])})
+        self.assertEqual(p.returncode,2)
+        self.assertIn("--binary-frames requires an explicitly configured SSH receiver",p.stderr)
+        self.assertFalse((self.root/"cli-queue").exists())
 
     def test_matched_local_durability_control(self):
         lab=self.root/"ab"

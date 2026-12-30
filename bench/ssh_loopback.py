@@ -218,8 +218,26 @@ LogLevel ERROR
                     assert not binary_nas.exists()
                     result=subprocess.run(cmd,input=b"",capture_output=True,timeout=10)
                     assert result.returncode==0 and b"UNAUTHORIZED_SHELL" not in result.stdout
-                    with ssh_transport("127.0.0.1",known,client,user,port) as t:
-                        assert q.transfer(t,quota=10000000,allow=True,binary_frames=True,large_chunks=True)=="verified"
+                finally:
+                    q.db.close()
+                # Exercise the real explicit daemon CLI against the binary
+                # forced receiver with the same pinned identity. No public port.
+                signals_path=root/"binary-signals.json"
+                signals_path.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
+                result=subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+                    "--queue",str(root/"binary-auth-queue"),"--inbox",str(inbox),
+                    "--snapshot-kind","fixture","--signals",str(signals_path),
+                    "--candidate-profile",str(repo/"contracts/examples/micam-candidate-profile.json"),
+                    "--quota","10000000","--reserve","0","--poll",".02","--iterations","12",
+                    "--ssh","127.0.0.1","--ssh-port",str(port),"--known-hosts",str(known),
+                    "--identity",str(client),"--user",user,"--parallel","--large-chunks","--binary-frames"],
+                    capture_output=True,text=True,check=True,timeout=30,
+                    env=os.environ|{"PYTHONPATH":str(repo)})
+                rows=[json.loads(line) for line in result.stdout.splitlines()]
+                assert any(row.get("role")=="uploader" and row["transfer"]=="verified" for row in rows)
+                q=Queue(root/"binary-auth-queue")
+                try:
+                    assert q.status()["verified"]==1 and q.status()["pending"]==0
                     assert verify(binary_nas/"archive"/"demo"/"ssh-event")==body
                 finally:
                     q.db.close()
