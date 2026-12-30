@@ -27,6 +27,10 @@ Download the validated software package and CM4 IO enclosure CAD from [GitHub Re
 
 See [Debian package build and verification](docs/package.md) for the portable Pi 5 / CM4 software preview. The [synthetic host bench guide](docs/pi5-host-bench-zh.md) covers USB host recording simulation and software replay without a vehicle.
 
+## Self-hosted NAS receiver
+
+See the [container and Compose guide](server/README.md) for deploying the receiver, pairing a device, upgrading and restoring archives. Offline server images are published with supported release tags.
+
 ## Physical prototype
 
 <img src="docs/images/cm4-bench.png" width="400" alt="Radxa CM4 IO board with active cooler, NVMe SSD and USB cable">

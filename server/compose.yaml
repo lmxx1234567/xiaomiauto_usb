@@ -1,0 +1,37 @@
+services:
+  receiver:
+    image: ${RECEIVER_IMAGE:-xiaomiauto-usb-receiver:local}
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    ports:
+      - "${RECEIVER_BIND_IP:?Specify the intended LAN or loopback IP}:${RECEIVER_PORT:-22457}:2222/tcp"
+    environment:
+      LARGE_CHUNKS: "${LARGE_CHUNKS:-0}"
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?Existing dedicated data directory required}
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOST_KEYS_DIR:?Existing dedicated host identity directory required}
+        target: /hostkeys
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${AUTHORIZED_KEYS_DIR:?Existing public keys directory required}
+        target: /keys
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /run/sshd:mode=0755
+      - /tmp:mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cpus: 2
+    mem_limit: 768m
+    pids_limit: 64
+    restart: unless-stopped
