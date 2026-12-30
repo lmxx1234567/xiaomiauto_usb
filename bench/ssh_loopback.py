@@ -17,6 +17,7 @@ import tempfile
 import time
 
 from xiaomiauto_usb.queue import Queue, ssh_transport
+from bench.binary_framing import compare as compare_framing
 from xiaomiauto_usb.manifest import MAX_CHUNK, LARGE_CHUNK, verify
 from xiaomiauto_usb.daemon import Inbox, SIGNALS, run as daemon_run
 from xiaomiauto_usb.timing import TimingLog
@@ -189,7 +190,42 @@ LogLevel ERROR
                 finally:
                     timing.close()
                     q.db.close()
-                return {"wrong_host_pin":"rejected","wrong_client_key":"rejected",
+                # A/B only the request encoding. ForceCommand, pinned
+                # identity, server account, chunk/tick size and durable
+                # receiver semantics are identical in both trial arms.
+                binary_lab=root/"binary-control"
+                binary_lab.mkdir()
+                def framing_connect(mode,target):
+                    command=("bench.binary_framing" if mode=="binary" else "xiaomiauto_usb")
+                    wrapper.write_text("#!/bin/sh\nset -eu\nexport PYTHONPATH="+shlex.quote(str(repo))+
+                        "\nexec "+shlex.quote(sys.executable)+" -P -m "+command+" serve "+
+                        shlex.quote(str(target))+" --large-chunks\n")
+                    return lambda:ssh_transport("127.0.0.1",known,client,user,port)
+                framing=compare_framing(binary_lab,framing_connect,size_mib=32,repeats=3,
+                                        transport="pinned OpenSSH loopback")
+                # Recheck authentication and forced command on the actual
+                # binary receiver entry, not just on its legacy counterpart.
+                binary_nas=root/"binary-auth-nas"
+                framing_connect("binary",binary_nas)
+                q=Queue(root/"binary-auth-queue")
+                q.observe(view,"one")
+                assert q.observe(view,"two")["staged"]==1
+                try:
+                    for kh,identity in ((wrong_known,client),(known,wrong)):
+                        with ssh_transport("127.0.0.1",kh,identity,user,port) as t:
+                            assert q.transfer(t,quota=10000000,allow=True,binary_frames=True)=="transport_error"
+                        assert q.status()["pending"]==1
+                    assert not binary_nas.exists()
+                    result=subprocess.run(cmd,input=b"",capture_output=True,timeout=10)
+                    assert result.returncode==0 and b"UNAUTHORIZED_SHELL" not in result.stdout
+                    with ssh_transport("127.0.0.1",known,client,user,port) as t:
+                        assert q.transfer(t,quota=10000000,allow=True,binary_frames=True,large_chunks=True)=="verified"
+                    assert verify(binary_nas/"archive"/"demo"/"ssh-event")==body
+                finally:
+                    q.db.close()
+                return {"binary_framing_control":framing,
+                        "binary_authentication":"wrong pin/key rejected; forced command only",
+                        "wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,
                         "persistent_ssh_sessions":len(starts),"persistent_bytes":len(payload),
                         "legacy_fallback_chunks":len(legacy_sizes),

@@ -364,3 +364,25 @@ alternates scheduler order, verifies the staged manifest and checks that
 both schedulers probe/hash exactly the same source bytes and files.
 Compare the first durable stage time and full scan time separately.
 It does not exercise USB recording, remote upload or CM4 timing.
+
+### Binary framing control (measurement only)
+
+`python3 -m bench.binary_framing compare --size-mib 32 --repeats 3` compares
+the existing Base64 JSON transport against an explicit raw-binary request
+format with the same source, full hashes, durable receiver, chunk size,
+tick budget and quota overhead. Each trial restores and independently
+verifies the archive. The local command uses subprocess pipes, not SSH.
+The isolated OpenSSH CI harness repeats the comparison with the same
+pinned host/client keys and restricted forced command, binding only
+loopback. Application frame bytes are not network or carrier bytes.
+
+The experimental format has a fixed version marker and bounded network-byte-
+order header/payload lengths. Metadata remains JSON, payload is raw bytes;
+responses remain JSON with an explicit binary version field. Malformed,
+truncated or mismatched frames fail closed. The exact serialized frame and
+overhead are durably charged before send. No protocol autodetection,
+fallback, public listener, Tailscale login, or additional trust assumption
+is introduced. The binary receiver entry is a bench command only; production
+sender/daemon, container receiver configuration and default wire protocol
+remain unchanged. This experiment does not qualify the eventual paired
+LAN/tailnet transport or measure vehicle performance.

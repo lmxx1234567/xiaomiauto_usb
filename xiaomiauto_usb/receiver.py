@@ -61,7 +61,9 @@ class Receiver:
         self._sync_file(directory / MANIFEST)
         sync_tree(directory)
 
-    def request(self, req):
+    def request(self, req, *, raw_data=None):
+        if raw_data is not None and (not isinstance(raw_data,bytes) or req["op"]!="put" or "data" in req):
+            raise ValueError("invalid raw payload")
         body = base64.b64decode(req["manifest"], validate=True)
         obj = parse(body)
         device, event = obj["device"], obj["event"]
@@ -72,9 +74,9 @@ class Receiver:
             if len(self._directories) > 256 or len(self._markers) > 128:
                 self._directories.clear()
                 self._markers.clear()
-            return self._request(req, body, obj, receipt, device, event)
+            return self._request(req, body, obj, receipt, device, event, raw_data=raw_data)
 
-    def _request(self, req, body, obj, receipt, device, event):
+    def _request(self, req, body, obj, receipt, device, event, *, raw_data=None):
         final = self.root / "archive" / device / event
         dest = self.root / "staging" / device / event
         if final.exists():
@@ -140,7 +142,7 @@ class Receiver:
         if op == "put":
             name = req["name"]
             f = files[name]
-            data = base64.b64decode(req["data"], validate=True)
+            data = base64.b64decode(req["data"], validate=True) if raw_data is None else raw_data
             offset = req["offset"]
             if type(offset) is not int or not 0 <= offset or not 0 < len(data) <= self.max_chunk or offset + len(data) > f["bytes"]:
                 raise ValueError("invalid chunk")
