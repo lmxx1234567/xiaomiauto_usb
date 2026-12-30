@@ -6,6 +6,9 @@ already-isolated source view may be scanned; source files are never changed.
 """
 import json
 import math
+import os
+import stat
+import sys
 import re
 import subprocess
 from dataclasses import dataclass
@@ -13,6 +16,7 @@ from pathlib import Path
 
 from .manifest import digest, filename, hash_file, ident, parse, regular
 from .timing import phase
+from .snapshot_mount import PinnedView
 
 
 @dataclass(frozen=True)
@@ -54,10 +58,22 @@ class Profile:
 
 def probe_duration(path):
     """Check for a readable MP4 video track. Full decode/vehicle closure remains unproven."""
-    r = subprocess.run(["ffprobe","-v","error","-show_entries",
-                        "format=format_name,duration:stream=codec_type",
-                        "-of","json",str(path.resolve())],
-                       capture_output=True, timeout=30, check=True)
+    command=["ffprobe","-v","error","-show_entries",
+             "format=format_name,duration:stream=codec_type","-of","json"]
+    if sys.platform=="linux":
+        # Do not resolve a pathname through a potentially replaced mount for
+        # an external process. Inherit the exact opened regular-file fd.
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError("invalid media file")
+            r=subprocess.run(command+[f"/proc/self/fd/{fd}"],pass_fds=(fd,),
+                             capture_output=True,timeout=30,check=True)
+        finally:
+            os.close(fd)
+    else:
+        r=subprocess.run(command+[str(path.resolve())],
+                         capture_output=True,timeout=30,check=True)
     info = json.loads(r.stdout)
     if "mp4" not in info["format"]["format_name"].split(",") or not any(
         s.get("codec_type") == "video" for s in info.get("streams",[])
@@ -70,8 +86,11 @@ def probe_duration(path):
 
 
 def safe_directory(root, relative):
+    pinned=isinstance(root,PinnedView)
+    if pinned:
+        root.check()
     root = Path(root)
-    if root.is_symlink() or not root.is_dir():
+    if (not pinned and root.is_symlink()) or not root.is_dir():
         raise ValueError("invalid snapshot root")
     for part in relative.split("/"):
         root = root / part

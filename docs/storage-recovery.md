@@ -62,3 +62,26 @@ valid staging snapshot, reproduces an interrupted consumed release, and
 retains/rechecks the original and archived content. Check actual CI outcomes;
 these are controlled filesystem interruption equivalents, not physical power
 cut or live-recording qualification.
+
+
+## Descriptor-pinned snapshot access
+
+For the Linux read-only exFAT view, the verified mount retains the actual
+directory descriptor and exposes its descriptor-rooted path instead of
+the mutable mountpoint. Candidate parsing and staging use this pinned
+root; the MP4 probe opens the regular file and passes that descriptor to
+Linux ffprobe rather than resolving the path again in a separate process.
+Recheck the verified mount before/after candidate processing, staging,
+cursor and observation commit. A detected detach/replacement fails closed;
+the serial observation transaction rolls back uncommitted metadata and the
+existing durable-spool recovery semantics remain intact.
+
+The hosted disposable Btrfs/exFAT test replaces an isolated view's mount
+path during a prepared scan, checks that the pinned view and ffprobe still
+reference the old bytes, rejects staging under the stale observation,
+preserves the prior observation, restores the old mount, and then stages
+and independently restores a new valid snapshot. This closes the root
+pathname substitution gap in the isolated view path, not every production
+medium-removal race. The actual removable-media adapter must additionally
+fence identity/generation, nested mount and in-flight durable archive and
+cleanup operations. See [media-service.md](media-service.md).

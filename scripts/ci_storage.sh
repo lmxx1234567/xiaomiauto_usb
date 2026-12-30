@@ -48,6 +48,8 @@ xiaomiauto-usb usb-prepare "$image" --size-mib 128
 write_fixture() {
   mount -t exfat -o loop,nosuid,nodev,noexec "$image" "$live"
   printf '%s\n' "$1" > "$live/test.txt"
+  # Distinct durations make the subprocess descriptor proof discriminating.
+  cp "$work/$1-probe.mp4" "$live/probe.mp4"
   local event="$live/MiCam/SentryClips/fixture-event"
   if [[ ! -d "$event" ]]; then
     mkdir -p "$event"
@@ -74,6 +76,8 @@ release() {
   test ! -e "$inbox/$1"
 }
 ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x120:rate=10 -t 1 -c:v mpeg4 "$work/fixture.mp4"
+ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x120:rate=10 -t 2 -c:v mpeg4 "$work/changed-probe.mp4"
+cp "$work/fixture.mp4" "$work/original-probe.mp4"
 write_fixture original
 publish "$one"
 test "$(cat "$inbox/$one/view/test.txt")" = original
@@ -101,6 +105,68 @@ exclusive_after=$(btrfs filesystem du -s --raw "$inbox/$one/snapshot/disposable.
 [[ "$exclusive_before" =~ ^[0-9]+$ && "$exclusive_after" =~ ^[0-9]+$ ]]
 test "$exclusive_after" -gt "$exclusive_before"
 printf 'COW retained exclusive bytes before=%s after=%s\n' "$exclusive_before" "$exclusive_after"
+# Actual mounted-view pathname replacement must never redirect a pinned scan.
+# Both views are pre-existing isolated readonly snapshots on the disposable
+# runner. Restore the original mount before the normal qualification resumes.
+PYTHONPATH=/usr/lib/xiaomiauto-usb python3 - "$work" "$inbox/$one" "$inbox/$two" <<'PY_PIN'
+import subprocess,sys
+from pathlib import Path
+from xiaomiauto_usb.snapshot_mount import verified_view,SnapshotMountUnavailable
+from xiaomiauto_usb.micam import Profile,probe_duration,event_manifest
+from xiaomiauto_usb.queue import Queue,local_transport
+from xiaomiauto_usb.manifest import verify
+from xiaomiauto_usb.receiver import Receiver
+work,a,b=map(Path,sys.argv[1:])
+profile=Profile.load("/usr/lib/xiaomiauto-usb/contracts/examples/micam-candidate-profile.json")
+queue=Queue(work/"pin-queue")
+view=a/"view"
+clip=Path("MiCam/SentryClips/fixture-event/2026-01-01_01-00-00_Front.mp4")
+def cmd(*args):
+    subprocess.run(args,check=True,timeout=10,capture_output=True)
+def is_mounted():
+    return subprocess.run(["mountpoint","-q",str(view)],timeout=5).returncode==0
+def swap():
+    cmd("umount","-l",str(view))
+    cmd("mount","-t","exfat","-o","loop,ro,nosuid,nodev,noexec",
+        str(b/"snapshot/disposable.img"),str(view))
+try:
+    with verified_view(a) as pinned:
+        assert queue.observe(pinned,"one",profile=profile)["held"]==1
+    rejected=False
+    try:
+        with verified_view(a) as pinned:
+            try:
+                queue.observe(pinned,"two",profile=profile,_bench_before_apply=swap)
+            except SnapshotMountUnavailable:
+                # The descriptor still returns A rather than the substituted B.
+                assert (Path(pinned)/"test.txt").read_text().strip()=="original"
+                assert (view/"test.txt").read_text().strip()=="changed"
+                assert abs(probe_duration(Path(pinned)/"probe.mp4")-1)<0.01
+                assert abs(probe_duration(view/"probe.mp4")-2)<0.01
+                assert queue.status()["pending"]==0
+                assert queue.db.execute("SELECT DISTINCT view FROM observations").fetchall()==[("one",)]
+                raise
+            raise RuntimeError("replacement accepted during observe")
+    except SnapshotMountUnavailable:
+        rejected=True
+    finally:
+        if is_mounted():
+            cmd("umount",str(view))
+        cmd("mount","-t","exfat","-o","loop,ro,nosuid,nodev,noexec",
+            str(a/"snapshot/disposable.img"),str(view))
+    assert rejected
+    with verified_view(b) as pinned_b:
+        assert queue.observe(pinned_b,"two",profile=profile)["staged"]==1
+        body,obj=event_manifest(Path(pinned_b)/clip.parent,profile)
+    with local_transport(work/"pin-nas") as transport:
+        assert queue.transfer(transport,quota=10_000_000,allow=True)=="verified"
+    Receiver(work/"pin-nas").restore(obj["device"],obj["event"],work/"pin-restored")
+    assert verify(work/"pin-restored")==body
+    print("ISOLATED_SNAPSHOT_PIN_PASS old_bytes_pinned=1 stale_observe_rejected=1 "
+          "prior_observation_preserved=1 replacement_probe_pinned=1 independent_restore=1")
+finally:
+    queue.db.close()
+PY_PIN
 # Lower actual available space on the disposable Btrfs filesystem with a
 # bounded, allocated filler OUTSIDE the recording and inbox directories.
 # Keep at least the computed reserve margin, never pack the filesystem full.

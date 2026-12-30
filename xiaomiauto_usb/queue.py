@@ -18,6 +18,7 @@ from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, WIDE_BINARY_CHUNK, chec
 from .receiver import MAX_FRAME, LARGE_FRAME
 from .framing import encode_request, MAX_HEADER, PREFIX, VERSION as BINARY_VERSION
 from .session import ReusableSession
+from .snapshot_mount import PinnedView, SnapshotMountUnavailable
 from .timing import MAX_EVENT_PROOFS, phase
 
 class Queue:
@@ -101,7 +102,13 @@ class Queue:
         Candidate layout is experimental and never automatically selected.
         """
         ident(snapshot_id)
+        pinned = view if isinstance(view,PinnedView) else None
+        if pinned is not None:
+            pinned.check()
         view = Path(view)
+        def check_pinned():
+            if pinned is not None:
+                pinned.check()
         if reserve < 0:
             raise ValueError("negative reserve")
         if (view.resolve().is_relative_to(self.root.resolve()) or
@@ -126,7 +133,9 @@ class Queue:
                 from .micam import discover
                 try:
                     with phase(timing, "discover"):
-                        return discover(view,profile)
+                        return discover(pinned if pinned is not None else view,profile)
+                except SnapshotMountUnavailable:
+                    raise
                 except (ValueError,OSError):
                     unknown_layout = True
                     return []
@@ -135,6 +144,7 @@ class Queue:
         def scan(entries):
             from .micam import event_manifest
             for folder in entries:
+                check_pinned()
                 if folder.is_symlink() or not folder.is_dir():
                     yield None
                     continue
@@ -150,15 +160,20 @@ class Queue:
                             verify(folder, body)
                         if obj["event"] != folder.name:
                             raise ValueError("event directory mismatch")
+                except SnapshotMountUnavailable:
+                    raise
                 except (ValueError,OSError):
+                    check_pinned()
                     yield None
                     continue
+                check_pinned()
                 yield folder,body,obj
 
         seen = set()
 
         def apply(entry):
             nonlocal staged_payload
+            check_pinned()
             if entry is None:
                 counts["held"] += 1
                 return
@@ -212,6 +227,7 @@ class Queue:
                             os.fsync(f.fileno())
             with phase(timing, "stage_dir_fsync"):
                 sync_tree(tmp)
+            check_pinned()
             with phase(timing, "stage_rename_parent_sync"):
                 tmp.rename(final)
                 sync_dir(parent)
@@ -222,6 +238,7 @@ class Queue:
             proof("staged",h,payload)
 
         def finish():
+            check_pinned()
             if unknown_layout:
                 self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
                 self._set("warning","unknown_candidate_layout")
@@ -238,6 +255,7 @@ class Queue:
 
         def commit():
             nonlocal staged_payload, dropped_proofs
+            check_pinned()
             with phase(timing, "observe_commit"):
                 self.db.commit()
             if timing is not None and staged_payload:
@@ -353,11 +371,15 @@ class Queue:
             if _scan_ready is not None:
                 _scan_ready()
         with self.locked("observe"):
-            recover()
-            for entry in scan(folders()) if prepared is None else prepared:
-                apply(entry)
-            finish()
-            commit()
+            try:
+                recover()
+                for entry in scan(folders()) if prepared is None else prepared:
+                    apply(entry)
+                finish()
+                commit()
+            except SnapshotMountUnavailable:
+                self.db.rollback()
+                raise
         return counts
 
     def _period(self, period):
