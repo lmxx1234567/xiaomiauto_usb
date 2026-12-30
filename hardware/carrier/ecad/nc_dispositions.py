@@ -7,6 +7,30 @@ This is a hardware connectivity decision with a firmware qualification
 precondition, not a datasheet declaration that the module pin is NC.
 """
 GROUPS=(
+    # Sheet 17: EEPROM U4 WP is locally pulled high by R23 (10k to 3V3_S3)
+    # and Q3/R53 permits internal GPIO write access. Keep module policy intact.
+    (1,(20,),"EEPROM_NWP","Module sheets 17 and 21; no external override; verify EEPROM WP default and controlled writes"),
+    (1,(97,),"CAM1_GPIO","Module sheets 7 and 21; omitted camera; safe inactive GPIO"),
+    (2,(43,),"MIPI_CAM3_PDN_1V8","Module sheets 7 and 22; omitted camera; safe inactive GPIO"),
+    (2,(45,47),"I2C5_","Module sheets 7 and 22; no external camera/sensor I2C5; disable unused controller"),
+    # Sheet 16 shows module HDMI sideband AC/HPD circuit and UM3204H level shifting.
+    # No external HDMI load or cable, so disable PHY and HPD/CEC/DDC in firmware.
+    (2,(49,53),"HDMITX_","Module sheets 16 and 22; omit HDMI sideband/HPD; disable HDMI PHY"),
+    (2,(51,99,100),"HDMI_TX_","Module sheets 16 and 22; omit shifted HDMI CEC/DDC; disable HDMI"),
+    (3,(3,5),"TYPEC_DPTX_AUX_PUPDCTL","Module sheets 7 and 23; USB UFP only; disable DP Alt Mode and AUX"),
+    # No carrier VBUS source switch or desktop USB2 hub. CC and VBUS sense
+    # remain on the separate protected sink path; firmware must prohibit source.
+    (3,(11,),"TYPEC5V_PWREN_H","Module sheets 7 and 23; reference carrier source enable not used; sink-only role, no source circuit"),
+    (3,(33,),"USB_PWR_EN","Module sheets 5 and 23; reference carrier USB hub power enable not used; host disabled"),
+    (3,(13,78,80,94),"LCD_","Module sheet 23; no DSI LCD, backlight or external driver; OLED uses separate I2C/GPIO"),
+    (3,(15,17),"MIPI_CAM3_","Module sheets 6 and 23; omitted camera; safe inactive GPIO"),
+    (3,(39,),"CAM_GPIO","Module sheets 7 and 23; omitted camera; safe inactive GPIO"),
+    (3,(34,36),"PCIE1_","Module sheets 7, 9 and 23; disable PCIe1; PCIe0 controls remain connected"),
+    (3,(43,45),"I2C3_","Module sheets 6 and 23; no external audio circuit; disable unused controller"),
+    (3,(82,88,90),"TP_","Module sheet 23; no touch panel; ensure idle internal pull and disable touch interrupt"),
+    (3,(86,),"HP_DET_L","Module sheet 23; no headphone jack; disable jack detection, confirm idle pull"),
+    (3,(96,),"SPK_CTL_H","Module sheet 23; no external speaker amplifier; inactive GPIO"),
+    (3,(93,95),"UFS_","Module sheets 10 and 23; eMMC SKU; disable UFS clock and reset; retain plug/boot strap review"),
     # Sheet 15: the module PHY has series EMI filtering, and the omitted
     # carrier magnetics/connector are not required for Wi-Fi-only use.
     # PHY LEDs double as PHY config straps; do NOT include them in this group.
@@ -35,7 +59,7 @@ GROUPS=(
     (3,(77,79,81,83,85,87,89,91),"UFS_","Module sheets 10 and 23; eMMC SKU; disable external UFS PHY"),
 )
 EXPECTED={(str(c),str(p)):(prefix,reason) for c,pins,prefix,reason in GROUPS for p in pins}
-assert len(EXPECTED)==100
+assert len(EXPECTED)==132
 
 def check(rows):
     marked={ (r["connector"],r["physical_pin"]):r for r in rows if r["allocation_candidate"]=="nc_external"}
