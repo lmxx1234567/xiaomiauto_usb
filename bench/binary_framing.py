@@ -56,7 +56,8 @@ def fixture(root, size_mib):
     return view,body
 
 
-def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subprocess", wide=False):
+def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subprocess", wide=False,
+            status_reuse=False):
     """connect_for(mode, isolated_destination) returns a matched session factory."""
     view,body=fixture(root,size_mib)
     baseline=root/"baseline"
@@ -66,7 +67,9 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
         assert queue.observe(view,"two")["staged"]==1
     finally:
         queue.db.close()
-    modes=("binary","wide") if wide else ("base64","binary")
+    if wide and status_reuse:
+        raise ValueError("choose one comparison")
+    modes=("control","reuse") if status_reuse else ("binary","wide") if wide else ("base64","binary")
     results={mode:[] for mode in modes}
     expected=size_mib*1048576
     for i in range(repeats):
@@ -76,13 +79,13 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
             destination=trial/"nas"
             shutil.copytree(baseline,trial/"queue")
             q=Queue(trial/"queue")
-            connect=connect_for(mode,destination)
+            connect=connect_for("wide" if status_reuse else mode,destination)
             starts=0
             def counted_connect():
                 nonlocal starts
                 starts+=1
                 return connect()
-            session=ReusableSession(counted_connect)
+            session=ReusableSession(counted_connect,reuse_status=mode=="reuse")
             phases=collections.Counter()
             counters=collections.Counter()
             phase_counts=collections.Counter()
@@ -93,7 +96,8 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
                     timing=q.timing=TickTiming(tick+1)
                     with session() as t:
                         result=q.transfer(t,quota=expected*4,allow=True,large_chunks=True,
-                                          binary_frames=mode!="base64",wide_binary=mode=="wide")
+                                          binary_frames=mode!="base64",wide_binary=mode=="wide" or status_reuse,
+                                          permit=(lambda:"ready") if status_reuse else None)
                     phases.update({k:v["ns"]/1e9 for k,v in timing.phases.items()})
                     phase_counts.update({k:v["count"] for k,v in timing.phases.items()})
                     counters.update(timing.counters)
@@ -123,6 +127,9 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
                     "reserved_bytes":usage["reserved_bytes"],
                     "request_count":phase_counts["request"],
                     "put_count":phase_counts["request_put"],
+                    "status_count":phase_counts["request_status"],
+                    "status_reused":counters["status_reused"],
+                    "status_s":phases["request_status"],
                     "payload_encode_s":phases["payload_encode"],
                     "request_prepare_s":phases["request_prepare"],
                     "precharge_s":phases["precharge_commit"],
@@ -132,9 +139,15 @@ def compare(root, connect_for, *, size_mib=32, repeats=3, transport="local subpr
                 q.db.close()
             # Only the uniquely created disposable trial is removed after SHA proof.
             shutil.rmtree(trial)
-    metrics=("payload_bytes","ticks") if wide else ("payload_bytes","put_count","request_count","ticks")
+    metrics=("payload_bytes","ticks") if wide else (("payload_bytes","put_count","ticks") if status_reuse
+              else ("payload_bytes","put_count","request_count","ticks"))
     for metric in metrics:
         assert len({r[metric] for rows in results.values() for r in rows})==1,metric
+    if status_reuse:
+        for control,reused in zip(results["control"],results["reuse"]):
+            assert control["status_count"]==control["ticks"] and reused["status_count"]==1
+            assert reused["status_reused"]==reused["ticks"]-1
+            assert control["request_count"]-reused["request_count"]==reused["status_reused"]
     return {"fixture_only":True,"transport":transport,"size_mib":size_mib,"repeats":repeats,
             "trials":results,"median":{mode:{metric:statistics.median(r[metric] for r in rows)
                 for metric in rows[0]} for mode,rows in results.items()}}
@@ -151,7 +164,9 @@ def main():
     s.add_argument("--size-mib",type=int,choices=range(4,129),default=32)
     s.add_argument("--repeats",type=int,choices=range(1,6),default=3)
     s.add_argument("--work-dir",type=Path,default=Path("."))
-    s.add_argument("--wide",action="store_true",help="compare binary 1 MiB to 4 MiB within identical tick budget")
+    modes=s.add_mutually_exclusive_group()
+    modes.add_argument("--wide",action="store_true",help="compare binary 1 MiB to 4 MiB within identical tick budget")
+    modes.add_argument("--status-reuse",action="store_true",help="compare adjacent status reuse at identical 4 MiB width")
     a=p.parse_args()
     if a.command=="serve":
         serve_binary(a.root,large_chunks=a.large_chunks,wide_binary=a.wide_binary)
@@ -161,7 +176,8 @@ def main():
                 if mode=="base64":
                     return lambda:local_transport(target,large_chunks=True)
                 return lambda:binary_local_transport(target,large_chunks=True,wide_binary=mode=="wide")
-            print(json.dumps(compare(Path(tmp),connect_for,size_mib=a.size_mib,repeats=a.repeats,wide=a.wide),indent=2))
+            print(json.dumps(compare(Path(tmp),connect_for,size_mib=a.size_mib,repeats=a.repeats,
+                                     wide=a.wide,status_reuse=a.status_reuse),indent=2))
 
 
 if __name__=="__main__":

@@ -17,6 +17,7 @@ from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, WIDE_BINARY_CHUNK, chec
                        sync_dir, sync_tree, verify, write_file, unique_object)
 from .receiver import MAX_FRAME, LARGE_FRAME
 from .framing import encode_request, MAX_HEADER, PREFIX, VERSION as BINARY_VERSION
+from .session import ReusableSession
 from .timing import MAX_EVENT_PROOFS, phase
 
 class Queue:
@@ -439,11 +440,18 @@ class Queue:
             if digest(body) != h:
                 return quarantine("conflict")
             encoded = base64.b64encode(body).decode()
+            reusable = (isinstance(transport,ReusableSession) and transport.reuse_status
+                        and permit is not None)
+            checkpoint_key = (h,period,quota,overhead,max_chunks,payload_limit,
+                              large_chunks,binary_frames,wide_binary)
+            using_cached_status = False
             def call(op, **args):
                 if permit is not None:
                     hold=permit()
                     if hold != "ready":
                         return {"state":hold}
+                if using_cached_status and transport.status_epoch() != epoch:
+                    return {"state":"capture_deferred"}
                 return self._request(transport,dict(op=op,manifest=encoded,**args),period,quota,overhead,
                                      binary_frames=binary_frames,wide_binary=wide_binary)
             def receipt(res):
@@ -463,7 +471,20 @@ class Queue:
                     sync_dir(path.parent)
                 return done("verified")
             try:
-                res = call("status")
+                epoch = transport.status_epoch() if reusable else None
+                res = transport.take_status(checkpoint_key) if reusable else None
+                if res is None:
+                    res = call("status")
+                else:
+                    hold=permit()
+                    if hold != "ready":
+                        return done(hold)
+                    if transport.status_epoch() != epoch:
+                        res = call("status")
+                    else:
+                        using_cached_status = True
+                        if timing is not None:
+                            timing.count("status_reused",1)
                 if res["state"] == "receipt":
                     return receipt(res)
                 if res["state"] == "conflict":
@@ -479,6 +500,14 @@ class Queue:
                         chunk_size = LARGE_CHUNK
                     elif advertised == WIDE_BINARY_CHUNK and wide_binary:
                         chunk_size = WIDE_BINARY_CHUNK
+                offsets = res["offsets"]
+                if reusable and (not isinstance(offsets,dict) or
+                        set(offsets) != {f["name"] for f in obj["files"]} or
+                        any(type(offsets[f["name"]]) is not int or
+                            not 0 <= offsets[f["name"]] <= f["bytes"] for f in obj["files"])):
+                    return done("invalid_offset")
+                if reusable:
+                    offsets = dict(offsets)
                 chunks = 0
                 # The legacy count is ALSO an invariant byte budget, not a
                 # multiplier for the newly negotiated frame size.
@@ -487,14 +516,21 @@ class Queue:
                     remaining = min(remaining,payload_limit)
                 for f in obj["files"]:
                     name = f["name"]
-                    off = res["offsets"][name]
+                    off = offsets[name]
                     if type(off) is not int or not 0 <= off <= f["bytes"]:
                         return done("invalid_offset")
                     with checked_path(path,name).open("rb") as src:
                         src.seek(off)
                         while off < f["bytes"]:
                             if chunks >= max_chunks or remaining == 0:
-                                return done("partial")
+                                result=done("partial")
+                                # Only a successful bounded partial with exact
+                                # durable PUT acknowledgements is reusable. Any
+                                # policy/transport/offset error consumes the old
+                                # checkpoint and leaves no replacement.
+                                if reusable and chunks and permit() == "ready":
+                                    transport.remember_status(epoch,checkpoint_key,offsets,chunk_size)
+                                return result
                             size = min(chunk_size,f["bytes"]-off,remaining)
                             with phase(timing, "spool_read"):
                                 data = src.read(size)
@@ -507,9 +543,11 @@ class Queue:
                                 return quarantine("conflict")
                             if reply["state"] != "offset":
                                 return done(reply["state"])
-                            if reply.get("offset") != off + len(data):
+                            if type(reply.get("offset")) is not int or reply["offset"] != off + len(data):
                                 return done("offset_changed")
                             off += len(data)
+                            if reusable:
+                                offsets[name] = off
                             if timing is not None:
                                 timing.count("put_ack_payload_bytes",len(data))
                             chunks += 1

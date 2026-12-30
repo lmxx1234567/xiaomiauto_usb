@@ -290,6 +290,16 @@ class TestBinaryFraming(unittest.TestCase):
             self.assertIn("--wide-binary requires",result.stderr)
             self.assertFalse((self.root/"cli-wide").exists())
 
+    def test_status_reuse_cli_rejects_without_wide_ssh_before_queue_creation(self):
+        result=subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+            "--queue",str(self.root/"cli-status"),"--inbox",str(self.root/"unused"),
+            "--signals",str(self.root/"unused-signals"),"--candidate-profile",str(self.root/"unused-profile"),
+            "--quota","10000000","--reserve","0","--local",str(self.nas),"--reuse-status"],
+            capture_output=True,text=True,env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
+        self.assertEqual(result.returncode,2)
+        self.assertIn("--reuse-status requires explicit wide binary SSH mode",result.stderr)
+        self.assertFalse((self.root/"cli-status").exists())
+
     def test_wide_request_requires_both_explicit_opt_ins(self):
         req=self.req("put",name="front.mp4",offset=0,data=b"x"*WIDE_BINARY_CHUNK)
         with self.assertRaises(ValueError):

@@ -63,13 +63,13 @@ class TestPersistentSession(unittest.TestCase):
                     return res
             yield Count()
 
-    def run_daemon(self, count, signs=None):
+    def run_daemon(self, count, signs=None, *, reuse_status=False):
         log = io.StringIO()
         with contextlib.redirect_stdout(log):
             run(self.q,Inbox(self.q,self.inbox,kind="fixture"),
                 signs or (lambda:self.signals),self.connect,
                 profile=None,quota=100000000,reserve=0,poll=.001,
-                iterations=count,reuse_ssh=True)
+                iterations=count,reuse_ssh=True,reuse_status=reuse_status)
         self.assertTrue(all(p.poll() is not None for p in self.starts))
         return [json.loads(line)["transfer"] for line in log.getvalue().splitlines()]
 
@@ -79,6 +79,134 @@ class TestPersistentSession(unittest.TestCase):
         self.assertEqual(len(self.starts),1)
         self.assertEqual(sum(op=="status" for _,op,_ in self.requests),3)
         self.assertEqual(self.q.status()["pending"],0)
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_reuses_only_acknowledged_adjacent_offsets(self):
+        self.stage()
+        self.assertEqual(self.run_daemon(4,reuse_status=True),["partial","partial","verified","idle"])
+        self.assertEqual(len(self.starts),1)
+        self.assertEqual(sum(op=="status" for _,op,_ in self.requests),1)
+        self.assertEqual(sum(op=="put" for _,op,_ in self.requests),36)
+        self.assertEqual(self.q.status()["usage"][0]["payload_attempted"],36*MAX_CHUNK)
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_lost_ack_invalidates_checkpoint_and_resumes(self):
+        self.stage(36)
+        def fail(op,res):
+            if op=="put" and len(self.starts)==1 and res["offset"]==17*MAX_CHUNK:
+                raise EOFError("lost response after reused status")
+        self.on_request=fail
+        self.assertEqual(self.run_daemon(4,reuse_status=True),["partial","transport_error","partial","verified"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,17*MAX_CHUNK)])
+        self.assertEqual(self.q.status()["usage"][0]["payload_attempted"],36*MAX_CHUNK)
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_noninteger_ack_invalidates_before_resuming(self):
+        self.stage(17)
+        def invalid(op,res):
+            if op=="put" and len(self.starts)==1 and res["offset"]==16*MAX_CHUNK:
+                res["offset"]=float(res["offset"])
+        self.on_request=invalid
+        self.assertEqual(self.run_daemon(2,reuse_status=True),["offset_changed","verified"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,16*MAX_CHUNK)])
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_external_offset_change_requires_fresh_status(self):
+        self.stage(36)
+        def truncate(op,res):
+            if op=="put" and len(self.starts)==1 and res["offset"]==16*MAX_CHUNK:
+                part=self.nas/"staging/demo/event/clip.mp4"
+                with part.open("r+b") as f:
+                    f.truncate(15*MAX_CHUNK)
+                    f.flush()
+                    os.fsync(f.fileno())
+        self.on_request=truncate
+        self.assertEqual(self.run_daemon(4,reuse_status=True),["partial","offset_changed","partial","verified"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,15*MAX_CHUNK)])
+        self.assertGreater(self.q.status()["usage"][0]["payload_attempted"],36*MAX_CHUNK)
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_policy_budget_change_requires_status(self):
+        self.stage(36)
+        def change(op,res):
+            if op=="put" and res["offset"]==16*MAX_CHUNK:
+                self.signals["payload_budget_bytes"]=8*MAX_CHUNK
+        self.on_request=change
+        self.assertEqual(self.run_daemon(5,reuse_status=True),["partial","partial","partial","verified","idle"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(1,16*MAX_CHUNK)])
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_corrupt_previously_acknowledged_bytes_never_publish(self):
+        self.stage(17)
+        def damage(op,res):
+            if op=="put" and len(self.starts)==1 and res["offset"]==16*MAX_CHUNK:
+                with (self.nas/"staging/demo/event/clip.mp4").open("r+b") as f:
+                    f.write(b"z")
+                    f.flush()
+                    os.fsync(f.fileno())
+        self.on_request=damage
+        self.assertEqual(self.run_daemon(4,reuse_status=True),["partial","corrupt","partial","verified"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,0)])
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_opt_in_hold_after_partial_forces_full_status(self):
+        self.stage(17)
+        def hold(op,res):
+            if op=="put" and len(self.starts)==1 and res["offset"]==16*MAX_CHUNK:
+                self.signals["thermal_headroom"]=False
+        self.on_request=hold
+        self.assertEqual(self.run_daemon(2,reuse_status=True),["partial","hold_thermal_headroom"])
+        self.signals["thermal_headroom"]=True
+        self.assertEqual(self.run_daemon(1,reuse_status=True),["verified"])
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,16*MAX_CHUNK)])
+        self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
+
+    def test_checkpoint_invalidation_during_borrow_cannot_resurrect(self):
+        with ReusableSession(self.connect,reuse_status=True)() as session:
+            epoch=session.status_epoch()
+            session.remember_status(epoch,"key",{"clip.mp4":1},MAX_CHUNK)
+            self.assertIsNotNone(session.take_status("key"))
+            self.assertIsNone(session.take_status("key"))
+            session.invalidate_status()
+            session.remember_status(epoch,"key",{"clip.mp4":1},MAX_CHUNK)
+            self.assertIsNone(session.take_status("key"))
+            current=session.status_epoch()
+            session.remember_status(current,"key",{"clip.mp4":1},MAX_CHUNK)
+            self.assertIsNone(session.take_status("different-key"))
+            self.assertIsNone(session.take_status("key"))
+            session.close()
+
+    def test_opt_in_scanner_interrupt_after_cache_take_sends_no_frame(self):
+        self.stage(17)
+        session=ReusableSession(self.connect,reuse_status=True)
+        self.addCleanup(session.close)
+        with session() as t:
+            self.assertEqual(self.q.transfer(t,quota=100000000,allow=True,
+                permit=lambda:"ready"),"partial")
+        before=len(self.requests)
+        checks=0
+        def interrupt():
+            nonlocal checks
+            checks+=1
+            if checks==2:
+                session.invalidate_status()
+            return "ready"
+        with session() as t:
+            self.assertEqual(self.q.transfer(t,quota=100000000,allow=True,
+                permit=interrupt),"capture_deferred")
+        self.assertEqual(len(self.requests),before)
+        session.close()
+        with session() as t:
+            self.assertEqual(self.q.transfer(t,quota=100000000,allow=True,
+                permit=lambda:"ready"),"verified")
+        self.assertEqual([(sid,reply["offsets"]["clip.mp4"]) for sid,op,reply in self.requests
+                          if op=="status"],[(1,0),(2,16*MAX_CHUNK)])
         self.assertEqual(verify(self.nas/"archive/demo/event"),self.body)
 
     def test_empty_queue_or_policy_hold_opens_no_process(self):
