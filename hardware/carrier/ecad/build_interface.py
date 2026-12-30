@@ -10,7 +10,10 @@ from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, efuse_symbol, FUSE, BARE, buck_symbol, BUCK, BUCK_PINS
 from vbus_data import PARTS as VBUS_PARTS, CUSTOM as VBUS_CUSTOM, native_symbol as vbus_symbol
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS
+from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM as CONTROL_BOTTOM
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS
+BARE=BARE|CONTROL_BARE
+BOTTOM=BOTTOM|CONTROL_BOTTOM
 stock_native_symbol=stock_symbol
 def stock_symbol(n):
     if n in VBUS_CUSTOM: return vbus_symbol(n,True)
@@ -27,6 +30,8 @@ def pin_positions(n):
 root=Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300
+from nc_dispositions import check as check_nc
+check_nc(rows)
 def u():
     u.i+=1
     return str(uuid.uuid5(uuid.NAMESPACE_URL,'xiaomiauto-usb/carrier/'+str(u.i)))
@@ -54,7 +59,7 @@ def symbol(c,embedded=False):
     a.append('))')
     return '\n'.join(a)
 (root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n'+efuse_symbol()+'\n'+buck_symbol()+'\n'+'\n'.join(vbus_symbol(n) for n in VBUS_CUSTOM)+'\n)\n')
-(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")))\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")) (lib (name "Transistor_FET")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Transistor_FET.kicad_sym")(options "")(descr "KiCad FET symbols")) (lib (name "Switch")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym")(options "")(descr "KiCad switch symbols")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
     ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (20, 36)),
@@ -88,6 +93,9 @@ for c,(cx,cy) in enumerate(centers,1):
         if int(r['connector'])!=c or r['allocation_candidate']=='review_unused': continue
         pin=int(r['physical_pin']); sign=-1 if pin%2 else 1
         x=cx+sign*50.8; y=cy-(62.23-2.54*((pin-1)//2))
+        if r['allocation_candidate']=='nc_external':
+            s.append(f'(no_connect (at {x:.2f} {y:.2f}) (uuid {u()}))')
+            continue
         end=x+sign*6.35
         s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {end:.2f} {y:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
         how='right' if sign==-1 else 'left'
@@ -118,6 +126,12 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     if ref.startswith(("C","R")):
         rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
         justify="(justify left)"
+    elif ref=="Q1":
+        rx,ry,vx,vy=cx+10.16,cy-2.54,cx+10.16,cy
+        justify="(justify left)"
+    elif ref=="SW1":
+        rx,ry,vx,vy=cx,cy-12.7,cx,cy-10.16
+        justify=""
     elif ref=="U6":
         rx,ry,vx,vy=cx+13.97,cy-13.97,cx+13.97,cy-11.43
         justify="(justify left)"
@@ -166,8 +180,9 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
         orient=90 if (ref=="U1" and dy<0) or (ref=="U5" and dy>0) else 180 if dx<0 else 0
         justify="right" if dx<0 else "left"
         s.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {orient}) (effects (font (size 1 1)) (justify {justify} bottom)) (uuid {u()}))')
-s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; NC marks are intentional omitted lanes; other unallocated pins remain open pending review." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(text "USB VBUS sense only - independent supply; never connect to the appliance 5 V input" (at 850.9 228.6 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+s.append(f'(text "Module presence and service controls - no live module/SSD removal; UART only powered 3.3 V TTL" (at 30.48 624.84 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
 
@@ -210,7 +225,7 @@ for c,(x,y,angle) in enumerate(positions,1):
     pads={int(p.GetNumber()):p for p in f.Pads()};assert set(pads)==set(range(1,101))
     for r in rows:
         if int(r["connector"])!=c:continue
-        net=singleton[f"J{c}",r["physical_pin"]] if r["allocation_candidate"]=="review_unused" else "/"+r["reference_net"]
+        net=singleton[f"J{c}",r["physical_pin"]] if r["allocation_candidate"] in ("review_unused","nc_external") else "/"+r["reference_net"]
         assign(pads[int(r["physical_pin"])],net)
 for ref,value,lcsc,n1,n2,(x,y) in passive_parts:
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/Resistor_SMD.pretty','R_0402_1005Metric')
@@ -226,6 +241,9 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     if ref in BARE:f.SetAttributes(f.GetAttributes()|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     if ref in BOTTOM:f.Flip(f.GetPosition(),False)
     f.SetOrientationDegrees(angle)
+    if ref in CONTROL_BARE:
+        f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)))
+        f.Reference().SetTextThickness(mm(.1))
     if ref=="R31": f.Reference().SetPosition(xy(x+3.1,y))
     if ref=="C30":
         f.Reference().SetPosition(xy(x-2.5,y+.5))

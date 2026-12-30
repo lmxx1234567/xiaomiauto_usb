@@ -17,8 +17,20 @@ for ft,fb,i in product((.98,1.02),(.98,1.02),(-.1e-6,.1e-6)):
 for name,vals in ranges.items():
     print(f"{name:8}: {min(vals):.3f}–{max(vals):.3f} V")
 assert min(ranges["OV rise"])>5.07 and max(ranges["UV rise"])<5.03
+# U3 uses a 10x lower impedance divider switched by Q1 presence gate.
+# Same 2% bounds, independent input leakage, gate on-drop negligible
+# at divider current but not assumed for actual board measurement.
+module_uv=[]
+for ft,fb,i,v in product((.98,1.02),(.98,1.02),(-.1e-6,.1e-6),(1.183,1.223)):
+    module_uv.append(v*(1+56000*ft/(20000*fb))+i*56000*ft)
+print(f"Module gated UV rise: {min(module_uv):.3f}–{max(module_uv):.3f} V before Q1 drop.")
+# AO3401A max IDSS 5uA at 55 C; high-temperature 10uA is
+# explicitly an engineering screening assumption, not a guarantee.
+print(f"Module absent Q1 10uA leakage screen: UVLO <={10e-6*20400+.1e-6*20400:.3f} V; verify hot leakage.")
+assert max(module_uv)<4.85
+assert 10.1e-6*20400<.3
 print(f"Nominal UV rise={1.2*(1+RT/RUV):.3f} V; OV rise={1.2*(1+RT/ROV):.3f} V")
-print(f"Maximum reverse 5.1 V current per input divider, top resistor only: {5.1/(RT*.98)*1e6:.2f} uA.")
+print(f"Maximum reverse 5.1 V current per 560k input divider, top resistor only: {5.1/(RT*.98)*1e6:.2f} uA.")
 # TI Eq.17 typ coefficient. The 1.34 A branch is a provisional limit,
 # not guaranteed 1.8 A connector capacity, nor instantaneous trip.
 main_i=3334/750

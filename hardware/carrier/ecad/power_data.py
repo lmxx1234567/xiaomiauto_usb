@@ -48,12 +48,13 @@ PARTS=[
     ("U2",FUSE,FUSE_FP,"TPS259474LRPWR","C2864845",(127,458.47),(91,8,0),pins("IN","EVT_5V_RAW","SYS_5V_PROTECTED")),
     ("U3",FUSE,FUSE_FP,"TPS259474LRPWR","C2864845",(441.96,458.47),(73,8,0),pins("SOM","SYS_5V_PROTECTED","+5V_INPUT")),
 ]
-# Independent dividers: 560k/200k UV and 560k/160k OV, nominal 4.56/5.4 V;
+# Independent dividers: 560k/200k main UV, 56k/20k module UV,
+# 560k/160k OV, nominal 4.56/5.4 V. Q1 gates the module UV divider;
 # resistor tolerances, leakage and actual power-source range must be checked.
 for index,(prefix,src,base,board_x) in enumerate([("IN","EVT_5V_RAW",190.5,91),("SOM","SYS_5V_PROTECTED",505.46,73)]):
     for j,(val,code,n1,n2) in enumerate([
-        ("560k 1%","C413121",src,prefix+"_UV"),
-        ("200k 1%","C25764",prefix+"_UV","GND"),
+        ("560k 1%" if index==0 else "56k 1%","C413121" if index==0 else "C114756",src if index==0 else "SOM_UV_SENSE_SUPPLY",prefix+"_UV"),
+        ("200k 1%" if index==0 else "20k 1%","C25764" if index==0 else "C93942",prefix+"_UV","GND"),
         ("160k 1%","C481956",prefix+"_OV","GND"),
         ("750R 1%" if index==0 else "2.49k 1%","C854422" if index==0 else "C25884",prefix+"_ILM","GND"),
     ]):

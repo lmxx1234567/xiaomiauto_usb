@@ -5,7 +5,10 @@ from usb_data import PARTS as USB_PARTS
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, BARE
 from vbus_data import PARTS as VBUS_PARTS
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS
+from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM as CONTROL_BOTTOM
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS
+BARE=BARE|CONTROL_BARE
+BOTTOM=BOTTOM|CONTROL_BOTTOM
 root=pathlib.Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300 and len({(r['connector'],r['physical_pin']) for r in rows})==300
@@ -18,12 +21,14 @@ with tempfile.TemporaryDirectory() as tmp:
             nets[n.get('ref'),n.get('pin')]=net.get('name')
     board=pcbnew.LoadBoard(str(root/'carrier.kicad_pcb'))
     assert board.GetCopperLayerCount()==4
+    from nc_dispositions import check as check_nc
+    nc=check_nc(rows)
     assigned=0
     for r in rows:
         ref='J'+r['connector'];pin=r['physical_pin']
         pad=board.FindFootprintByReference(ref).FindPadByNumber(pin)
         assert pad is not None
-        if r['allocation_candidate']=='review_unused':
+        if r['allocation_candidate'] in ('review_unused','nc_external'):
             assert pad.GetNetname().replace("{slash}","/")==nets[ref,pin] and nets[ref,pin].startswith('unconnected-')
         else:
             assert pad.GetNetname().replace("{slash}","/")==nets[ref,pin]=='/'+r['reference_net']
@@ -50,9 +55,9 @@ with tempfile.TemporaryDirectory() as tmp:
             if net is None:
                 assert actual.startswith("unconnected-") and p.GetNetname().replace("{slash}","/")==actual,(ref,num,actual)
             else:
-                assert actual==p.GetNetname()=="/"+net,(ref,num,actual)
+                assert actual==p.GetNetname().replace("{slash}","/")=="/"+net,(ref,num,actual)
     print(f"USB, NVMe and power block parity: {len(PARTS)} components, {sum(len(p[-1]) for p in PARTS)} logical pins.")
-    print(f"Interface contact parity: 300 physical pads, {assigned} candidate net assignments; {300-assigned} unresolved. NOT a fabrication check.")
+    print(f"Interface contact parity: 300 physical pads, {assigned} candidate net assignments; {nc} intentionally unconnected, {300-assigned-nc} unresolved. NOT a fabrication check.")
     # Independent datasheet/reference check for USB2, including polarity
     # and winding continuity through the physical contact number pairs.
     # Do not infer the paths from the generator's PARTS table.
@@ -126,7 +131,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("U3","1","SOM_UV"),("U3","2","SOM_OV"),("U3","9","SOM_ILM"),("U3","7","SOM_DVDT"),
         ("R13","1","EVT_5V_RAW"),("R13","2","IN_UV"),("R14","1","IN_UV"),("R14","2","GND"),
         ("R24","1","EVT_5V_RAW"),("R24","2","IN_OV"),("R15","1","IN_OV"),("R15","2","GND"),
-        ("R17","1","SYS_5V_PROTECTED"),("R17","2","SOM_UV"),("R18","1","SOM_UV"),("R18","2","GND"),
+        ("R17","1","SOM_UV_SENSE_SUPPLY"),("R17","2","SOM_UV"),("R18","1","SOM_UV"),("R18","2","GND"),
         ("R25","1","SYS_5V_PROTECTED"),("R25","2","SOM_OV"),("R19","1","SOM_OV"),("R19","2","GND"),
         ("D4","1","SYS_5V_PROTECTED"),("D4","2","GND"),
         ("D5","1","+5V_INPUT"),("D5","2","GND"),
@@ -195,4 +200,48 @@ with tempfile.TemporaryDirectory() as tmp:
         f=board.FindFootprintByReference(ref)
         assert f.GetAttributes()&pcbnew.FP_EXCLUDE_FROM_BOM
         assert f.GetAttributes()&pcbnew.FP_EXCLUDE_FROM_POS_FILES
+    # Independently verify module presence circuitry and exact contacts of
+    # internal service pads and GPIO-controlled UI, including passive-only
+    # service and absence of any permanent boot-strap grounding.
+    exact={
+        "/CM4_PWR_TEST":{("J3","92"),("R33","2")},
+        "/SOM_PRESENT_GATE":{("Q1","1"),("R32","2"),("R33","1")},
+        "/SOM_UV_SENSE_SUPPLY":{("Q1","3"),("R17","1")},
+        "/GPIO1_C1":{("J1","30"),("R34","2"),("R35","1"),("C34","1")},
+        "/UI_BUTTON_SWITCH":{("R35","2"),("SW1","1"),("D6","1")},
+        "/NPWR_LED":{("J1","95"),("R36","1")},
+        "/PI_NLED_ACTIVITY":{("J1","21"),("R37","1")},
+        "/SPI2_MOSI_M1":{("J1","28"),("R38","1")},
+        "/UART0_TX_M0_DEBUG":{("J1","55"),("TP4","1")},
+        "/UART0_RX_M0_DEBUG":{("J1","51"),("TP5","1")},
+        "/MASKROM":{("J1","93"),("TP6","1")},
+        "/SARADC_VIN1_KEY/RECOVERY":{("J1","89"),("TP7","1")},
+        "/PWRON_L":{("J1","99"),("TP8","1")},
+        "/RESET_L":{("J1","92"),("TP9","1")},
+    }
+    for name,endpoints in exact.items():
+        assert {k for k,n in nets.items() if n==name}==endpoints,name
+    assert nets["Q1","2"]==nets["R32","1"]=="/SYS_5V_PROTECTED"
+    assert nets["R34","1"]=="/GPIO_VREF"
+    assert all(nets[k]=="/GND" for k in (("SW1","2"),("D6","2"),("C34","2"),("TP3","1")))
+    f=board.FindFootprintByReference("SW1")
+    for i,y in (("1",-1.075),("2",1.075)):
+        pads=[p for p in f.Pads() if p.GetNumber()==i]
+        assert len(pads)==2
+        assert {tuple(p.GetPosition()-f.GetPosition()) for p in pads}=={(mm(-2.075),mm(y)),(mm(2.075),mm(y))}
+        assert all(p.GetSize()==pcbnew.VECTOR2I(mm(1.05),mm(.65)) for p in pads)
+    for i,label in enumerate(("POWER","RECORD","SYNC")):
+        ref=f"D{7+i}"
+        f=board.FindFootprintByReference(ref)
+        assert nets[ref,"1"]=="/GND" and nets[ref,"2"]==nets[f"R{36+i}","2"]==f"/LED_{label}_A"
+        for n,x in (("1",-.75),("2",.75)):
+            p=f.FindPadByNumber(n)
+            assert p.GetPosition()-f.GetPosition()==pcbnew.VECTOR2I(mm(x),0)
+            assert p.GetSize()==pcbnew.VECTOR2I(mm(.8),mm(.8))
+    for ref in CONTROL_BARE:
+        f=board.FindFootprintByReference(ref)
+        p=f.FindPadByNumber("1")
+        assert p.IsOnLayer(pcbnew.B_Cu) and not p.IsOnLayer(pcbnew.F_Cu)
+        assert not p.IsOnLayer(pcbnew.B_Paste)
+    print("Internal service and UI: exact physical contacts, passive boot/recovery, presence, switch pairs and LED land/polarity verified.")
     print("Independent power path: source isolation, two protected branches, module pins, SSD enable/regulator and RPW geometry checked.")
