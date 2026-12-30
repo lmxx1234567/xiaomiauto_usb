@@ -71,7 +71,8 @@ original pending event. Verify that appliance identity, Wi-Fi and NAS pairing
 are unchanged, and A's receipts/cursors cannot authorize B cleanup or skip B
 data. Missing, unrecognized or failing media must retain pending status, not
 appear empty. No automatic formatting or hot-swap qualification. Repeat on
-authorized physical media before final hardware release.
+authorized physical media before final hardware release. See the
+[offline reference fixture](media-service.md).
 
 ### T05 — Receiver and restore
 
