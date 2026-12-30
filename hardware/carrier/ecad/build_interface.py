@@ -1,0 +1,97 @@
+"""Generate the initial editable connector/schematic/placement baseline.
+
+The 300 physical contacts and proposed allocations come from cm4-contacts.csv.
+Unresolved pins are deliberately not marked NC. Do not export for manufacture.
+"""
+import csv,uuid,json,sys
+from pathlib import Path
+import pcbnew
+
+root=Path(__file__).resolve().parent
+rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
+assert len(rows)==300
+def u():
+    u.i+=1
+    return str(uuid.uuid5(uuid.NAMESPACE_URL,'xiaomiauto-usb/carrier/'+str(u.i)))
+u.i=0
+q=lambda x: json.dumps(str(x),ensure_ascii=False)
+fp_name="Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm"
+def symbol(c,embedded=False):
+    n=f'CM4_C{c}'
+    full='Carrier:'+n if embedded else n
+    a=[f'(symbol {q(full)} (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)',
+       '(property "Reference" "J" (at 0 66.04 0) (effects (font (size 1.27 1.27))))',
+       f'(property "Value" {q(n)} (at 0 -66.04 0) (effects (font (size 1.27 1.27))))',
+       f'(property "Footprint" {q(fp_name)} (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+       '(property "Datasheet" "https://docs.radxa.com/en/som/cm/cm4/download" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+       f'(symbol "{n}_0_1" (rectangle (start -43.18 64.77) (end 43.18 -64.77) (stroke (width 0.254) (type default)) (fill (type background))))',
+       f'(symbol "{n}_1_1"']
+    for r in rows:
+        if int(r['connector'])!=c: continue
+        p=int(r['physical_pin'])
+        x=-50.8 if p%2 else 50.8
+        y=62.23-2.54*((p-1)//2)
+        angle=0 if p%2 else 180
+        # Passive until exact SoM electrical domains/directions are reviewed.
+        a.append(f'(pin passive line (at {x} {y:.2f} {angle}) (length 7.62) (name {q(r["reference_net"])} (effects (font (size 1.0 1.0)))) (number "{p}" (effects (font (size 1.0 1.0)))))')
+    a.append('))')
+    return '\n'.join(a)
+(root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n)\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")))\n')
+page=u()
+s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A2")',
+   '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
+   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),')']
+centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
+symbol_ids={}
+for c,(cx,cy) in enumerate(centers,1):
+    sid=u()
+    symbol_ids[c]=sid
+    s.append(f'(symbol (lib_id "Carrier:CM4_C{c}") (at {cx} {cy} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {sid})'
+             f'(property "Reference" "J{c}" (at {cx} {cy-67.31:.2f} 0) (effects (font (size 1.5 1.5))))'
+             f'(property "Value" "CM4_C{c}" (at {cx} {cy+67.31:.2f} 0) (effects (font (size 1.5 1.5))))'
+             f'(property "Footprint" {q(fp_name)} (at {cx} {cy} 0) (effects (font (size 1.0 1.0)) (hide yes)))'
+             f'(property "Datasheet" "https://docs.radxa.com/en/som/cm/cm4/download" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+             + ''.join(f'(pin "{i}" (uuid {u()}))' for i in range(1,101))
+             +f'(instances (project "carrier" (path "/{page}" (reference "J{c}") (unit 1)))))')
+    for r in rows:
+        if int(r['connector'])!=c or r['allocation_candidate']=='review_unused': continue
+        pin=int(r['physical_pin']); sign=-1 if pin%2 else 1
+        x=cx+sign*50.8; y=cy-(62.23-2.54*((pin-1)//2))
+        end=x+sign*6.35
+        s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {end:.2f} {y:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
+        how='right' if sign==-1 else 'left'
+        a=180 if sign==-1 else 0
+        s.append(f'(label {q(r["reference_net"])} (at {end:.2f} {y:.2f} {a}) (effects (font (size 1 1)) (justify {how} bottom)) (uuid {u()}))')
+s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+s.append(f'(sheet_instances (path "/" (page "1"))))')
+(root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
+
+board=pcbnew.BOARD()
+board.SetCopperLayerCount(4)
+mm=pcbnew.FromMM
+origin=(100,100)
+def xy(x,y):return pcbnew.VECTOR2I(mm(origin[0]+x),mm(origin[1]+y))
+for a,b in [((0,0),(110,0)),((110,0),(110,60)),((110,60),(0,60)),((0,60),(0,0))]:
+    line=pcbnew.PCB_SHAPE();line.SetShape(pcbnew.SHAPE_T_SEGMENT);line.SetStart(xy(*a));line.SetEnd(xy(*b));line.SetLayer(pcbnew.Edge_Cuts);line.SetWidth(mm(.05));board.Add(line)
+positions=[(30.99,7.93,180),(30.99,41.99,180),(9.47,24.88,270)]
+net_objs={}
+for c,(x,y,angle) in enumerate(positions,1):
+    f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/Connector_Hirose_DF40.pretty',fp_name.split(':')[1])
+    f.SetFPID(pcbnew.LIB_ID('Connector_Hirose_DF40',fp_name.split(':')[1]))
+    f.SetReference(f'J{c}');f.SetValue('DF40C-100DS-0.4V(51)'); link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(symbol_ids[c]));f.SetPath(link);f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
+    pads={int(p.GetNumber()):p for p in f.Pads()};assert set(pads)==set(range(1,101))
+    for r in rows:
+        if int(r['connector'])!=c or r['allocation_candidate']=='review_unused':continue
+        net='/'+r['reference_net']
+        if net not in net_objs:
+            net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
+        pads[int(r['physical_pin'])].SetNet(net_objs[net])
+# Module hole positions are a provisional mechanical screen from reference carrier.
+for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
+    f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm')
+    f.SetFPID(pcbnew.LIB_ID('MountingHole','MountingHole_2.7mm'));f.SetReference(f'H{idx}');f.SetValue('M2.5 provisional hole');f.SetPosition(xy(x,y));board.Add(f)
+for label,x,y in [('ENGINEERING DRAFT: NOT FOR FABRICATION',55,56),('CM4 fixed thermal face',35,27),('PCB 110 x 60 / 4-layer cost candidate',55,3)]:
+    t=pcbnew.PCB_TEXT(board);t.SetText(label);t.SetLayer(pcbnew.Dwgs_User);t.SetPosition(xy(x,y));t.SetTextSize(pcbnew.VECTOR2I(mm(1),mm(1)));t.SetTextThickness(mm(.15));board.Add(t)
+pcbnew.SaveBoard(str(root/'carrier.kicad_pcb'),board)
+print('Created native KiCad schematic, symbol library and four-layer mechanical PCB; 300 CM4 contacts,',len(net_objs),'provisional nets.')
