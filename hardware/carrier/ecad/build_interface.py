@@ -11,7 +11,9 @@ from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, efuse_symbol, FUSE, BARE, buck_symbol, BUCK, BUCK_PINS
 from vbus_data import PARTS as VBUS_PARTS, CUSTOM as VBUS_CUSTOM, native_symbol as vbus_symbol
 from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM as CONTROL_BOTTOM
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS
+from oled_data import PARTS as OLED_PARTS, CUSTOM as OLED_CUSTOM, SILK as OLED_SILK
+VBUS_CUSTOM.update(OLED_CUSTOM)
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS+OLED_PARTS
 BARE=BARE|CONTROL_BARE
 BOTTOM=BOTTOM|CONTROL_BOTTOM
 stock_native_symbol=stock_symbol
@@ -126,16 +128,16 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     if ref.startswith(("C","R")):
         rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
         justify="(justify left)"
-    elif ref=="Q1":
+    elif ref in ("Q1","Q2"):
         rx,ry,vx,vy=cx+10.16,cy-2.54,cx+10.16,cy
         justify="(justify left)"
     elif ref=="SW1":
         rx,ry,vx,vy=cx,cy-12.7,cx,cy-10.16
         justify=""
-    elif ref=="U6":
+    elif ref in ("U6","U9"):
         rx,ry,vx,vy=cx+13.97,cy-13.97,cx+13.97,cy-11.43
         justify="(justify left)"
-    elif ref in ("U2","U3","U4","U5"):
+    elif ref in ("U2","U3","U4","U5","U7","U8"):
         rx,ry,vx,vy=cx,cy-12.7,cx,cy-10.16
         justify=""
     elif ref in BARE:
@@ -146,6 +148,9 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
         justify=""
     elif ref=="L1":
         rx,ry,vx,vy=cx,cy-6.35,cx,cy+6.35
+        justify=""
+    elif ref=="J6":
+        rx,ry,vx,vy=cx,cy-25.4,cx,cy-22.86
         justify=""
     elif ref=="J5":
         rx,ry,vx,vy=cx+40.64,cy-50.8,cx+40.64,cy-48.26
@@ -251,7 +256,9 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
         f.Reference().SetTextThickness(mm(.1))
     if ref.startswith("R") and int(ref[1:])>=13:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
-    mechanical={"MP1","MP2"} if ref=="J5" else set()
+    if ref in OLED_SILK:
+        f.Reference().SetPosition(xy(*OLED_SILK[ref]));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
+    mechanical={"MP1","MP2"} if ref=="J5" else {"MP"} if ref=="J6" else set()
     assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins)|mechanical,ref
     for p in f.Pads():
         if not p.GetNumber():

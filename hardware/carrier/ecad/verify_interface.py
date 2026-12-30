@@ -6,7 +6,8 @@ from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, BARE
 from vbus_data import PARTS as VBUS_PARTS
 from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM as CONTROL_BOTTOM
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS
+from oled_data import PARTS as OLED_PARTS
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS+OLED_PARTS
 BARE=BARE|CONTROL_BARE
 BOTTOM=BOTTOM|CONTROL_BOTTOM
 root=pathlib.Path(__file__).resolve().parent
@@ -40,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
     print("Strap endpoint parity: 2 components, 4 pads.")
     for ref,_,_,_,_,_,_,pins in PARTS:
         f=board.FindFootprintByReference(ref)
-        mechanical={"MP1","MP2"} if ref=="J5" else set()
+        mechanical={"MP1","MP2"} if ref=="J5" else {"MP"} if ref=="J6" else set()
         assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins)|mechanical
         for p in f.Pads():
             num=p.GetNumber()
@@ -245,3 +246,5 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not p.IsOnLayer(pcbnew.B_Paste)
     print("Internal service and UI: exact physical contacts, passive boot/recovery, presence, switch pairs and LED land/polarity verified.")
     print("Independent power path: source isolation, two protected branches, module pins, SSD enable/regulator and RPW geometry checked.")
+    from check_oled import check as check_oled
+    check_oled(board,nets)
