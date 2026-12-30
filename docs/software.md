@@ -433,3 +433,34 @@ future default change.
 
 For native-language component profiling, see the [native file/frame benchmark](../bench/native_io/README.md).
 It excludes transport and durability operations; the results cannot qualify the native data plane or change the default sender.
+
+### Adjacent status reuse (explicit experiment)
+
+`--reuse-status` is an independent opt-in for the wide binary pinned SSH
+bench only (requires `--ssh --large-chunks --binary-frames --wide-binary`).
+Normally each bounded tick requests STATUS, which syncs every existing part
+and its directory tree. This experiment keeps one in-memory, one-use offset
+checkpoint after a healthy partial tick, using the last validated STATUS and
+only exact receiver acknowledgements for subsequent PUTs. It is bound to the
+same manifest, budget, frame mode, quota period and still-live borrowed SSH
+process. A missed/changed/invalid response, policy hold or capture priority,
+adapter failure, expiry, new session, or changed checkpoint key prevents
+reuse. Scanner interruptions invalidate the checkpoint without cancelling
+in-flight requests. No offsets are saved to disk or shared between sessions.
+
+Every transmitted PUT and COMMIT is still individually checked by policy,
+precharged durably before transmission, and processed by the unchanged
+receiver. The receiver validates the expected offset and syncs data before
+acknowledgement; an offset mismatch forces reconciliation. Independent full
+file SHA-256, receiver durability, receipt verification, and source retention
+remain mandatory. No new control message, expanded tick, or default change.
+The optional timing log counts `status_reused` and actual `request_status`;
+compare the same payload, receiver and mode against the default control.
+For an isolated matched file/subprocess comparison with independent restore:
+
+```sh
+python3 -m bench.binary_framing compare --status-reuse --size-mib 128 --repeats 3
+```
+
+Loopback results are a protocol comparison, not vehicle or concurrent
+archive goodput qualification.

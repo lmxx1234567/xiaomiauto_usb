@@ -124,21 +124,24 @@ class Inbox:
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None,parallel=False,capture_signals=None,priority_stage=False,binary_frames=False,wide_binary=False):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None,parallel=False,capture_signals=None,priority_stage=False,binary_frames=False,wide_binary=False,reuse_status=False):
     if type(wide_binary) is not bool or (wide_binary and not (binary_frames is True and large_chunks is True)):
         raise ValueError("wide binary requires binary frames and large chunks")
     if type(binary_frames) is not bool or poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
     if priority_stage and (not parallel or profile is None):
         raise ValueError("priority stage requires parallel candidate scans")
+    if reuse_status and not reuse_ssh:
+        raise ValueError("status reuse requires the bounded persistent session")
     if parallel:
         if capture_signals is None:
             raise ValueError("parallel capture requires an independent signals provider")
         return run_parallel(queue,inbox,signals,capture_signals,connect,profile=profile,
                             quota=quota,reserve=reserve,poll=poll,iterations=iterations,
                             reuse_ssh=reuse_ssh,large_chunks=large_chunks,timing_log=timing_log,
-                            priority_stage=priority_stage,binary_frames=binary_frames,wide_binary=wide_binary)
-    session = ReusableSession(connect) if reuse_ssh else None
+                            priority_stage=priority_stage,binary_frames=binary_frames,wide_binary=wide_binary,
+                            reuse_status=reuse_status)
+    session = ReusableSession(connect,reuse_status=reuse_status) if reuse_ssh else None
     if session is not None:
         connect = session
 
@@ -211,7 +214,7 @@ class CaptureDeferred(Exception):
 
 
 def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,reserve,
-                 poll,iterations,reuse_ssh,large_chunks,timing_log,priority_stage=False,binary_frames=False,wide_binary=False):
+                 poll,iterations,reuse_ssh,large_chunks,timing_log,priority_stage=False,binary_frames=False,wide_binary=False,reuse_status=False):
     """Opt-in P1: one scanner, one uploader, same existing durability locks.
 
     Scanner owns its SQLite connection, pinned view and cursor. Uploader owns
@@ -225,7 +228,7 @@ def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,res
     wake=threading.Event()
     failures=[]
     output_lock=threading.Lock()
-    session=ReusableSession(connect) if reuse_ssh else None
+    session=ReusableSession(connect,reuse_status=reuse_status) if reuse_ssh else None
     if session is not None:
         connect=session
 
@@ -255,6 +258,8 @@ def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,res
             def prioritize():
                 check()
                 stage.set()
+                if reuse_status and session is not None:
+                    session.invalidate_status()
 
             def applied():
                 stage.clear()
@@ -267,6 +272,8 @@ def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,res
                 try:
                     check()
                     provider_ready.clear()
+                    if reuse_status and session is not None:
+                        session.invalidate_status()
                     with phase(scanner.timing,"capture_window"), source.next() as snapshot:
                         provider_ready.set()
                         wake.set()
@@ -281,9 +288,13 @@ def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,res
                             consumed=True
                 except CaptureDeferred:
                     provider_ready.clear()
+                    if reuse_status and session is not None:
+                        session.invalidate_status()
                     result["transfer"]="capture_deferred"
                 except SnapshotMountUnavailable as exc:
                     provider_ready.clear()
+                    if reuse_status and session is not None:
+                        session.invalidate_status()
                     reason=str(exc)
                     if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
                         reason="snapshot_mount_unavailable"
@@ -396,6 +407,8 @@ def main():
                    help="bench opt-in: binary requests to an explicitly configured restricted SSH receiver")
     p.add_argument("--wide-binary",action="store_true",
                    help="bench-only: opt in to 4 MiB binary PUT, same tick budget; requires binary and large chunks")
+    p.add_argument("--reuse-status",action="store_true",
+                   help="bench-only: reuse exact acknowledged offsets on adjacent wide binary SSH ticks")
     p.add_argument("--timing-log",type=Path,
                    help="bench opt-in: new private bounded aggregate JSONL timing log")
     p.add_argument("--proof-key-file",type=Path,
@@ -416,6 +429,8 @@ def main():
         p.error("--binary-frames requires an explicitly configured SSH receiver")
     if a.wide_binary and not (a.binary_frames and a.large_chunks and a.ssh):
         p.error("--wide-binary requires --binary-frames, --large-chunks and SSH")
+    if a.reuse_status and not (a.wide_binary and a.binary_frames and a.large_chunks and a.ssh):
+        p.error("--reuse-status requires explicit wide binary SSH mode")
     if a.priority_stage and not a.parallel:
         p.error("--priority-stage requires --parallel")
     if a.proof_key_file is not None and a.timing_log is None:
@@ -449,7 +464,8 @@ def main():
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
             quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh),
             large_chunks=a.large_chunks,timing_log=timing_log,parallel=a.parallel,
-            capture_signals=capture_signals,priority_stage=a.priority_stage,binary_frames=a.binary_frames,wide_binary=a.wide_binary)
+            capture_signals=capture_signals,priority_stage=a.priority_stage,binary_frames=a.binary_frames,wide_binary=a.wide_binary,
+            reuse_status=a.reuse_status)
     finally:
         if timing_log is not None:
             timing_log.close()

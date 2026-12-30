@@ -60,6 +60,6 @@ def iteration(queue, signals, snapshots, connect, *, quota, reserve, max_chunks=
                 result=queue.transfer(transport,quota=quota,allow=True,max_chunks=max_chunks,
                                       permit=permit,payload_limit=budget,large_chunks=large_chunks,
                                       binary_frames=binary_frames,wide_binary=wide_binary)
-    if result.startswith(("hold_","unknown_")) or result=="budget_empty":
+    if result.startswith(("hold_","unknown_")) or result in ("budget_empty","capture_deferred"):
         policy={"mode":"defer","reason":result,"payload_bytes":0}
     return {"capture":capture,"transfer":result,"policy":policy}

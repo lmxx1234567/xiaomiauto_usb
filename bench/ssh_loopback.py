@@ -296,7 +296,50 @@ LogLevel ERROR
                     assert verify(wide_nas/"archive"/"demo"/"wide-daemon-event")==wide_body
                 finally:
                     q.db.close()
+                # Adjacent-tick STATUS experiment on the same pinned wide
+                # receiver. Serial scheduling isolates only the request count.
+                status_counts={}
+                for mode in ("control","reuse"):
+                    qdir=root/("status-"+mode+"-queue")
+                    target=root/("status-"+mode+"-nas")
+                    q=Queue(qdir)
+                    q.observe(wide_event.parent,"one")
+                    assert q.observe(wide_event.parent,"two")["staged"]==1
+                    q.db.close()
+                    framing_connect("wide",target)
+                    timing_path=root/("status-"+mode+"-timing.jsonl")
+                    signals_path.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
+                    extra=["--reuse-status"] if mode=="reuse" else []
+                    subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+                        "--queue",str(qdir),"--inbox",str(inbox),"--snapshot-kind","fixture",
+                        "--signals",str(signals_path),"--candidate-profile",
+                        str(repo/"contracts/examples/micam-candidate-profile.json"),
+                        "--quota","40000000","--reserve","0","--poll",".02","--iterations","4",
+                        "--ssh","127.0.0.1","--ssh-port",str(port),"--known-hosts",str(known),
+                        "--identity",str(client),"--user",user,"--large-chunks","--binary-frames",
+                        "--wide-binary","--timing-log",str(timing_path),*extra],
+                        capture_output=True,text=True,check=True,timeout=30,
+                        env=os.environ|{"PYTHONPATH":str(repo)})
+                    ticks=[json.loads(line) for line in timing_path.read_text().splitlines()]
+                    assert [r["transfer"] for r in ticks]==["partial","partial","verified","idle"]
+                    assert [r["counters"].get("put_ack_payload_bytes",0) for r in ticks]==[4*1024*1024,4*1024*1024,7,0]
+                    statuses=sum(r["phases"].get("request_status",{}).get("count",0) for r in ticks)
+                    reused=sum(r["counters"].get("status_reused",0) for r in ticks)
+                    assert (statuses,reused)==((1,2) if mode=="reuse" else (3,0))
+                    q=Queue(qdir)
+                    try:
+                        usage=q.status()["usage"][0]
+                        assert q.status()["verified"]==1 and q.status()["pending"]==0
+                        assert verify(target/"archive"/"demo"/"wide-daemon-event")==wide_body
+                        assert usage["payload_attempted"]==len(wide_payload)
+                        assert sum(r["counters"].get("charged_reserved_bytes",0) for r in ticks)==usage["reserved_bytes"]
+                        status_counts[mode]={"status_requests":statuses,"reused":reused,
+                                             "reserved_bytes":usage["reserved_bytes"]}
+                    finally:
+                        q.db.close()
+                assert status_counts["reuse"]["reserved_bytes"]<status_counts["control"]["reserved_bytes"]
                 return {"binary_framing_control":framing,"wide_binary_control":wide,
+                        "status_reuse_control":status_counts,
                         "binary_authentication":"wrong pin/key rejected; forced command only",
                         "wide_daemon_acked_tick_bytes":ack,
                         "wrong_host_pin":"rejected","wrong_client_key":"rejected",
