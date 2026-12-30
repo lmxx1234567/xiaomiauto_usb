@@ -3,10 +3,12 @@
 The 300 physical contacts and proposed allocations come from cm4-contacts.csv.
 Unresolved pins are deliberately not marked NC. Do not export for manufacture.
 """
-import csv,uuid,json,sys
+import csv,uuid,json,sys,subprocess,tempfile,xml.etree.ElementTree as ET
 from pathlib import Path
 import pcbnew
-from usb_data import PARTS, stock_symbol, pin_positions
+from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions
+from nvme_data import PARTS as NVME_PARTS, BOTTOM
+PARTS=USB_PARTS+NVME_PARTS
 
 root=Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
@@ -52,7 +54,7 @@ res_start=device_lib.index('(symbol "R"\n')
 res_end=device_lib.index('\n\t(symbol "',res_start+1)
 res_symbol=device_lib[res_start:res_end].replace('(symbol "R"','(symbol "Device:R"',1)
 page=u()
-s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A2")',
+s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A1")',
    '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
    '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,'\n'.join(stock_symbol(n) for n in sorted({part[1] for part in PARTS}-{"Device:R"})),')']
 centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
@@ -62,9 +64,10 @@ for c,(cx,cy) in enumerate(centers,1):
     symbol_ids[c]=sid
     s.append(f'(symbol (lib_id "Carrier:CM4_C{c}") (at {cx} {cy} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {sid})'
              f'(property "Reference" "J{c}" (at {cx} {cy-67.31:.2f} 0) (effects (font (size 1.5 1.5))))'
-             f'(property "Value" "CM4_C{c}" (at {cx} {cy+67.31:.2f} 0) (effects (font (size 1.5 1.5))))'
+             f'(property "Value" "DF40C-100DS-0.4V(51)" (at {cx} {cy+67.31:.2f} 0) (effects (font (size 1.5 1.5))))'
              f'(property "Footprint" {q(fp_name)} (at {cx} {cy} 0) (effects (font (size 1.0 1.0)) (hide yes)))'
              f'(property "Datasheet" "https://docs.radxa.com/en/som/cm/cm4/download" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+             f'(property "LCSC" "C597931" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
              + ''.join(f'(pin "{i}" (uuid {u()}))' for i in range(1,101))
              +f'(instances (project "carrier" (path "/{page}" (reference "J{c}") (unit 1)))))')
     for r in rows:
@@ -107,6 +110,9 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     elif ref=="L1":
         rx,ry,vx,vy=cx,cy-6.35,cx,cy+6.35
         justify=""
+    elif ref=="J5":
+        rx,ry,vx,vy=cx+40.64,cy-50.8,cx+40.64,cy-48.26
+        justify=""
     elif ref=="J4":
         rx,ry,vx,vy=cx,cy-31.75,cx,cy-29.21
         justify=""
@@ -141,6 +147,21 @@ s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unall
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
 
+# Match KiCad's exported singleton net names for open or intentionally
+# disconnected pins without creating electrical connections. Unresolved
+# module pins are still physically unrouted and remain actual ERC errors.
+with tempfile.TemporaryDirectory() as tmp:
+    file=Path(tmp)/"net.xml"
+    subprocess.run(["kicad-cli","sch","export","netlist","--format","kicadxml",str(root/"carrier.kicad_sch"),"-o",str(file)],check=True)
+    singleton={}
+    for net in ET.parse(file).getroot().find("nets").findall("net"):
+        name=net.get("name")
+        if name.startswith("unconnected-"):
+            nodes=net.findall("node")
+            assert len(nodes)==1
+            node=nodes[0]
+            singleton[node.get("ref"),node.get("pin")]=name
+
 board=pcbnew.BOARD()
 board.SetCopperLayerCount(4)
 mm=pcbnew.FromMM
@@ -150,44 +171,50 @@ for a,b in [((0,0),(110,0)),((110,0),(110,60)),((110,60),(0,60)),((0,60),(0,0))]
     line=pcbnew.PCB_SHAPE();line.SetShape(pcbnew.SHAPE_T_SEGMENT);line.SetStart(xy(*a));line.SetEnd(xy(*b));line.SetLayer(pcbnew.Edge_Cuts);line.SetWidth(mm(.05));board.Add(line)
 positions=[(30.99,7.93,180),(30.99,41.99,180),(9.47,24.88,270)]
 net_objs={}
+def assign(pad,net):
+    net=net[:1]+net[1:].replace("/","{slash}") if net.startswith("/") else net.replace("/","{slash}")
+    if net not in net_objs:
+        net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
+    pad.SetNet(net_objs[net])
+def set_property(f,name,value):
+    f.SetField(name,value)
+    f.GetField(name).SetVisible(False)
 for c,(x,y,angle) in enumerate(positions,1):
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/Connector_Hirose_DF40.pretty',fp_name.split(':')[1])
     f.SetFPID(pcbnew.LIB_ID('Connector_Hirose_DF40',fp_name.split(':')[1]))
-    f.SetReference(f'J{c}');f.SetValue('DF40C-100DS-0.4V(51)'); link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(symbol_ids[c]));f.SetPath(link);f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
+    f.SetReference(f'J{c}');f.SetValue('DF40C-100DS-0.4V(51)');set_property(f,'LCSC','C597931');set_property(f,'Datasheet','https://docs.radxa.com/en/som/cm/cm4/download'); link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(symbol_ids[c]));f.SetPath(link);f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
     pads={int(p.GetNumber()):p for p in f.Pads()};assert set(pads)==set(range(1,101))
     for r in rows:
-        if int(r['connector'])!=c or r['allocation_candidate']=='review_unused':continue
-        net='/'+r['reference_net']
-        if net not in net_objs:
-            net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
-        pads[int(r['physical_pin'])].SetNet(net_objs[net])
+        if int(r["connector"])!=c:continue
+        net=singleton[f"J{c}",r["physical_pin"]] if r["allocation_candidate"]=="review_unused" else "/"+r["reference_net"]
+        assign(pads[int(r["physical_pin"])],net)
 for ref,value,lcsc,n1,n2,(x,y) in passive_parts:
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/Resistor_SMD.pretty','R_0402_1005Metric')
-    f.SetFPID(pcbnew.LIB_ID('Resistor_SMD','R_0402_1005Metric'));f.SetReference(ref);f.SetValue(value)
+    f.SetFPID(pcbnew.LIB_ID('Resistor_SMD','R_0402_1005Metric'));f.SetReference(ref);f.SetValue(value);set_property(f,"LCSC",lcsc)
     link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link);f.SetPosition(xy(x,y));board.Add(f)
     for p,net in [('1',n1),('2',n2)]:f.FindPadByNumber(p).SetNet(net_objs['/'+net])
 for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     library,name=fp.split(":")
     f=pcbnew.FootprintLoad(str(root/'Carrier.pretty') if library=='Carrier' else f'/usr/share/kicad/footprints/{library}.pretty',name)
-    f.SetFPID(pcbnew.LIB_ID(library,name));f.SetReference(ref);f.SetValue(value)
+    f.SetFPID(pcbnew.LIB_ID(library,name));f.SetReference(ref);f.SetValue(value);set_property(f,"LCSC",lcsc)
     link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link)
-    f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
-    assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins),ref
+    f.SetPosition(xy(x,y));board.Add(f)
+    if ref in BOTTOM:f.Flip(f.GetPosition(),False)
+    f.SetOrientationDegrees(angle)
+    mechanical={"MP1","MP2"} if ref=="J5" else set()
+    assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins)|mechanical,ref
     for p in f.Pads():
         if not p.GetNumber():
-            assert not p.IsOnLayer(pcbnew.F_Cu) and not p.IsOnLayer(pcbnew.B_Cu)
+            assert p.GetAttribute()==pcbnew.PAD_ATTRIB_NPTH or (not p.IsOnLayer(pcbnew.F_Cu) and not p.IsOnLayer(pcbnew.B_Cu))
             continue
+        if p.GetNumber() in mechanical:continue
         net=pins[p.GetNumber()]
-        if net is None:continue
-        net='/'+net
-        if net not in net_objs:
-            net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
-        p.SetNet(net_objs[net])
+        assign(p,singleton[ref,p.GetNumber()] if net is None else "/"+net)
 # Module hole positions are a provisional mechanical screen from reference carrier.
 for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm')
-    f.SetFPID(pcbnew.LIB_ID('MountingHole','MountingHole_2.7mm'));f.SetReference(f'H{idx}');f.SetValue('M2.5 provisional hole');f.SetPosition(xy(x,y));board.Add(f)
+    f.SetFPID(pcbnew.LIB_ID('MountingHole','MountingHole_2.7mm'));f.SetReference(f'H{idx}');f.SetValue('M2.5 provisional hole');f.SetAttributes(f.GetAttributes()|pcbnew.FP_BOARD_ONLY|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES);f.SetPosition(xy(x,y));board.Add(f)
 for label,x,y in [('ENGINEERING DRAFT: NOT FOR FABRICATION',55,56),('CM4 fixed thermal face',35,27),('PCB 110 x 60 / 4-layer cost candidate',55,3)]:
     t=pcbnew.PCB_TEXT(board);t.SetText(label);t.SetLayer(pcbnew.Dwgs_User);t.SetPosition(xy(x,y));t.SetTextSize(pcbnew.VECTOR2I(mm(1),mm(1)));t.SetTextThickness(mm(.15));board.Add(t)
 pcbnew.SaveBoard(str(root/'carrier.kicad_pcb'),board)
-print('Created native KiCad schematic, symbol library and four-layer mechanical PCB; 300 CM4 contacts,',len(net_objs),'provisional nets.')
+print('Created native KiCad schematic and four-layer PCB: 300 CM4 contacts,',len(net_objs)-len(singleton),'named nets and',len(singleton),'singleton open-pin nets.')
