@@ -61,3 +61,35 @@ This is not a cryptographic protocol specification or product enrollment impleme
 The optional `sim/paired_meter.py` ledger reserves both directions of the complete synthetic protocol before the first handshake message (64 outbound and 96 inbound bytes) and before each request (exact frame plus 44 outbound bytes; bounded response plus 36 inbound bytes). It reserves the whole existing `MAX_FRAME` response limit, not an estimate of a small successful receipt. A FULL-synchronous SQLite immediate transaction serializes all sessions sharing the ledger; denied or failed reservations send nothing, and lost replies, reconnects and process exit do not refund bytes. A lower cap or rollback of the supplied accounting period cannot erase charges. The tests check exact budget boundaries, two concurrent reservations, abrupt process exit, read-only failure, handshake refusal, request refusal, lost-receipt recovery and independent archive restore.
 
 This opt-in fixture enforces a separate conservative synthetic stream ceiling; it is not a replacement for the existing queue budget and their counters must not be added as measured usage. The full response reservation is deliberately pessimistic (no refund, including interrupted sends); optimizing a production bound requires a separately reviewed, enforced response budget. It does not meter TCP/WireGuard/IP headers, unsolicited bytes from a hostile peer, DNS, keepalives or carrier accounting, and does not change the existing default transfer policy. The fixture remains local-only; it is not a production transport or quota design. Production integration must establish one consistent durable budget across actual authorized paths, setup and archive traffic, including policy/period transitions. Run `python3 -m unittest tests.test_paired_meter tests.test_paired_archive -v`.
+
+### Durable synthetic enrollment transitions
+
+`sim/paired_enrollment.py` exercises the durable lifecycle of pre-verified
+synthetic identities. An explicit owner-side issuance binds a short-lived
+invitation to one device, receiver, approved profile/destination and protocol
+version. One SQLite FULL-synchronous immediate transaction retires the
+invitation and activates a unique per-device generation; a second connection
+cannot activate a competing generation. An exact, freshly verified activation
+retry during the validity window returns the same active pair. After expiry
+only a freshly verified pair proof can reconcile a lost activation response;
+the invitation itself is unusable. Cancellation, expiry, clock rollback or
+revocation cannot re-enable a prior generation. An explicit new invitation
+after revocation produces a new generation; another device on the same path
+receives no access to the original pair.
+
+Tests exercise competing activations, simulated transaction failure between
+the insert and retirement, process exit after commit, lost acknowledgment,
+expiry/clock rollback, wrong bound identity/profile, independent device scopes,
+cancellation, revocation after reopening and stale generation rejection. Run
+`python3 -m unittest tests.test_paired_enrollment -v`.
+
+This is a state-transition fixture, not authentic enrollment. Its opaque
+identifiers are synthetic public labels, not secrets or bearer credentials;
+the caller supplies a verified-proof oracle and trusted time. It does not
+implement invitation-secret exchange/storage, cryptographic authentication,
+secure key provisioning, trusted-time persistence across real power loss,
+rate/resource limits or an atomic fence around actual archive mutations.
+Production integration must verify a fresh proof before every modeled
+transition, bind receipt and session scopes to the durable generation, and
+coordinate revocation with in-flight archive operations. Do not connect this
+fixture to a network listener, actual device or tailnet.
