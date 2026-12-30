@@ -8,7 +8,18 @@ from pathlib import Path
 import pcbnew
 from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
-PARTS=USB_PARTS+NVME_PARTS
+from power_data import PARTS as POWER_PARTS, efuse_symbol, FUSE, BARE, buck_symbol, BUCK, BUCK_PINS
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS
+stock_native_symbol=stock_symbol
+def stock_symbol(n):
+    return efuse_symbol(True) if n==FUSE else buck_symbol(True) if n==BUCK else stock_native_symbol(n)
+stock_native_pin_positions=pin_positions
+def pin_positions(n):
+    if n==FUSE:
+        from power_data import FUSE_PINS
+        return {p:(x,y,a) for p,_,_,x,y,a in FUSE_PINS}
+    if n==BUCK:return {p:(x,y,a) for p,_,_,x,y,a in BUCK_PINS}
+    return stock_native_pin_positions(n)
 
 root=Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
@@ -39,7 +50,7 @@ def symbol(c,embedded=False):
         a.append(f'(pin passive line (at {x} {y:.2f} {angle}) (length 7.62) (name {q(r["reference_net"])} (effects (font (size 1.0 1.0)))) (number "{p}" (effects (font (size 1.0 1.0)))))')
     a.append('))')
     return '\n'.join(a)
-(root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n)\n')
+(root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n'+efuse_symbol()+'\n'+buck_symbol()+'\n)\n')
 (root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
@@ -104,6 +115,12 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     if ref.startswith(("C","R")):
         rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
         justify="(justify left)"
+    elif ref in ("U2","U3","U4"):
+        rx,ry,vx,vy=cx,cy-12.7,cx,cy-10.16
+        justify=""
+    elif ref in BARE:
+        rx,ry,vx,vy=cx+5.08,cy-5.08,cx+5.08,cy-2.54
+        justify="(justify left)"
     elif ref=="U1":
         rx,ry,vx,vy=cx-20.32,cy-16.51,cx-20.32,cy-13.97
         justify=""
@@ -119,7 +136,7 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     else:
         rx,ry,vx,vy=cx,cy-17.78,cx,cy-15.24
         justify=""
-    s.append(f'(symbol (lib_id "{lib_id}") (at {cx} {cy} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {sid})'
+    s.append(f'(symbol (lib_id "{lib_id}") (at {cx} {cy} 0) (unit 1) (in_bom {"no" if ref in BARE else "yes"}) (on_board yes) (dnp no) (uuid {sid})'
         f'(property "Reference" "{ref}" (at {rx} {ry} 0) (effects (font (size 1.27 1.27)) {justify}))'
         f'(property "Value" "{value}" (at {vx} {vy} 0) (effects (font (size 1 1)) {justify}))'
         f'(property "Footprint" "{fp}" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
@@ -199,8 +216,11 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     f.SetFPID(pcbnew.LIB_ID(library,name));f.SetReference(ref);f.SetValue(value);set_property(f,"LCSC",lcsc)
     link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link)
     f.SetPosition(xy(x,y));board.Add(f)
+    if ref in BARE:f.SetAttributes(f.GetAttributes()|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     if ref in BOTTOM:f.Flip(f.GetPosition(),False)
     f.SetOrientationDegrees(angle)
+    if ref.startswith("R") and int(ref[1:])>=13:
+        f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
     mechanical={"MP1","MP2"} if ref=="J5" else set()
     assert {p.GetNumber() for p in f.Pads() if p.GetNumber()}==set(pins)|mechanical,ref
     for p in f.Pads():

@@ -3,7 +3,8 @@ import csv, pathlib, os, subprocess, tempfile, xml.etree.ElementTree as ET
 import pcbnew
 from usb_data import PARTS as USB_PARTS
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
-PARTS=USB_PARTS+NVME_PARTS
+from power_data import PARTS as POWER_PARTS, BARE
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS
 root=pathlib.Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300 and len({(r['connector'],r['physical_pin']) for r in rows})==300
@@ -49,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert actual.startswith("unconnected-") and p.GetNetname().replace("{slash}","/")==actual,(ref,num,actual)
             else:
                 assert actual==p.GetNetname()=="/"+net,(ref,num,actual)
-    print(f"USB and NVMe block parity: {len(PARTS)} components, {sum(len(p[-1]) for p in PARTS)} logical pins.")
+    print(f"USB, NVMe and power block parity: {len(PARTS)} components, {sum(len(p[-1]) for p in PARTS)} logical pins.")
     print(f"Interface contact parity: 300 physical pads, {assigned} candidate net assignments; {300-assigned} unresolved. NOT a fabrication check.")
     # Independent datasheet/reference check for USB2, including polarity
     # and winding continuity through the physical contact number pairs.
@@ -114,3 +115,42 @@ with tempfile.TemporaryDirectory() as tmp:
                    (pcbnew.FromMM(1.60),pcbnew.FromMM(-1.5),pcbnew.FromMM(-10))]
     assert all(board.FindFootprintByReference(r).GetLayer()==pcbnew.B_Cu for r in BOTTOM)
     print("NVMe independent: PCIe0 lane/controls, 9 power, 14 grounds, 67 contacts, exact land endpoints and NPTH geometry matched.")
+    # Independent source and rail isolation checks. USB VBUS has no
+    # power connection in this independent-supply EVT variant.
+    for ref,pin,net in [
+        ("TP1","1","EVT_5V_RAW"),("TP2","1","GND"),
+        ("U2","5","EVT_5V_RAW"),("U2","6","SYS_5V_PROTECTED"),
+        ("U3","5","SYS_5V_PROTECTED"),("U3","6","+5V_INPUT"),
+        ("U2","1","IN_UV"),("U2","2","IN_OV"),("U2","9","IN_ILM"),("U2","7","IN_DVDT"),
+        ("U3","1","SOM_UV"),("U3","2","SOM_OV"),("U3","9","SOM_ILM"),("U3","7","SOM_DVDT"),
+        ("R13","1","EVT_5V_RAW"),("R13","2","IN_UV"),("R14","1","IN_UV"),("R14","2","GND"),
+        ("R24","1","EVT_5V_RAW"),("R24","2","IN_OV"),("R15","1","IN_OV"),("R15","2","GND"),
+        ("R17","1","SYS_5V_PROTECTED"),("R17","2","SOM_UV"),("R18","1","SOM_UV"),("R18","2","GND"),
+        ("R25","1","SYS_5V_PROTECTED"),("R25","2","SOM_OV"),("R19","1","SOM_OV"),("R19","2","GND"),
+        ("D4","1","SYS_5V_PROTECTED"),("D4","2","GND"),
+        ("D5","1","+5V_INPUT"),("D5","2","GND"),
+        ("U4","1","SYS_5V_PROTECTED"),("U4","2","SSD_BUCK_SW"),("U4","3","GND"),
+        ("U4","5","PCIE0_PWREN_H"),("U4","6","SSD_BUCK_FB"),
+        ("L2","1","SSD_BUCK_SW"),("L2","2","3V3_PCIE"),
+        ("R22","1","3V3_PCIE"),("R22","2","SSD_BUCK_FB"),
+        ("R23","1","SSD_BUCK_FB"),("R23","2","GND"),
+        ("C25","1","3V3_PCIE"),("C25","2","SSD_BUCK_FB"),
+        ("R21","1","PCIE0_PWREN_H"),("R21","2","GND"),
+    ]:
+        assert nets[ref,pin]=="/"+net,(ref,pin)
+    for pin in (77,79,81,83,85,87):
+        assert nets["J1",str(pin)]=="/+5V_INPUT"
+    assert {k for k,n in nets.items() if n=="/USB_VBUS_IN"}=={("J4",p) for p in ("A4","A9","B4","B9")}
+    for ref in ("U2","U3"):
+        f=board.FindFootprintByReference(ref)
+        for pin,x in [("5",-.25),("6",.25)]:
+            p=f.FindPadByNumber(pin)
+            assert p.GetSize()==pcbnew.VECTOR2I(pcbnew.FromMM(.3),pcbnew.FromMM(2.4))
+            assert p.GetPosition()-f.GetPosition()==pcbnew.VECTOR2I(pcbnew.FromMM(x),0)
+        assert sum(not p.GetNumber() for p in f.Pads())==16
+        assert sum(p.GetNumber() in {"1","4","7","10"} for p in f.Pads())==8
+    for ref in BARE:
+        f=board.FindFootprintByReference(ref)
+        assert f.GetAttributes()&pcbnew.FP_EXCLUDE_FROM_BOM
+        assert f.GetAttributes()&pcbnew.FP_EXCLUDE_FROM_POS_FILES
+    print("Independent power path: source isolation, two protected branches, module pins, SSD enable/regulator and RPW geometry checked.")

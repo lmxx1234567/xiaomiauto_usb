@@ -465,6 +465,54 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Carrier:TPS259474L" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
+(property "Reference" "U" (at 0 10.16 0) (effects (font (size 1.27 1.27))))
+(property "Value" "TPS259474L" (at 0 12.7 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "Carrier:TI_RPW0010A" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps25947.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(symbol "TPS259474L_0_1" (rectangle (start -11.43 8.89) (end 11.43 -10.16) (stroke (width 0.254) (type default)) (fill (type background))))
+(symbol "TPS259474L_1_1"
+(pin power_in line
+ (at -15.24 5.08 0) (length 3.81) (name "IN" (effects (font (size 1 1)))) (number "5" (effects (font (size 1 1)))))
+(pin input line
+ (at -15.24 0 0) (length 3.81) (name "EN/UVLO" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
+(pin input line
+ (at -15.24 -2.54 0) (length 3.81) (name "OVLO" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))
+(pin passive line
+ (at -15.24 -5.08 0) (length 3.81) (name "ILM" (effects (font (size 1 1)))) (number "9" (effects (font (size 1 1)))))
+(pin passive line
+ (at -15.24 -7.62 0) (length 3.81) (name "ITIMER" (effects (font (size 1 1)))) (number "10" (effects (font (size 1 1)))))
+(pin power_out line
+ (at 15.24 5.08 180) (length 3.81) (name "OUT" (effects (font (size 1 1)))) (number "6" (effects (font (size 1 1)))))
+(pin open_collector line
+ (at 15.24 0 180) (length 3.81) (name "PG" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1)))))
+(pin input line
+ (at 15.24 -2.54 180) (length 3.81) (name "PGTH" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1)))))
+(pin passive line
+ (at 15.24 -5.08 180) (length 3.81) (name "DVDT" (effects (font (size 1 1)))) (number "7" (effects (font (size 1 1)))))
+(pin power_in line
+ (at 0 -12.7 90) (length 2.54) (name "GND" (effects (font (size 1 1)))) (number "8" (effects (font (size 1 1)))))
+))
+(symbol "Carrier:TPS564252" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
+(property "Reference" "U" (at 0 6.35 0) (effects (font (size 1.27 1.27))))
+(property "Value" "TPS564252" (at 0 8.89 0) (effects (font (size 1.27 1.27))))
+(property "Footprint" "Package_TO_SOT_SMD:Texas_R-PDSO-N6_DRL-6" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps564252.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(symbol "TPS564252_0_1" (rectangle (start -8.89 5.08) (end 8.89 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))
+(symbol "TPS564252_1_1"
+(pin power_in line
+ (at -12.7 2.54 0) (length 3.81) (name "VIN" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
+(pin input line
+ (at -12.7 0 0) (length 3.81) (name "EN" (effects (font (size 1 1)))) (number "5" (effects (font (size 1 1)))))
+(pin open_collector line
+ (at -12.7 -2.54 0) (length 3.81) (name "PG" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1)))))
+(pin output line
+ (at 12.7 2.54 180) (length 3.81) (name "SW" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))
+(pin input line
+ (at 12.7 -2.54 180) (length 3.81) (name "FB" (effects (font (size 1 1)))) (number "6" (effects (font (size 1 1)))))
+(pin power_in line
+ (at 0 -7.62 90) (length 2.54) (name "GND" (effects (font (size 1 1)))) (number "3" (effects (font (size 1 1)))))
+))
 (symbol "Connector:Bus_M.2_Socket_M"
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1810,6 +1858,129 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Connector:TestPoint"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.762)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "TP"
+			(at 0 6.858 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TestPoint"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 5.08 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 5.08 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "test point"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "test point tp"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Pin* Test*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "TestPoint_0_1"
+			(circle
+				(center 0 3.302)
+				(radius 0.762)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "TestPoint_1_1"
+			(pin passive line
+				(at 0 0 90)
+				(length 2.54)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 (symbol "Connector:USB_C_Receptacle"
 		(pin_names
 			(offset 1.016)
@@ -2895,6 +3066,350 @@
 				(at 0 -3.81 90)
 				(length 2.794)
 				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:D_Schottky"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "D"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "D_Schottky"
+			(at 0 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Schottky diode"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "diode Schottky"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "D_Schottky_0_1"
+			(polyline
+				(pts
+					(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 0) (xy -1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "D_Schottky_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:L"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "L"
+			(at -1.27 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "L"
+			(at 1.905 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Inductor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "inductor choke coil reactor magnetic"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "L_0_1"
+			(arc
+				(start 0 2.54)
+				(mid 0.6323 1.905)
+				(end 0 1.27)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 1.27)
+				(mid 0.6323 0.635)
+				(end 0 0)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 0)
+				(mid 0.6323 -0.635)
+				(end 0 -1.27)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0 -1.27)
+				(mid 0.6323 -1.905)
+				(end 0 -2.54)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "L_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name "2"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -5478,5 +5993,211 @@
 (label "3V3_PCIE" (at 791.21 364.49 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 69038d35-5d20-534e-95d8-6060ad483b1d))
 (wire (pts (xy 791.21 377.19) (xy 791.21 382.27)) (stroke (width 0) (type default)) (uuid 728ec1ad-52dc-59b1-9f52-a7100b995f1a))
 (label "GND" (at 791.21 382.27 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 369c695d-b3e5-5d65-910f-bec6870c5521))
-(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid 9804fb41-fe22-5867-bd0c-b2143fc3cc9c))
+(symbol (lib_id "Connector:TestPoint") (at 54.61 450.85 0) (unit 1) (in_bom no) (on_board yes) (dnp no) (uuid 9804fb41-fe22-5867-bd0c-b2143fc3cc9c)(property "Reference" "TP1" (at 59.69 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "EVT_5V_INPUT" (at 59.69 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Connector_Wire:SolderWirePad_1x01_SMD_2x4mm" (at 54.61 450.85 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "N/A" (at 54.61 450.85 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid c39f8c15-f5fc-5418-9386-32b1be60bc52))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "TP1") (unit 1)))))
+(wire (pts (xy 54.61 450.85) (xy 54.61 455.93)) (stroke (width 0) (type default)) (uuid 60e35c5c-b272-5631-ba67-50ee8e057054))
+(label "EVT_5V_RAW" (at 54.61 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid f04743fe-442f-5506-85e0-1ae2773c0739))
+(symbol (lib_id "Connector:TestPoint") (at 54.61 480.06 0) (unit 1) (in_bom no) (on_board yes) (dnp no) (uuid 4fffdc8c-63e0-5340-b070-485595199846)(property "Reference" "TP2" (at 59.69 474.98 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "EVT_GROUND" (at 59.69 477.52 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Connector_Wire:SolderWirePad_1x01_SMD_2x4mm" (at 54.61 480.06 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "N/A" (at 54.61 480.06 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 74dcc17d-c05e-51ce-8a1e-d260c83fde40))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "TP2") (unit 1)))))
+(wire (pts (xy 54.61 480.06) (xy 54.61 485.14)) (stroke (width 0) (type default)) (uuid cc972ab1-f41d-5d25-a53b-e546cc175b22))
+(label "GND" (at 54.61 485.14 0) (effects (font (size 1 1)) (justify left bottom)) (uuid abef671b-a3e9-537e-84e2-452315f1f520))
+(symbol (lib_id "Carrier:TPS259474L") (at 127 458.47 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 2033f002-034a-5791-a4e7-5f61b1a00d7d)(property "Reference" "U2" (at 127 445.77000000000004 0) (effects (font (size 1.27 1.27)) ))(property "Value" "TPS259474LRPWR" (at 127 448.31 0) (effects (font (size 1 1)) ))(property "Footprint" "Carrier:TI_RPW0010A" (at 127 458.47 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C2864845" (at 127 458.47 0) (effects (font (size 1 1)) (hide yes)))(pin "5" (uuid 9c75dc6c-78bd-5d9e-a005-c2c4b330f3fd))(pin "6" (uuid b6dea318-8255-5437-a9b3-45966af48db2))(pin "1" (uuid 63883af3-4447-56bb-8cd5-88d28965aea3))(pin "2" (uuid 6180ba5e-2b3e-5281-b402-c29bee6f8048))(pin "9" (uuid 18235c08-7556-5b58-b857-55345343621f))(pin "7" (uuid e35e760c-3452-58ef-82a7-1f4d2f3aad18))(pin "8" (uuid 72a5ab02-f54c-582c-ac6a-b37e235db66a))(pin "10" (uuid d26f80b6-9eb0-511f-b084-c8dfe5503cb0))(pin "3" (uuid dbd11974-dd4c-5b99-9957-fd0988df94d3))(pin "4" (uuid 7d7115d1-3a21-59f0-a4fd-db926d041b9e))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "U2") (unit 1)))))
+(wire (pts (xy 111.76 453.39) (xy 106.68 453.39)) (stroke (width 0) (type default)) (uuid 3d062556-b2c2-5cf7-a607-225129592ba2))
+(label "EVT_5V_RAW" (at 106.68 453.39 180) (effects (font (size 1 1)) (justify right bottom)) (uuid dbb1d896-1321-5040-b406-f97855f97761))
+(wire (pts (xy 142.24 453.39) (xy 147.32 453.39)) (stroke (width 0) (type default)) (uuid 64116c03-c8d0-5cf4-b9cd-202bf3e3f090))
+(label "SYS_5V_PROTECTED" (at 147.32 453.39 0) (effects (font (size 1 1)) (justify left bottom)) (uuid cd378222-652d-5279-bf74-808a05c87b7e))
+(wire (pts (xy 111.76 458.47) (xy 106.68 458.47)) (stroke (width 0) (type default)) (uuid a146e1fc-7a75-5cc2-a1ca-b9cd316d3d50))
+(label "IN_UV" (at 106.68 458.47 180) (effects (font (size 1 1)) (justify right bottom)) (uuid dc589385-0408-58ed-b32d-bf171d4fe5ac))
+(wire (pts (xy 111.76 461.01) (xy 106.68 461.01)) (stroke (width 0) (type default)) (uuid 1ab3b35d-4430-50a4-8dba-5e61ed29e3a5))
+(label "IN_OV" (at 106.68 461.01 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 7f31c088-eaef-5119-b9c2-a0349d6d8dd0))
+(wire (pts (xy 111.76 463.55) (xy 106.68 463.55)) (stroke (width 0) (type default)) (uuid 7a129558-a456-5b2d-9dd0-a15c91606626))
+(label "IN_ILM" (at 106.68 463.55 180) (effects (font (size 1 1)) (justify right bottom)) (uuid a6bda797-fae4-54d8-bf89-be7890e2a4d3))
+(wire (pts (xy 142.24 463.55) (xy 147.32 463.55)) (stroke (width 0) (type default)) (uuid bca77120-626d-5d25-805b-cd52d4224231))
+(label "IN_DVDT" (at 147.32 463.55 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 70cea118-bbed-5f8c-9ecc-9f61183fb6a9))
+(wire (pts (xy 127.00 471.17) (xy 127.00 476.25)) (stroke (width 0) (type default)) (uuid 23f41b9f-c167-5a3a-928b-18fbf6bf4506))
+(label "GND" (at 127.00 476.25 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 5c6ac5c1-da42-5d86-813c-d0939e9e686f))
+(no_connect (at 111.76 466.09) (uuid 87c90c3a-a81e-5cb7-a448-3a633fbdcca8))
+(no_connect (at 142.24 458.47) (uuid 991fa4f1-6b68-504b-9b3f-14081d0b3773))
+(wire (pts (xy 142.24 461.01) (xy 147.32 461.01)) (stroke (width 0) (type default)) (uuid 4b66fede-6b09-5064-9ce1-d0dc4ef6e23a))
+(label "GND" (at 147.32 461.01 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 38c3a3c8-ff98-57e6-99ab-3953074895af))
+(symbol (lib_id "Carrier:TPS259474L") (at 441.96 458.47 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 9148a613-f399-5f02-bc19-ae0078e1b969)(property "Reference" "U3" (at 441.96 445.77000000000004 0) (effects (font (size 1.27 1.27)) ))(property "Value" "TPS259474LRPWR" (at 441.96 448.31 0) (effects (font (size 1 1)) ))(property "Footprint" "Carrier:TI_RPW0010A" (at 441.96 458.47 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C2864845" (at 441.96 458.47 0) (effects (font (size 1 1)) (hide yes)))(pin "5" (uuid 3593b44c-d197-5672-84c6-7230813bb142))(pin "6" (uuid 01cfd6c3-a495-5621-8aaf-5304022ec971))(pin "1" (uuid 57e72afc-7dc1-5e4e-b769-763d2858fc3b))(pin "2" (uuid 2c7fc569-d8cb-5607-b054-a6bff0bdf0ae))(pin "9" (uuid 4e756aaf-d3de-521b-93f9-ef03308a0fdf))(pin "7" (uuid 25a6ff37-04a5-5285-9358-da9502f04e79))(pin "8" (uuid 9e896a65-e7ca-57c8-b606-f4172f2f4791))(pin "10" (uuid f1be8a9e-5986-5532-9f86-53c0d6c0c847))(pin "3" (uuid a61b0ed2-4c65-5417-a20d-10046f8705e7))(pin "4" (uuid 38687404-4002-5687-8acf-27848eed3d17))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "U3") (unit 1)))))
+(wire (pts (xy 426.72 453.39) (xy 421.64 453.39)) (stroke (width 0) (type default)) (uuid 72c49ced-791b-5627-8348-a0a07f264168))
+(label "SYS_5V_PROTECTED" (at 421.64 453.39 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 92031ae2-b1e3-5339-93b8-8dc60a58759f))
+(wire (pts (xy 457.20 453.39) (xy 462.28 453.39)) (stroke (width 0) (type default)) (uuid 3663f661-088d-53c4-8d85-2d7341936f17))
+(label "+5V_INPUT" (at 462.28 453.39 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 8de44c90-08e5-5706-8605-ffd66ecf1190))
+(wire (pts (xy 426.72 458.47) (xy 421.64 458.47)) (stroke (width 0) (type default)) (uuid a3acfe40-9cbd-5d4e-b1c0-3ddd852f1773))
+(label "SOM_UV" (at 421.64 458.47 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 6608b55f-5e75-5c79-8049-11fe3baf5cf4))
+(wire (pts (xy 426.72 461.01) (xy 421.64 461.01)) (stroke (width 0) (type default)) (uuid a338fdc0-5c21-5c54-9c9e-b97fa6ad9257))
+(label "SOM_OV" (at 421.64 461.01 180) (effects (font (size 1 1)) (justify right bottom)) (uuid e0696d96-411f-59fd-91f6-28e493b44082))
+(wire (pts (xy 426.72 463.55) (xy 421.64 463.55)) (stroke (width 0) (type default)) (uuid 25f314f1-3af9-5ccb-9282-cfcb6b439149))
+(label "SOM_ILM" (at 421.64 463.55 180) (effects (font (size 1 1)) (justify right bottom)) (uuid a8a156fb-8d64-5f04-afec-1f81dec767bf))
+(wire (pts (xy 457.20 463.55) (xy 462.28 463.55)) (stroke (width 0) (type default)) (uuid 01486eed-11cf-5a38-ab64-bedf1e13e4bf))
+(label "SOM_DVDT" (at 462.28 463.55 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 3c8172bc-aff0-52ca-a5c9-c8266e3fde08))
+(wire (pts (xy 441.96 471.17) (xy 441.96 476.25)) (stroke (width 0) (type default)) (uuid bf2f5b20-1906-59c8-aa3c-a54cd6881668))
+(label "GND" (at 441.96 476.25 0) (effects (font (size 1 1)) (justify left bottom)) (uuid a05b139a-1f32-58be-aa85-74faec470a3b))
+(no_connect (at 426.72 466.09) (uuid 52890059-e7c2-50be-8030-b3f5abe28aa6))
+(no_connect (at 457.20 458.47) (uuid cfab78fa-8aae-5329-8b3d-304d25dcf9c8))
+(wire (pts (xy 457.20 461.01) (xy 462.28 461.01)) (stroke (width 0) (type default)) (uuid aba3357d-0433-52da-8e18-005ea90b9190))
+(label "GND" (at 462.28 461.01 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 13dfa80d-3505-5c7a-bdac-ba408a8579f6))
+(symbol (lib_id "Device:R") (at 190.5 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid d5d742cd-ff5e-5ab3-bfcd-9e99c26a33f7)(property "Reference" "R13" (at 195.58 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "560k 1%" (at 195.58 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 190.5 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C413121" (at 190.5 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 2eb0489b-c1b9-5613-b030-cda2e62e39a9))(pin "2" (uuid 9f16bf6d-7d4e-5f42-8263-3f629abadad5))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R13") (unit 1)))))
+(wire (pts (xy 190.50 443.23) (xy 190.50 438.15)) (stroke (width 0) (type default)) (uuid 7a35695c-fc16-535c-98ec-910598f54df5))
+(label "EVT_5V_RAW" (at 190.50 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid bb99fb8c-6a1b-5b00-901e-492540fa2e4e))
+(wire (pts (xy 190.50 450.85) (xy 190.50 455.93)) (stroke (width 0) (type default)) (uuid 55ea6a4f-5786-5898-9c27-adb805a73ff0))
+(label "IN_UV" (at 190.50 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 8bd58ecd-9a84-5856-9f76-ef749183df50))
+(symbol (lib_id "Device:R") (at 246.38 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid f7229e61-cea0-5cfd-ad6c-0e95079c0d58)(property "Reference" "R14" (at 251.46 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "200k 1%" (at 251.46 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 246.38 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25764" (at 246.38 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 48c3449b-3ec8-5a6e-9740-35820ec21584))(pin "2" (uuid 682b6d7a-0b91-5f20-afd9-da37a620fe43))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R14") (unit 1)))))
+(wire (pts (xy 246.38 443.23) (xy 246.38 438.15)) (stroke (width 0) (type default)) (uuid e8b98ef7-d275-53ca-b162-8d0af95aed1b))
+(label "IN_UV" (at 246.38 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 47d5fe81-5b90-59d5-b5a2-5703f1a3c6d4))
+(wire (pts (xy 246.38 450.85) (xy 246.38 455.93)) (stroke (width 0) (type default)) (uuid 0443471a-da68-5a62-bd0a-1a83ec871aef))
+(label "GND" (at 246.38 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid aaccd392-6628-5247-bf15-5c5299554c28))
+(symbol (lib_id "Device:R") (at 302.26 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 71f6ca1f-251f-5e15-9188-37611d3df6bb)(property "Reference" "R15" (at 307.34 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "160k 1%" (at 307.34 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 302.26 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C481956" (at 302.26 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 9db885c0-ea8e-5f64-bbbb-7b897f6abc9c))(pin "2" (uuid a4f895d9-25c4-567b-890e-6b6b9aa98e6c))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R15") (unit 1)))))
+(wire (pts (xy 302.26 443.23) (xy 302.26 438.15)) (stroke (width 0) (type default)) (uuid 0229d267-20b5-5f8f-840c-cadda884233f))
+(label "IN_OV" (at 302.26 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 77812175-20fe-504a-82c5-d5f91378b959))
+(wire (pts (xy 302.26 450.85) (xy 302.26 455.93)) (stroke (width 0) (type default)) (uuid 583067a5-b5d5-580d-be3e-ae68422b541b))
+(label "GND" (at 302.26 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 90d4e09b-56b9-5590-8541-2424c91eb005))
+(symbol (lib_id "Device:R") (at 358.14 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 47413bea-66b0-557d-a3e2-63de99da6585)(property "Reference" "R16" (at 363.21999999999997 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "750R 1%" (at 363.21999999999997 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 358.14 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C854422" (at 358.14 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid f16b6f07-d236-5fdd-bfbf-18df0eec589a))(pin "2" (uuid 5f8e959c-f9a8-5d1e-a473-bd0ce5ac60dd))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R16") (unit 1)))))
+(wire (pts (xy 358.14 443.23) (xy 358.14 438.15)) (stroke (width 0) (type default)) (uuid 122d59a4-2395-5ef1-bf8c-10c24d36a476))
+(label "IN_ILM" (at 358.14 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 4d2615b9-5216-5174-a085-f6b375f41458))
+(wire (pts (xy 358.14 450.85) (xy 358.14 455.93)) (stroke (width 0) (type default)) (uuid f0138f20-1718-5fc5-bc77-eff1d3015b86))
+(label "GND" (at 358.14 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e1b47cb1-3829-5528-924b-75fc4f9dec0c))
+(symbol (lib_id "Device:R") (at 358.14 480.06 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 43d4bc70-8431-5d37-8aca-0aaca41c3995)(property "Reference" "R24" (at 363.21999999999997 478.79 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "560k 1%" (at 363.21999999999997 481.33 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 358.14 480.06 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C413121" (at 358.14 480.06 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid aefe3f76-4876-592c-a0a1-7ae9d0bf9c91))(pin "2" (uuid 010d9e54-b93a-5234-8fef-bf4fcf3c657e))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R24") (unit 1)))))
+(wire (pts (xy 358.14 476.25) (xy 358.14 471.17)) (stroke (width 0) (type default)) (uuid 40f8daef-69a5-5dac-bd36-717243a33ab5))
+(label "EVT_5V_RAW" (at 358.14 471.17 0) (effects (font (size 1 1)) (justify left bottom)) (uuid fd2e2e65-c4c8-5bc4-aa97-6e4bf1c3ff62))
+(wire (pts (xy 358.14 483.87) (xy 358.14 488.95)) (stroke (width 0) (type default)) (uuid 49bb4122-028c-5efa-a948-4c240137b0cb))
+(label "IN_OV" (at 358.14 488.95 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 4f8b938c-13f5-5da3-bc6a-793010edc822))
+(symbol (lib_id "Device:R") (at 505.46 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid a8fb045f-1928-5297-8831-2530762c5a2f)(property "Reference" "R17" (at 510.53999999999996 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "560k 1%" (at 510.53999999999996 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 505.46 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C413121" (at 505.46 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 6b1de879-8141-50a4-b271-ed5c071adff8))(pin "2" (uuid 9f191578-e113-5a3b-be14-ea312dc3f493))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R17") (unit 1)))))
+(wire (pts (xy 505.46 443.23) (xy 505.46 438.15)) (stroke (width 0) (type default)) (uuid 78058ba2-c617-5533-9434-aeb9cb725771))
+(label "SYS_5V_PROTECTED" (at 505.46 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 6b897e13-c3a6-5813-92ce-fe9ee13e9540))
+(wire (pts (xy 505.46 450.85) (xy 505.46 455.93)) (stroke (width 0) (type default)) (uuid 391b91d5-ca4d-54ee-bc08-a74f6978bf34))
+(label "SOM_UV" (at 505.46 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid a9982405-6f18-5faa-90ac-c0a5362c7eb0))
+(symbol (lib_id "Device:R") (at 561.34 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 66ffb860-dca6-5350-b759-e9eff703bfc2)(property "Reference" "R18" (at 566.4200000000001 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "200k 1%" (at 566.4200000000001 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 561.34 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25764" (at 561.34 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 783f7c85-bd04-525f-8795-7955b75ccc56))(pin "2" (uuid ecd64840-3f3d-54a7-b272-002a59627e35))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R18") (unit 1)))))
+(wire (pts (xy 561.34 443.23) (xy 561.34 438.15)) (stroke (width 0) (type default)) (uuid 66c193e0-b45d-5466-ab77-ff41f4a6a32a))
+(label "SOM_UV" (at 561.34 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid bd36c6ba-f0ff-547a-9037-cbfd3842f0b4))
+(wire (pts (xy 561.34 450.85) (xy 561.34 455.93)) (stroke (width 0) (type default)) (uuid 1d1104de-0f7a-5f9c-9960-cfefe4dd5534))
+(label "GND" (at 561.34 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 2ed7ed2d-2842-5b0b-9eca-efb81b440a4e))
+(symbol (lib_id "Device:R") (at 617.22 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 672c7b93-bc16-5044-83cb-024d31c2f1bb)(property "Reference" "R19" (at 622.3000000000001 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "160k 1%" (at 622.3000000000001 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 617.22 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C481956" (at 617.22 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 958ddd9c-913c-582a-9121-16d64a0ed63a))(pin "2" (uuid 310e11bf-c0a6-571a-a50a-c45f673383c5))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R19") (unit 1)))))
+(wire (pts (xy 617.22 443.23) (xy 617.22 438.15)) (stroke (width 0) (type default)) (uuid 577be6f3-1033-5034-830c-6a82bcf88af9))
+(label "SOM_OV" (at 617.22 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 4505a23c-8950-5764-bd16-7898e9d7f1b2))
+(wire (pts (xy 617.22 450.85) (xy 617.22 455.93)) (stroke (width 0) (type default)) (uuid 42b3a557-c98a-5ce9-abb2-d9036b7014d3))
+(label "GND" (at 617.22 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 0dbdd3fe-e500-5969-b250-9e18a0f50b40))
+(symbol (lib_id "Device:R") (at 673.1 447.04 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 060f9152-12d4-5468-96fe-8af6e70b7041)(property "Reference" "R20" (at 678.1800000000001 445.77000000000004 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "2.49k 1%" (at 678.1800000000001 448.31 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 673.1 447.04 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25884" (at 673.1 447.04 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid dff6c7a8-e269-58a3-8d98-a7571dae9aba))(pin "2" (uuid 9153cd40-9d7b-5f70-b927-ec56faea14e9))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R20") (unit 1)))))
+(wire (pts (xy 673.10 443.23) (xy 673.10 438.15)) (stroke (width 0) (type default)) (uuid cb0f3fcc-15bd-58fa-a28e-79865625d469))
+(label "SOM_ILM" (at 673.10 438.15 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 6051c68c-51ea-599a-8dbc-eb5ffdb01613))
+(wire (pts (xy 673.10 450.85) (xy 673.10 455.93)) (stroke (width 0) (type default)) (uuid c07ac6bd-78b9-5eba-b79e-9bab410ff9ce))
+(label "GND" (at 673.10 455.93 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 2503283b-b107-5d8a-b299-afddc6ec9321))
+(symbol (lib_id "Device:R") (at 673.1 480.06 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 3fb391ef-b095-5a53-8392-6d358406e4d2)(property "Reference" "R25" (at 678.1800000000001 478.79 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "560k 1%" (at 678.1800000000001 481.33 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 673.1 480.06 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C413121" (at 673.1 480.06 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 1132eb16-32c3-5428-bc42-a8012809d2be))(pin "2" (uuid ed62cc16-2ace-593e-bc02-8cbadacc057f))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R25") (unit 1)))))
+(wire (pts (xy 673.10 476.25) (xy 673.10 471.17)) (stroke (width 0) (type default)) (uuid 9b15e45b-bd75-598d-8192-ef90868ff5c1))
+(label "SYS_5V_PROTECTED" (at 673.10 471.17 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ac923e48-bc5d-5a51-afed-e7645db22556))
+(wire (pts (xy 673.10 483.87) (xy 673.10 488.95)) (stroke (width 0) (type default)) (uuid d06f14f7-3eac-584f-b06b-206652d874a3))
+(label "SOM_OV" (at 673.10 488.95 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e853ed90-ed68-58de-a0de-7f0a6dba0bbe))
+(symbol (lib_id "Device:C") (at 127.0 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 36455acd-2968-590c-9b38-6d9fe4f06515)(property "Reference" "C14" (at 132.08 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "1uF 50V X7R" (at 132.08 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0603_1608Metric" (at 127.0 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C90540" (at 127.0 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 14ad41e8-a496-5b51-8a0e-2f17582ec92f))(pin "2" (uuid 752d600f-9d1f-5262-8dd6-eff9a4e6c4ce))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C14") (unit 1)))))
+(wire (pts (xy 127.00 511.81) (xy 127.00 506.73)) (stroke (width 0) (type default)) (uuid df674936-830e-50b4-ac28-cf3bf40a9880))
+(label "EVT_5V_RAW" (at 127.00 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 1c48a627-984d-59cc-b95c-d82b3a279cc4))
+(wire (pts (xy 127.00 519.43) (xy 127.00 524.51)) (stroke (width 0) (type default)) (uuid 77fdfd86-116f-5503-b5ef-06a4dd1ab8be))
+(label "GND" (at 127.00 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e8eb8b64-5f58-5e5d-92fa-5ad97e04d369))
+(symbol (lib_id "Device:C") (at 187.96 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 0b35b02f-5e81-5b82-9f21-f74899d1b9d9)(property "Reference" "C15" (at 193.04000000000002 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "4.7nF 50V X7R" (at 193.04000000000002 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 187.96 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C1538" (at 187.96 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid b83556a0-4b7f-5f05-bcaf-4aee6279c642))(pin "2" (uuid 52a1aad5-52b1-5179-9adb-f92db4fca185))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C15") (unit 1)))))
+(wire (pts (xy 187.96 511.81) (xy 187.96 506.73)) (stroke (width 0) (type default)) (uuid cfc341d2-a4a8-5ed7-beb0-0a8d5ade2ef8))
+(label "IN_DVDT" (at 187.96 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid adc54829-35dc-53e0-9da2-c0581ca2b321))
+(wire (pts (xy 187.96 519.43) (xy 187.96 524.51)) (stroke (width 0) (type default)) (uuid 375faf00-db1b-57ea-bc85-07ada9574391))
+(label "GND" (at 187.96 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid d741c055-bc50-5c8d-abb7-893fba681495))
+(symbol (lib_id "Device:C") (at 248.92000000000002 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 2d42c799-6a67-51a8-8172-82df775c2283)(property "Reference" "C16" (at 254.00000000000003 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 254.00000000000003 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 248.92000000000002 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 248.92000000000002 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 77cbba8b-b6e4-5f8f-afd9-b6e34851b8bf))(pin "2" (uuid 6fb8ba49-973a-524d-b084-b767d337aa2c))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C16") (unit 1)))))
+(wire (pts (xy 248.92 511.81) (xy 248.92 506.73)) (stroke (width 0) (type default)) (uuid ce410cf8-cd19-501b-aa92-39f154f5936a))
+(label "SYS_5V_PROTECTED" (at 248.92 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 84d87c1e-3df0-5ee1-b04e-d273bc6bfadd))
+(wire (pts (xy 248.92 519.43) (xy 248.92 524.51)) (stroke (width 0) (type default)) (uuid 4e44a935-8734-5069-ab04-40d4d34a9322))
+(label "GND" (at 248.92 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid fc7d362f-6210-58c9-8578-69d2d6c74f02))
+(symbol (lib_id "Device:C") (at 309.88 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid fb0d922a-c53d-55a7-8f0c-60f3f79dd035)(property "Reference" "C17" (at 314.96 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "100nF 16V" (at 314.96 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 309.88 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126523" (at 309.88 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 4a3dbc48-5a64-5576-b126-7ee152ef818e))(pin "2" (uuid 6da9f28c-33a7-5c9b-a4c7-bb153ec2e9f7))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C17") (unit 1)))))
+(wire (pts (xy 309.88 511.81) (xy 309.88 506.73)) (stroke (width 0) (type default)) (uuid 16f2454e-0f04-5207-9354-1c9633ac8b90))
+(label "SYS_5V_PROTECTED" (at 309.88 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 54093912-28ca-56b0-aa62-7eda96678503))
+(wire (pts (xy 309.88 519.43) (xy 309.88 524.51)) (stroke (width 0) (type default)) (uuid a358a4db-7667-575a-a910-77f812e9913c))
+(label "GND" (at 309.88 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 51a5a4ba-c7fc-5568-9bc8-fc1ff2276619))
+(symbol (lib_id "Device:D_Schottky") (at 370.84000000000003 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 4207677a-c6ad-5cfa-b92d-ae414a419b0d)(property "Reference" "D4" (at 370.84000000000003 497.84000000000003 0) (effects (font (size 1.27 1.27)) ))(property "Value" "PMEG4030ER-QX" (at 370.84000000000003 500.38 0) (effects (font (size 1 1)) ))(property "Footprint" "Diode_SMD:Nexperia_CFP3_SOD-123W" (at 370.84000000000003 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C5709679" (at 370.84000000000003 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid cd68cfba-093e-59e4-a369-22cca7f3463d))(pin "2" (uuid d8d57409-3dc0-505b-b735-56fe4f93c4a5))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "D4") (unit 1)))))
+(wire (pts (xy 367.03 515.62) (xy 361.95 515.62)) (stroke (width 0) (type default)) (uuid f9aa5a6d-8219-576a-be6c-8ff243a68f06))
+(label "SYS_5V_PROTECTED" (at 361.95 515.62 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 82942a99-94a5-5ccd-85ee-a8d9533b845e))
+(wire (pts (xy 374.65 515.62) (xy 379.73 515.62)) (stroke (width 0) (type default)) (uuid 8df1763c-36fa-576f-9f56-b7eac43b1c2b))
+(label "GND" (at 379.73 515.62 0) (effects (font (size 1 1)) (justify left bottom)) (uuid c2705ee1-3e80-5b83-9a64-bee649934766))
+(symbol (lib_id "Device:C") (at 441.96 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid ce700145-fc1a-51f8-a25f-83f0ec7cc76b)(property "Reference" "C18" (at 447.03999999999996 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "1uF 50V X7R" (at 447.03999999999996 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0603_1608Metric" (at 441.96 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C90540" (at 441.96 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 0d3a251c-dc8f-5dd1-9af2-e4656734e1e6))(pin "2" (uuid 4e418246-1a51-56b0-ba92-46028614f68a))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C18") (unit 1)))))
+(wire (pts (xy 441.96 511.81) (xy 441.96 506.73)) (stroke (width 0) (type default)) (uuid 01051527-522c-5f92-888f-e72d028be972))
+(label "SYS_5V_PROTECTED" (at 441.96 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid cc1f600e-89ec-5a1a-be9b-8549a7ec38a8))
+(wire (pts (xy 441.96 519.43) (xy 441.96 524.51)) (stroke (width 0) (type default)) (uuid 1789dfa2-b2e2-5cf6-b717-530c2c00ad19))
+(label "GND" (at 441.96 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid d5f573be-1f79-5e3a-822e-2c8702d3d98b))
+(symbol (lib_id "Device:C") (at 502.91999999999996 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 5ab20128-b04a-564f-a2df-d5c526cf0d8b)(property "Reference" "C19" (at 507.99999999999994 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "4.7nF 50V X7R" (at 507.99999999999994 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 502.91999999999996 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C1538" (at 502.91999999999996 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 302c64ca-c729-578c-b609-e3ddbc2c6430))(pin "2" (uuid 3cd30bd2-2063-5014-84d4-b8bc6a805f8a))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C19") (unit 1)))))
+(wire (pts (xy 502.92 511.81) (xy 502.92 506.73)) (stroke (width 0) (type default)) (uuid f6631a48-b119-5236-bf6e-7971136ba65e))
+(label "SOM_DVDT" (at 502.92 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 1d5df22c-a2b2-5382-a01c-fc67da00afe1))
+(wire (pts (xy 502.92 519.43) (xy 502.92 524.51)) (stroke (width 0) (type default)) (uuid c8808649-0b42-559f-b7b0-439b58f84a22))
+(label "GND" (at 502.92 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 41969b61-d171-5a3a-b23c-5c0f20dde3a9))
+(symbol (lib_id "Device:C") (at 563.88 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid d7856053-7c16-57e7-9d48-9593d341f88a)(property "Reference" "C20" (at 568.96 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 568.96 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 563.88 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 563.88 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 47106236-f144-5b2d-9451-9073f4969de3))(pin "2" (uuid 47eb6c46-75e3-5cfa-9735-a14d42901355))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C20") (unit 1)))))
+(wire (pts (xy 563.88 511.81) (xy 563.88 506.73)) (stroke (width 0) (type default)) (uuid 477d62b5-7a26-5434-809a-b07ea16f7b62))
+(label "+5V_INPUT" (at 563.88 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e23cd0dd-838f-5297-b2c6-b5da802f1fcc))
+(wire (pts (xy 563.88 519.43) (xy 563.88 524.51)) (stroke (width 0) (type default)) (uuid 2a79b532-6443-5ff9-809b-63b243c09c0e))
+(label "GND" (at 563.88 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 333c301f-146c-5a41-9be4-c0769ae39e6e))
+(symbol (lib_id "Device:C") (at 624.8399999999999 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 5b7ba3ad-9c69-5e92-8b2e-bf2c97d3da35)(property "Reference" "C21" (at 629.92 514.35 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "100nF 16V" (at 629.92 516.89 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 624.8399999999999 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126523" (at 624.8399999999999 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 9a39533f-0f61-534e-8e6b-bc76013ec29a))(pin "2" (uuid e2231315-3027-5149-b5e1-8e26d5efc35c))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C21") (unit 1)))))
+(wire (pts (xy 624.84 511.81) (xy 624.84 506.73)) (stroke (width 0) (type default)) (uuid 0009aaa0-4cb3-5faa-9a64-14158cd8835c))
+(label "+5V_INPUT" (at 624.84 506.73 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 3a101ae9-89f7-53eb-afee-daad2f9fe0e9))
+(wire (pts (xy 624.84 519.43) (xy 624.84 524.51)) (stroke (width 0) (type default)) (uuid df9c632c-ab96-5ee4-9944-941096e6ffad))
+(label "GND" (at 624.84 524.51 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 98982ae2-5b06-54d8-b651-7d1bc338cbf3))
+(symbol (lib_id "Device:D_Schottky") (at 685.8 515.62 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 4da3b45f-8db2-5df5-9b55-751d07e448f8)(property "Reference" "D5" (at 685.8 497.84000000000003 0) (effects (font (size 1.27 1.27)) ))(property "Value" "PMEG4030ER-QX" (at 685.8 500.38 0) (effects (font (size 1 1)) ))(property "Footprint" "Diode_SMD:Nexperia_CFP3_SOD-123W" (at 685.8 515.62 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C5709679" (at 685.8 515.62 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 3a639927-d8e9-5e00-9b56-e04c8f2ee316))(pin "2" (uuid 191a40f9-e527-5ea7-ae27-337d99555b83))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "D5") (unit 1)))))
+(wire (pts (xy 681.99 515.62) (xy 676.91 515.62)) (stroke (width 0) (type default)) (uuid 6eb03090-accc-58d5-8505-b2188f20dbc1))
+(label "+5V_INPUT" (at 676.91 515.62 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 2cb3e3fe-313e-597b-8db8-029ccf933d83))
+(wire (pts (xy 689.61 515.62) (xy 694.69 515.62)) (stroke (width 0) (type default)) (uuid 279b30ed-f858-52a6-b944-ebdbea60c8e7))
+(label "GND" (at 694.69 515.62 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 55af6a80-f015-5b2a-ada2-94fb69749bc8))
+(symbol (lib_id "Carrier:TPS564252") (at 751.84 450.85 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 9a4d81eb-f6b5-5e4e-af92-23565512f56f)(property "Reference" "U4" (at 751.84 438.15000000000003 0) (effects (font (size 1.27 1.27)) ))(property "Value" "TPS564252DRLR" (at 751.84 440.69 0) (effects (font (size 1 1)) ))(property "Footprint" "Package_TO_SOT_SMD:Texas_R-PDSO-N6_DRL-6" (at 751.84 450.85 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C19191267" (at 751.84 450.85 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid d468c25a-5d43-5ab7-a592-9850488098c8))(pin "2" (uuid a0172c1d-839d-502d-b621-47ca66ca8bd2))(pin "3" (uuid 73c093c4-7b47-5660-9a98-7efa519a4ff8))(pin "4" (uuid da780749-42b5-57df-9382-5225843aaffc))(pin "5" (uuid 238cde1a-7cfa-5301-b92b-11e9fa2e2e72))(pin "6" (uuid fe4e4999-da9d-5b96-a4ec-5010c1fa826e))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "U4") (unit 1)))))
+(wire (pts (xy 739.14 448.31) (xy 734.06 448.31)) (stroke (width 0) (type default)) (uuid 2bdcebf8-2e26-51e2-b57e-56017a5cc276))
+(label "SYS_5V_PROTECTED" (at 734.06 448.31 180) (effects (font (size 1 1)) (justify right bottom)) (uuid f7be5b44-5dbf-5687-bb2c-1bf54814b9a7))
+(wire (pts (xy 764.54 448.31) (xy 769.62 448.31)) (stroke (width 0) (type default)) (uuid 15a0a8d2-5b8c-5b60-ade4-1ff3c9628c54))
+(label "SSD_BUCK_SW" (at 769.62 448.31 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 44cbdb44-ec52-5654-8105-c0552c9a4650))
+(wire (pts (xy 751.84 458.47) (xy 751.84 463.55)) (stroke (width 0) (type default)) (uuid d427e4d5-497f-57db-a984-2ee240588bf7))
+(label "GND" (at 751.84 463.55 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 5c65263a-3cd7-52b5-826d-82a5ccd3c6a5))
+(no_connect (at 739.14 453.39) (uuid f2eed017-2ade-5c39-a89c-2b3c09ec6019))
+(wire (pts (xy 739.14 450.85) (xy 734.06 450.85)) (stroke (width 0) (type default)) (uuid cbb6853c-8dee-5be3-b1b8-9502829947b9))
+(label "PCIE0_PWREN_H" (at 734.06 450.85 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 00fa300e-8c73-580f-bb1d-8a17327ae64a))
+(wire (pts (xy 764.54 453.39) (xy 769.62 453.39)) (stroke (width 0) (type default)) (uuid 5e3791ee-2ecf-52cd-8e40-456d344dcec9))
+(label "SSD_BUCK_FB" (at 769.62 453.39 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 89d3e208-9faf-52ff-9fb9-f89186b9e675))
+(symbol (lib_id "Device:L") (at 792.48 421.64 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 298ce376-3e1e-5ad4-bf71-2b41db2acbef)(property "Reference" "L2" (at 792.48 403.86 0) (effects (font (size 1.27 1.27)) ))(property "Value" "SRP5030TA-3R3M" (at 792.48 406.4 0) (effects (font (size 1 1)) ))(property "Footprint" "Inductor_SMD:L_Bourns_SRP5030T" (at 792.48 421.64 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C2042118" (at 792.48 421.64 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 25b04b1c-b4e9-5e4a-9c0d-90f932fa830b))(pin "2" (uuid 136412a0-3a6a-5c04-8828-90ea5afc0da1))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "L2") (unit 1)))))
+(wire (pts (xy 792.48 417.83) (xy 792.48 412.75)) (stroke (width 0) (type default)) (uuid a4ade186-26b6-5653-ae97-686ffb6d07e7))
+(label "SSD_BUCK_SW" (at 792.48 412.75 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 5ae55d7e-08b8-59f6-848e-1610279a762c))
+(wire (pts (xy 792.48 425.45) (xy 792.48 430.53)) (stroke (width 0) (type default)) (uuid 923c4c00-1dc4-5212-9d4d-dabee75b64cc))
+(label "3V3_PCIE" (at 792.48 430.53 0) (effects (font (size 1 1)) (justify left bottom)) (uuid f5dff982-fab2-51ab-b35a-b6b7e54aa108))
+(symbol (lib_id "Device:R") (at 728.98 494.03 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 4b29a127-b1ff-5c25-bfe2-6605d67ecfbd)(property "Reference" "R21" (at 734.0600000000001 492.76 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "100k 1%" (at 734.0600000000001 495.29999999999995 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 728.98 494.03 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25741" (at 728.98 494.03 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 4509395a-17eb-5450-a13c-94c7c0d805ed))(pin "2" (uuid b348c40a-5324-5799-954c-e0926357df10))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R21") (unit 1)))))
+(wire (pts (xy 728.98 490.22) (xy 728.98 485.14)) (stroke (width 0) (type default)) (uuid 8ee45574-8e08-540c-b8b2-30cd8a0438f7))
+(label "PCIE0_PWREN_H" (at 728.98 485.14 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e7442ba4-b489-529e-aced-d051ed30adef))
+(wire (pts (xy 728.98 497.84) (xy 728.98 502.92)) (stroke (width 0) (type default)) (uuid c19564aa-c3c6-5c1c-b796-d61594ececd6))
+(label "GND" (at 728.98 502.92 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 12be0de5-48d1-5f7f-a5c9-2463b2a4f6c9))
+(symbol (lib_id "Device:R") (at 774.7 494.03 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid c30fe8e0-1aab-5480-8d86-5f7261a7e47b)(property "Reference" "R22" (at 779.7800000000001 492.76 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "45.3k 0.1%" (at 779.7800000000001 495.29999999999995 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 774.7 494.03 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C851017" (at 774.7 494.03 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid df75c2c0-4a40-5edd-ae4e-e410e2b3a06a))(pin "2" (uuid 452f1bd5-4128-5585-bc0c-86bc7e515fe6))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R22") (unit 1)))))
+(wire (pts (xy 774.70 490.22) (xy 774.70 485.14)) (stroke (width 0) (type default)) (uuid 47dccce4-fe99-5daf-a752-467fe0b9cc9c))
+(label "3V3_PCIE" (at 774.70 485.14 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ba4bc373-169f-54b8-b8ea-e7ef310af1a7))
+(wire (pts (xy 774.70 497.84) (xy 774.70 502.92)) (stroke (width 0) (type default)) (uuid edbd1bd8-21d6-5dd1-ba3e-bca9bd940e13))
+(label "SSD_BUCK_FB" (at 774.70 502.92 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 6058e9a1-93b5-5d16-8deb-cf20a0788015))
+(symbol (lib_id "Device:R") (at 806.45 494.03 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 4f48e38e-dfc8-5230-81a2-dbef65a42d34)(property "Reference" "R23" (at 811.5300000000001 492.76 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "10k 0.1%" (at 811.5300000000001 495.29999999999995 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 806.45 494.03 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C190095" (at 806.45 494.03 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 0938f1d1-3731-52f9-8ea6-fb5340a54b13))(pin "2" (uuid 888ff9c0-f1a8-5f13-89c5-64564273ad80))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R23") (unit 1)))))
+(wire (pts (xy 806.45 490.22) (xy 806.45 485.14)) (stroke (width 0) (type default)) (uuid 0bae0c92-58db-5906-938c-cc4a96f65772))
+(label "SSD_BUCK_FB" (at 806.45 485.14 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 5c569c02-746c-51f8-a809-9571cd13355b))
+(wire (pts (xy 806.45 497.84) (xy 806.45 502.92)) (stroke (width 0) (type default)) (uuid 8e2888f8-ed46-50cc-96b8-a2191409d051))
+(label "GND" (at 806.45 502.92 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 27d4136e-31f3-5823-b07b-b69e4c36f451))
+(symbol (lib_id "Device:C") (at 55.88 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid b6886d76-a2bc-5bdb-8677-04d40a084b87)(property "Reference" "C22" (at 60.96 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 60.96 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 55.88 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 55.88 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 88d3d1af-e06e-5c71-83a8-0834ecdf1f1e))(pin "2" (uuid cd6e2cfe-5315-59b2-a1d7-cf1d1b8e264b))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C22") (unit 1)))))
+(wire (pts (xy 55.88 554.99) (xy 55.88 549.91)) (stroke (width 0) (type default)) (uuid 80e42c45-0687-5eb5-b9ff-bc11f925f526))
+(label "SYS_5V_PROTECTED" (at 55.88 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 64570efd-90ef-5658-8984-a20f0a0c1b32))
+(wire (pts (xy 55.88 562.61) (xy 55.88 567.69)) (stroke (width 0) (type default)) (uuid 49c2194c-c217-5c41-abea-194c638ecc75))
+(label "GND" (at 55.88 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 306584fe-5a3d-5767-a194-7509d8b96c48))
+(symbol (lib_id "Device:C") (at 125.73 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid e541f463-ee6e-5a31-b7e9-70d0ecbbefef)(property "Reference" "C23" (at 130.81 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 130.81 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 125.73 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 125.73 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid c8e041b0-66ad-58a8-a06c-c988255b8fd4))(pin "2" (uuid 9eb3a259-dc72-5dbd-89b1-529a4533634f))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C23") (unit 1)))))
+(wire (pts (xy 125.73 554.99) (xy 125.73 549.91)) (stroke (width 0) (type default)) (uuid 775f3d3d-956d-5523-9c31-ca4b2c688b4e))
+(label "SYS_5V_PROTECTED" (at 125.73 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 0c4707f7-13e2-56cb-a164-e6bf0d92b7b2))
+(wire (pts (xy 125.73 562.61) (xy 125.73 567.69)) (stroke (width 0) (type default)) (uuid 7dffe77c-11e1-58e1-a837-e02f2863c8c9))
+(label "GND" (at 125.73 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 9c89669f-981c-58f5-abf9-05d037f2ec05))
+(symbol (lib_id "Device:C") (at 195.58 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 6dc22f5d-066d-5ae8-bb1b-f9dcf23e5d05)(property "Reference" "C24" (at 200.66000000000003 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "100nF 16V" (at 200.66000000000003 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 195.58 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126523" (at 195.58 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid f543c885-c066-5e0b-9463-9ba090e271f4))(pin "2" (uuid 4ad79d5f-5445-5f3d-bc63-eb9bc36cf8fe))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C24") (unit 1)))))
+(wire (pts (xy 195.58 554.99) (xy 195.58 549.91)) (stroke (width 0) (type default)) (uuid 3d77378c-65fa-501f-ad60-92320aa6bb2b))
+(label "SYS_5V_PROTECTED" (at 195.58 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid f0edd7a2-fe9a-5689-b330-efa11dacfe32))
+(wire (pts (xy 195.58 562.61) (xy 195.58 567.69)) (stroke (width 0) (type default)) (uuid 9fce1246-3bc2-563f-ab09-c417226444d3))
+(label "GND" (at 195.58 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid cce7323f-ba07-5890-8d02-931439884e75))
+(symbol (lib_id "Device:C") (at 265.43 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 5c0c59e8-d443-5594-84b5-132e48ff6d47)(property "Reference" "C25" (at 270.51 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "30pF 50V C0G" (at 270.51 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 265.43 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C882565" (at 265.43 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid b8818190-4133-5c5c-9176-2949aaca6825))(pin "2" (uuid bbc20b33-a51d-541a-897e-06d8dc215a67))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C25") (unit 1)))))
+(wire (pts (xy 265.43 554.99) (xy 265.43 549.91)) (stroke (width 0) (type default)) (uuid 82d76142-4701-564f-9482-06f37ecc2cad))
+(label "3V3_PCIE" (at 265.43 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e8a5b2e2-da64-5c5c-8133-01e898629b9d))
+(wire (pts (xy 265.43 562.61) (xy 265.43 567.69)) (stroke (width 0) (type default)) (uuid a335fdf8-3f53-527c-8c3d-9c45abac81a4))
+(label "SSD_BUCK_FB" (at 265.43 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e11f2836-92d9-51e0-92af-ef07fb70feb3))
+(symbol (lib_id "Device:C") (at 335.28 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid d40d8f55-7f59-5035-accd-b2c8d4aa8603)(property "Reference" "C26" (at 340.35999999999996 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 340.35999999999996 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 335.28 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 335.28 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid dc344a92-68e0-5175-805c-33878bc0fcf5))(pin "2" (uuid 58882f7d-fb47-5df9-813d-d599f1ce8067))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C26") (unit 1)))))
+(wire (pts (xy 335.28 554.99) (xy 335.28 549.91)) (stroke (width 0) (type default)) (uuid 5be7d3fe-1e3b-54f0-bbdc-8a2c39caf72d))
+(label "3V3_PCIE" (at 335.28 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 02630025-f4a5-58a9-959e-78283c378b4a))
+(wire (pts (xy 335.28 562.61) (xy 335.28 567.69)) (stroke (width 0) (type default)) (uuid 26743326-de73-5d45-8d89-f763e8af4521))
+(label "GND" (at 335.28 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 88e5fc49-e978-5d6a-b552-096da78192a7))
+(symbol (lib_id "Device:C") (at 405.13 558.8 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 919fbb8b-8a00-50d0-bfc7-628271bd8238)(property "Reference" "C27" (at 410.21 557.53 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22uF 10V X7R" (at 410.21 560.0699999999999 0) (effects (font (size 1 1)) (justify left)))(property "Footprint" "Capacitor_SMD:C_1206_3216Metric" (at 405.13 558.8 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C126598" (at 405.13 558.8 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 0508055b-079f-5d42-b85e-afa2304b987e))(pin "2" (uuid 7bcd2ffa-8331-540f-b561-6c043c056887))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "C27") (unit 1)))))
+(wire (pts (xy 405.13 554.99) (xy 405.13 549.91)) (stroke (width 0) (type default)) (uuid 7270dfe0-1c67-5216-89f4-8b6a2d16a658))
+(label "3V3_PCIE" (at 405.13 549.91 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 12e76cfe-bf12-5800-8a08-f01c74c590d6))
+(wire (pts (xy 405.13 562.61) (xy 405.13 567.69)) (stroke (width 0) (type default)) (uuid a659b31e-b039-5af2-8c43-6420d4164da4))
+(label "GND" (at 405.13 567.69 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ac901424-cc5a-52b4-af77-69c8736f9bcf))
+(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid cb824a4b-1b25-5037-aa7f-a3be4f51bf72))
 (sheet_instances (path "/" (page "1"))))
