@@ -17,7 +17,7 @@ from .manifest import (MANIFEST, MAX_CHUNK, LARGE_CHUNK, WIDE_BINARY_CHUNK, chec
                        sync_dir, sync_tree, verify, write_file, unique_object)
 from .receiver import MAX_FRAME, LARGE_FRAME
 from .framing import encode_request, MAX_HEADER, PREFIX, VERSION as BINARY_VERSION
-from .timing import phase
+from .timing import MAX_EVENT_PROOFS, phase
 
 class Queue:
     def __init__(self, root):
@@ -109,6 +109,15 @@ class Queue:
         counts = dict(staged=0, held=0, conflict=0)
         timing = self.timing
         staged_payload = 0
+        pending_proofs = []
+        dropped_proofs = 0
+        def proof(kind, h, payload):
+            nonlocal dropped_proofs
+            if timing is not None and timing.proof_key is not None:
+                if len(pending_proofs) < MAX_EVENT_PROOFS:
+                    pending_proofs.append((kind,h,payload))
+                else:
+                    dropped_proofs += 1
         unknown_layout = False
         def folders():
             nonlocal unknown_layout
@@ -168,15 +177,18 @@ class Queue:
                 return
             previous = self.db.execute("SELECT hash,view FROM observations WHERE device=? AND event=?", (d,e)).fetchone()
             self.db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",(d,e,h,snapshot_id))
+            payload = sum(f["bytes"] for f in obj["files"])
             if not previous or previous[0] != h or previous[1] == snapshot_id:
                 counts["held"] += 1
+                proof("observed",h,payload)
                 return
-            total = sum(f["bytes"] for f in obj["files"]) + len(body)
+            total = payload + len(body)
             if shutil.disk_usage(self.spool).free < total + reserve:
                 counts["held"] += 1
                 self._set("warning","space_pressure")
                 self.db.execute("INSERT OR REPLACE INTO unarchived VALUES (?,?,?,?)",
                                 (d,e,h,"space_pressure"))
+                proof("observed",h,payload)
                 return
             parent = self.spool / d
             parent.mkdir(exist_ok=True, mode=0o700)
@@ -206,6 +218,7 @@ class Queue:
             self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
             counts["staged"] += 1
             staged_payload += total-len(body)
+            proof("staged",h,payload)
 
         def finish():
             if unknown_layout:
@@ -223,7 +236,7 @@ class Queue:
                         self._set("warning","possible_source_gap")
 
         def commit():
-            nonlocal staged_payload
+            nonlocal staged_payload, dropped_proofs
             with phase(timing, "observe_commit"):
                 self.db.commit()
             if timing is not None and staged_payload:
@@ -231,6 +244,13 @@ class Queue:
                 if _priority_stage and "first_stage_commit_mono_ns" not in timing.fields:
                     timing.stamp("first_stage_commit")
                 timing.stamp("stage_commit")
+            if timing is not None:
+                for kind,h,payload in pending_proofs:
+                    timing.event(kind,h,payload)
+                if dropped_proofs:
+                    timing.count("event_proofs_dropped",dropped_proofs)
+            pending_proofs.clear()
+            dropped_proofs = 0
             staged_payload = 0
 
         def recover():
@@ -434,8 +454,10 @@ class Queue:
                 with phase(timing, "receipt_commit"):
                     self.db.commit()
                 if timing is not None:
-                    timing.count("verified_receipt_payload_bytes",sum(f["bytes"] for f in obj["files"]))
+                    payload = sum(f["bytes"] for f in obj["files"])
+                    timing.count("verified_receipt_payload_bytes",payload)
                     timing.stamp("receipt_commit")
+                    timing.event("verified",h,payload)
                 with phase(timing, "receipt_cleanup"):
                     shutil.rmtree(path)
                     sync_dir(path.parent)
