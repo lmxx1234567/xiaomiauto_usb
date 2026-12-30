@@ -68,16 +68,28 @@ def exercise(image, work):
     unset=env.copy()
     unset.pop("RECEIVER_BIND_IP")
     assert call(compose_args+["config"],env=unset,check=False).returncode!=0
+    # A missing version must fail locally, not fall back to a registry/build.
+    missing_image = "xiaomiauto-usb-receiver:absent-ci-" + str(os.getpid())
+    assert call(["docker","image","inspect",missing_image],check=False).returncode!=0
+    missing_image_env=env|{"RECEIVER_IMAGE":missing_image}
+    try:
+        assert call(compose_args+["up","-d","--no-build","--pull","never"],
+                    env=missing_image_env,check=False).returncode!=0
+        assert call(["docker","image","inspect",missing_image],check=False).returncode!=0
+        assert not any((work/"data").iterdir())
+        assert not any((work/"hostkeys").iterdir())
+    finally:
+        call(compose_args+["down"],env=missing_image_env,check=False)
     missing=work/"does-not-exist"
     missing_env=env|{"DATA_DIR":str(missing)}
     try:
-        assert call(compose_args+["up","-d","--no-build"],env=missing_env,check=False).returncode!=0
+        assert call(compose_args+["up","-d","--no-build","--pull","never"],env=missing_env,check=False).returncode!=0
         assert not missing.exists()
     finally:
         call(compose_args+["down"],env=missing_env,check=False)
 
     try:
-        compose("up","-d","--no-build")
+        compose("up","-d","--no-build","--pull","never")
         public=wait_ready()
         known.write_text(f"[127.0.0.1]:{port} "+public+"\n")
         wrong_known.write_text(f"[127.0.0.1]:{port} "+(work/"wrong-host.pub").read_text())
@@ -101,7 +113,7 @@ def exercise(image, work):
             assert q.status()["usage"][0]["payload_attempted"]==MAX_CHUNK
             # Recreate the container with the exact same persisted mounts.
             compose("down")
-            compose("up","-d","--no-build")
+            compose("up","-d","--no-build","--pull","never")
             assert wait_ready()==public
             assert transfer(q)=="verified"
             assert q.status()["pending"]==0 and q.status()["verified"]==1
@@ -121,13 +133,14 @@ def exercise(image, work):
         # Revocation requires a container restart, not a new receiver identity.
         auth.write_text("restrict "+(work/"wrong.pub").read_text())
         compose("down")
-        compose("up","-d","--no-build")
+        compose("up","-d","--no-build","--pull","never")
         assert wait_ready()==public
         assert ssh(work/"client",known).returncode!=0
         assert ssh(work/"wrong",known).returncode==0
         print(json.dumps({"restored_files":len(data),"verified_bytes":sum(map(len,data.values())),
                           "resumed":True,"key_pin_rejected":True,"revocation":True,
-                          "missing_volume_rejected":True,"host_identity_preserved":True}))
+                          "missing_volume_rejected":True,"missing_image_rejected":True,
+                          "host_identity_preserved":True}))
     finally:
         compose("down",check=False)
 

@@ -36,11 +36,79 @@ docker compose -f server/compose.yaml up -d --no-build
 The default image uses the immutable official Debian multiarchitecture base
 index. The security package repositories are resolved at build time;
 `/opt/xiaomiauto-usb/packages.txt` records exact installed versions for
-inspection. For offline installation, load the architecture-matching
-versioned release image, set `RECEIVER_IMAGE` to its tag and use
-`up -d --no-build`. Do not overwrite a published version with a different
-build. If a registry is unavailable, use a verified offline image or a
-build-scoped proxy; avoid changing the NAS daemon's global networking.
+inspection. If a registry is unavailable, use the offline release image
+below or a build-scoped proxy; avoid changing the NAS daemon's global
+networking.
+
+### Offline installation (no registry pull)
+
+On the [Releases page](https://github.com/lmxx1234567/xiaomiauto_usb/releases),
+choose one tag and download the receiver source ZIP, the image archive for
+the NAS CPU architecture, and `SHA256SUMS` from that same release. Transfer
+these three files to a new directory on the NAS. The image is a saved Docker
+image, not a container export: use `docker load`, not `docker import`.
+The following example uses Bench14; substitute the chosen tag consistently.
+
+```sh
+set -eu
+TAG=v0.1.0-bench14
+case "$(uname -m)" in
+  x86_64) ARCH=amd64 ;;
+  aarch64|arm64) ARCH=arm64 ;;
+  *) echo "Unsupported CPU architecture" >&2; exit 1 ;;
+esac
+IMAGE_ARCHIVE="xiaomiauto-usb-receiver_${TAG#v}_${ARCH}.tar.gz"
+SOURCE_ZIP="xiaomiauto-usb-receiver-source-${TAG}.zip"
+test -f "$IMAGE_ARCHIVE"
+test -f "$SOURCE_ZIP"
+# Check exactly the two selected payloads before loading/extracting.
+awk -v a="$IMAGE_ARCHIVE" -v b="$SOURCE_ZIP" '
+  $2==a { print; na++ }
+  $2==b { print; nb++ }
+  END { if (na!=1 || nb!=1) exit 1 }
+' SHA256SUMS > selected.sha256
+sha256sum -c selected.sha256
+export RECEIVER_IMAGE="xiaomiauto-usb-receiver:$TAG"
+if docker image inspect "$RECEIVER_IMAGE" >/dev/null 2>&1; then
+  echo "Tag already present; verify the existing image before reusing it" >&2
+  exit 1
+fi
+docker load -i "$IMAGE_ARCHIVE"
+test "$(docker image inspect -f '{{.Architecture}}' "$RECEIVER_IMAGE")" = "$ARCH"
+mkdir "receiver-$TAG"
+unzip -q "$SOURCE_ZIP" -d "receiver-$TAG"
+cd "receiver-$TAG"
+```
+
+Both architecture archives restore the same version tag; do not append an
+architecture suffix to `RECEIVER_IMAGE` or overwrite that tag with a different
+build. Use the Compose file in the extracted release source, not an unrelated
+checkout. Skip the build command. For a separate preview, choose a unique
+project name and unused port. The example creates a new storage root rather
+than reusing an existing receiver's identity or data:
+
+```sh
+PREVIEW_ROOT="$HOME/xiaomiauto-receiver-preview"
+mkdir "$PREVIEW_ROOT"
+mkdir "$PREVIEW_ROOT/data" "$PREVIEW_ROOT/hostkeys" "$PREVIEW_ROOT/keys"
+# Copy the device's public key only.
+cp /path/to/device.pub "$PREVIEW_ROOT/keys/authorized_keys"
+export DATA_DIR="$PREVIEW_ROOT/data"
+export HOST_KEYS_DIR="$PREVIEW_ROOT/hostkeys"
+export AUTHORIZED_KEYS_DIR="$PREVIEW_ROOT/keys"
+# Replace this example IP with the intended server LAN IP; choose a free port.
+export RECEIVER_BIND_IP=192.0.2.10
+export RECEIVER_PORT=22458
+docker compose -p xiaomiauto-preview -f server/compose.yaml config
+docker compose -p xiaomiauto-preview -f server/compose.yaml up -d --no-build --pull never
+docker compose -p xiaomiauto-preview -f server/compose.yaml ps
+```
+
+Keep the same `-p` argument for all subsequent Compose operations, including
+the pairing and restore commands below. A missing local tag fails instead of
+contacting a registry. If an older Compose does not support `--pull never`,
+update Compose before using this offline procedure. Do not substitute a
+pull or a build on a disconnected NAS.
 
 The listener binds only the explicitly selected interface. Do not bind
 all interfaces or expose this receiver publicly; for remote access use the
