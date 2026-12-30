@@ -89,6 +89,11 @@ def discover(root, profile):
     return sorted(safe_directory(root,profile.sentry_path).iterdir())
 
 
+def event_key(folder, profile):
+    """Stable source identity; useful as an ordering hint, never a content proof."""
+    return "micam-"+digest((profile.sentry_path+"/"+filename(folder.name)).encode())[:32]
+
+
 def event_manifest(folder, profile, probe=probe_duration, *, timing=None):
     """Build a stable v1 manifest from one candidate nested event."""
     if folder.is_symlink() or not folder.is_dir():
@@ -136,7 +141,6 @@ def event_manifest(folder, profile, probe=probe_duration, *, timing=None):
         records.append({"name":name,"bytes":size,"sha256":sha})
     # Hash the source identity, not content; reused folder with changed bytes
     # must conflict, never silently become another event.
-    key=digest((profile.sentry_path+"/"+folder.name).encode())[:32]
-    obj={"version":1,"device":profile.device,"event":"micam-"+key,"files":records}
+    obj={"version":1,"device":profile.device,"event":event_key(folder,profile),"files":records}
     body=json.dumps(obj,sort_keys=True,separators=(",",":")).encode()
     return body,parse(body)

@@ -58,7 +58,7 @@ class TestPipelineTiming(unittest.TestCase):
         sig.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
         return root,inbox,sig
 
-    def cli(self, name, *, timed, parallel=False):
+    def cli(self, name, *, timed, parallel=False, priority=False):
         root,inbox,sig=self.lab(name)
         args=[sys.executable,"-P","-m","xiaomiauto_usb.daemon","--queue",str(root/"queue"),
               "--inbox",str(inbox),"--snapshot-kind","fixture","--signals",str(sig),
@@ -67,6 +67,7 @@ class TestPipelineTiming(unittest.TestCase):
         path=root/"timing.jsonl"
         if timed: args+=["--timing-log",str(path)]
         if parallel: args+=["--parallel","--poll",".02","--iterations","120"]
+        if priority: args+=["--priority-stage"]
         p=subprocess.run(args,cwd=self.root,env=os.environ|{"PYTHONPATH":str(self.repo)},
                          capture_output=True,text=True,check=True,timeout=30)
         q=Queue(root/"queue")
@@ -125,6 +126,19 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertEqual(sum(row["counters"].get("staged_payload_bytes",0) for row in rows),self.payload)
         self.assertEqual(sum(row["counters"].get("verified_receipt_payload_bytes",0) for row in rows),self.payload)
         self.assertEqual({json.loads(line)["role"] for line in output.splitlines()},{"scanner","uploader"})
+
+    def test_priority_stage_actual_cli(self):
+        output,err,path,usage,body=self.cli("priority",timed=True,parallel=True,priority=True)
+        self.assertEqual(err,"")
+        rows=[json.loads(line) for line in path.read_text().splitlines()]
+        committed=[row for row in rows if "first_stage_commit_mono_ns" in row]
+        self.assertEqual(len(committed),1)
+        self.assertLessEqual(committed[0]["first_stage_commit_mono_ns"],
+                             committed[0]["stage_commit_mono_ns"])
+        self.assertLess(committed[0]["stage_commit_mono_ns"],
+                        committed[0]["cursor_commit_mono_ns"])
+        self.assertEqual(sum(row["counters"].get("verified_receipt_payload_bytes",0)
+                             for row in rows),self.payload)
 
     def test_write_failure_disables_only_metrics_not_queue(self):
         root,inbox,sig=self.lab("write-fault")
