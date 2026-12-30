@@ -89,3 +89,26 @@ mechanism, not physical media qualification. The production scanner,
 process-bound probes, queue/receipt reconciliation and cleanup still need
 a generation/mount fence across the actual durable commit; the fixture
 does not alter an existing gadget or receiver.
+
+## Appliance-wide stream ceiling across replacement
+
+The composed offline test `tests/test_media_budget.py` uses the same
+boot-side `StreamMeter` ledger across two disposable medium-local queues
+and real authenticated local socketpair archive sessions. Medium A
+independently restores an event. B starts with a fresh queue and no
+medium-local usage; its newly opened session uses the existing boot
+ledger. A cap one byte below B's first bounded request reservation allows
+the charged setup but rejects the archive request before it reaches the
+receiver. B's source and pending spool remain intact. A new trusted
+accounting period (not a media change) permits the restore; previous
+charges remain recorded and cannot be used again by rolling time back.
+
+The boot-side ceiling is the authoritative conservative stream reservation
+in this fixture; do not add the separate Queue counters as actual usage.
+The existing Queue accounting is deliberately unchanged. This demonstrates
+a composition with a shared durable ceiling, not a production unified
+carrier meter, actual pairing, real route or independent boot-device
+qualification. A live implementation must apply one consistent appliance
+budget to every authorized data/control path, including failed setup and
+reconnect, and preserve it across upgrade and media service. Run
+`python3 -m unittest tests.test_media_budget -v`.
