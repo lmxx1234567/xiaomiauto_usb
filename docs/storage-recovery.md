@@ -82,6 +82,10 @@ reference the old bytes, rejects staging under the stale observation,
 preserves the prior observation, restores the old mount, and then stages
 and independently restores a new valid snapshot. This closes the root
 pathname substitution gap in the isolated view path, not every production
-medium-removal race. The actual removable-media adapter must additionally
-fence identity/generation, nested mount and in-flight durable archive and
-cleanup operations. See [media-service.md](media-service.md).
+medium-removal race. The mount identity check also rejects an observed nested
+mount, including a same-filesystem bind; hosted tests insert a bind before
+and during a scan and verify that the prior observation survives. This is a
+fail-closed check at the existing scan and commit boundaries, not atomic
+protection against a privileged process changing mounts between checks. The
+actual removable-media adapter must additionally fence identity/generation
+and in-flight durable archive and cleanup operations. See [media-service.md](media-service.md).

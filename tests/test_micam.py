@@ -1,5 +1,6 @@
 """Candidate profile regression using synthetic media, not vehicle fixtures."""
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -8,7 +9,9 @@ from unittest.mock import patch
 from pathlib import Path
 
 from xiaomiauto_usb.manifest import digest, hash_file, verify
-from xiaomiauto_usb.micam import Profile, event_manifest, probe_duration
+from xiaomiauto_usb.micam import MediaProbeCache, Profile, event_manifest, probe_duration
+from xiaomiauto_usb.snapshot_mount import PinnedView, SnapshotMountUnavailable
+from xiaomiauto_usb.timing import TickTiming
 from xiaomiauto_usb.queue import Queue, local_transport
 
 
@@ -133,6 +136,96 @@ class TestMiCam(unittest.TestCase):
         self.assertEqual(hashed.call_count,9)
         spool=self.queue.spool/obj["device"]/obj["event"]
         self.assertEqual(verify(spool),body)
+
+    def test_probe_cache_reuses_only_exact_full_sha_and_never_skips_hash(self):
+        cache=MediaProbeCache()
+        probes=[]
+        def probe(path):
+            probes.append(path.name)
+            return probe_duration(path)
+        first=event_manifest(self.event,self.profile,probe=probe,_probe_cache=cache)
+        self.assertEqual(len(probes),8)
+        other=self.root/"other"
+        shutil.copytree(self.event,other/"event-001")
+        probes.clear()
+        timing=TickTiming(1)
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
+            second=event_manifest(other/"event-001",self.profile,probe=probe,
+                                  timing=timing,_probe_cache=cache)
+        self.assertEqual(first,second)
+        self.assertEqual(hashed.call_count,9)
+        self.assertEqual(timing.counters["media_probe_reused"],8)
+        self.assertEqual(probes,[])
+        # Identical length / timestamp but corrupt content must not be accepted.
+        bad=other/"event-001"/"2026-01-01_01-00-00_Back.mp4"
+        stat=bad.stat()
+        bad.write_bytes(b"x"*stat.st_size)
+        os.utime(bad,ns=(stat.st_atime_ns,stat.st_mtime_ns))
+        with self.assertRaisesRegex(ValueError,"invalid media"):
+            event_manifest(other/"event-001",self.profile,probe=probe,_probe_cache=cache)
+        self.assertIn(bad.name,probes)
+
+    def test_probe_cache_bounded_and_profile_specific(self):
+        from dataclasses import replace
+        cache=MediaProbeCache(capacity=2)
+        calls=[]
+        def probe(path):
+            calls.append(path.name)
+            return 1.0
+        event_manifest(self.event,self.profile,probe=probe,_probe_cache=cache)
+        self.assertEqual(len(cache.entries),2)
+        calls.clear()
+        with self.assertRaisesRegex(ValueError,"clip shorter"):
+            event_manifest(self.event,replace(self.profile,min_duration_seconds=2),
+                           probe=probe,_probe_cache=cache)
+        self.assertEqual(len(calls),1)
+
+    @unittest.skipUnless(sys.platform=="linux","Linux pinned descriptor")
+    def test_priority_pinned_reuse_still_requires_two_views_and_detects_conflict(self):
+        def observe(root,seq):
+            fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY)
+            try:
+                pinned=PinnedView(root,root/"image",fd,None)
+                with patch.object(PinnedView,"check"):
+                    return self.queue.observe(pinned,seq,profile=self.profile,
+                            _bench_before_apply=lambda:None,_priority_stage=True)
+            finally:
+                os.close(fd)
+        second=self.root/"second"
+        third=self.root/"third"
+        shutil.copytree(self.view,second)
+        shutil.copytree(self.view,third)
+        self.queue.timing=TickTiming(1)
+        self.assertEqual(observe(self.view,"one")["held"],1)
+        self.assertEqual(observe(self.view,"one")["held"],1)
+        self.assertEqual(self.queue.status()["pending"],0)
+        # A failed pin check invalidates the prior positive cache; no stage
+        # or cursor advance can follow a rejected view.
+        fd=os.open(second,os.O_RDONLY|os.O_DIRECTORY)
+        try:
+            pinned=PinnedView(second,second/"image",fd,None)
+            with patch.object(PinnedView,"check",side_effect=SnapshotMountUnavailable):
+                with self.assertRaises(SnapshotMountUnavailable):
+                    self.queue.observe(pinned,"two",profile=self.profile,
+                        _bench_before_apply=lambda:None,_priority_stage=True)
+        finally:
+            os.close(fd)
+        self.assertFalse(self.queue._media_probe_cache.entries)
+        self.assertEqual(self.queue.status()["pending"],0)
+        # Rebuild proof in a valid view, still with the same observation ID.
+        self.assertEqual(observe(self.view,"one")["held"],1)
+        self.queue.timing=TickTiming(2)
+        self.assertEqual(observe(second,"two")["staged"],1)
+        self.assertEqual(self.queue.timing.counters["media_probe_reused"],8)
+        sidecar=third/"MiCam/SentryClips/event-001/loc.json"
+        sidecar.write_text('{"synthetic":null}')
+        self.queue.timing=TickTiming(3)
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
+            self.assertEqual(observe(third,"three")["conflict"],1)
+        self.assertEqual(hashed.call_count,9)
+        self.assertEqual(self.queue.timing.counters["media_probe_reused"],8)
+        archived=self.queue.spool/self.profile.device/event_manifest(self.event,self.profile)[1]["event"]
+        self.assertEqual(verify(archived),event_manifest(self.event,self.profile)[0])
 
     def test_invalid_intervening_view_breaks_consecutive_validation(self):
         second=self.root/"partial"

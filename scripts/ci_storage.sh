@@ -116,6 +116,7 @@ from xiaomiauto_usb.micam import Profile,probe_duration,event_manifest
 from xiaomiauto_usb.queue import Queue,local_transport
 from xiaomiauto_usb.manifest import verify
 from xiaomiauto_usb.receiver import Receiver
+from xiaomiauto_usb.timing import TickTiming
 work,a,b=map(Path,sys.argv[1:])
 profile=Profile.load("/usr/lib/xiaomiauto-usb/contracts/examples/micam-candidate-profile.json")
 queue=Queue(work/"pin-queue")
@@ -132,6 +133,48 @@ def swap():
 try:
     with verified_view(a) as pinned:
         assert queue.observe(pinned,"one",profile=profile)["held"]==1
+    # A mount nested under the verified root can redirect a relative path.
+    # Test same-device and other-device binds before a scan and a bind
+    # inserted after candidate validation, before observation application.
+    target=view/clip.parent
+    device=target.stat().st_dev
+    for source,same_device in ((target,True),(b/"view"/clip.parent,False)):
+        cmd("mount","--bind",str(source),str(target))
+        try:
+            assert (target.stat().st_dev==device)==same_device
+            assert subprocess.run(["mountpoint","-q",str(target)],timeout=5).returncode==0
+            try:
+                with verified_view(a):
+                    raise RuntimeError("nested mount accepted")
+            except SnapshotMountUnavailable:
+                pass
+        finally:
+            cmd("umount",str(target))
+    nested_inserted=False
+    def nest():
+        global nested_inserted
+        cmd("mount","--bind",str(target),str(target))
+        nested_inserted=True
+    try:
+        with verified_view(a) as pinned:
+            try:
+                queue.observe(pinned,"two",profile=profile,_bench_before_apply=nest)
+            except SnapshotMountUnavailable:
+                assert nested_inserted
+                assert subprocess.run(["mountpoint","-q",str(target)],timeout=5).returncode==0
+                assert queue.status()["pending"]==0
+                assert queue.db.execute("SELECT DISTINCT view FROM observations").fetchall()==[("one",)]
+                raise
+            raise RuntimeError("nested mount accepted during observe")
+    except SnapshotMountUnavailable:
+        assert nested_inserted
+    finally:
+        if subprocess.run(["mountpoint","-q",str(target)],timeout=5).returncode==0:
+            cmd("umount",str(target))
+    with verified_view(a):
+        pass
+    print("ISOLATED_NESTED_SNAPSHOT_PASS same_device_rejected=1 other_device_rejected=1 "
+          "midscan_rejected=1 prior_observation_preserved=1 unmount_recovery_valid=1")
     rejected=False
     try:
         with verified_view(a) as pinned:
@@ -162,6 +205,28 @@ try:
         assert queue.transfer(transport,quota=10_000_000,allow=True)=="verified"
     Receiver(work/"pin-nas").restore(obj["device"],obj["event"],work/"pin-restored")
     assert verify(work/"pin-restored")==body
+    cache_queue=Queue(work/"probe-cache-queue")
+    try:
+        cache_queue.timing=TickTiming(1)
+        with verified_view(a) as pinned:
+            assert cache_queue.observe(pinned,"one",profile=profile,
+                _bench_before_apply=lambda:None,_priority_stage=True)["held"]==1
+        assert cache_queue.timing.phases["media_probe"]["count"]==4
+        first_bytes=cache_queue.timing.counters["source_hash_bytes"]
+        cache_queue.timing=TickTiming(2)
+        with verified_view(b) as pinned:
+            assert cache_queue.observe(pinned,"two",profile=profile,
+                _bench_before_apply=lambda:None,_priority_stage=True)["staged"]==1
+        assert cache_queue.timing.counters["media_probe_reused"]==4
+        assert cache_queue.timing.counters["source_hash_bytes"]==first_bytes
+        assert "media_probe" not in cache_queue.timing.phases
+        with local_transport(work/"probe-cache-nas") as transport:
+            assert cache_queue.transfer(transport,quota=10_000_000,allow=True)=="verified"
+        Receiver(work/"probe-cache-nas").restore(obj["device"],obj["event"],work/"probe-cache-restored")
+        assert verify(work/"probe-cache-restored")==body
+        print("ISOLATED_MEDIA_PROBE_CACHE_PASS full_hashes=1 verified_pin=1 independent_restore=1")
+    finally:
+        cache_queue.db.close()
     print("ISOLATED_SNAPSHOT_PIN_PASS old_bytes_pinned=1 stale_observe_rejected=1 "
           "prior_observation_preserved=1 replacement_probe_pinned=1 independent_restore=1")
 finally:

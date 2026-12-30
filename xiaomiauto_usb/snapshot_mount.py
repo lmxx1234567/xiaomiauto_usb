@@ -37,6 +37,11 @@ def mount_identity(view,image,fd,*,mountinfo=Path("/proc/self/mountinfo"),
         for entry in mountinfo.read_text().splitlines():
             left,right=entry.split(" - ",1)
             fields,fs=left.split(),right.split()
+            # A nested mount can redirect a descriptor-relative pathname,
+            # even when the bind source has the same filesystem device.
+            # Any descendant has a direct child of this mount in mountinfo.
+            if fields[1]==mount_id:
+                raise SnapshotMountUnavailable()
             if fields[0]==mount_id:
                 matches.append((fields,fs))
         if len(matches)!=1:
