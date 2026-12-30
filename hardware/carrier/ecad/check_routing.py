@@ -252,3 +252,93 @@ for pair in pairs:
             minimum=min(minimum,float(ds.min()));points+=1
     assert points>100 and minimum>=.5,(pair,minimum,points)
     print(pair,"central corridor other-signal edge separation min",round(minimum,3),"mm;",points,"samples")
+
+# Each populated PCIe Gen2 lane and reference clock reaches the actual M-key
+# socket. The AC coupling and series links retain their separate pad nets.
+# Match copper centerlines across F/B, confirm standard matched transitions,
+# no via in solder lands, and sample both filled reference planes.
+def full_pcie_pair(refs,pins,width,gap,launch):
+    channels=[]
+    wire_sets=[]
+    for (ref,num),pin in zip(refs,pins):
+        expect(ref,num,[(ref,num),("J5",pin)])
+        a=b.FindFootprintByReference(ref).FindPadByNumber(num)
+        t=[z for z in b.GetTracks() if z.GetNetCode()==a.GetNetCode()]
+        signal_vias=[z for z in t if isinstance(z,p.PCB_VIA)]
+        assert len(signal_vias)==1
+        v=signal_vias[0]
+        assert v.GetDrillValue()==p.FromMM(.3) and v.GetWidth(p.F_Cu)==p.FromMM(.6)
+        q=v.GetPosition()
+        for f in (b.FindFootprintByReference("J5"),b.FindFootprintByReference("J6")):
+            for a2 in f.Pads():
+                box=a2.GetBoundingBox()
+                dx=max(box.GetX()-q.x,0,q.x-box.GetRight())
+                dy=max(box.GetY()-q.y,0,q.y-box.GetBottom())
+                assert math.hypot(dx,dy)>p.FromMM(.15+.10),(ref,pin,f.GetReference(),a2.GetNumber())
+        dreturn=min(math.hypot(q.x-g.GetPosition().x,q.y-g.GetPosition().y)
+                    for g in vias if g.GetNetname()=="/GND")
+        assert dreturn<=p.FromMM(1.8)
+        wires=[z for z in t if not isinstance(z,p.PCB_VIA)]
+        assert {z.GetLayer() for z in wires}=={p.F_Cu,p.B_Cu}
+        assert all(z.GetWidth()==p.FromMM(width) for z in wires)
+        wire_sets.append(wires)
+        total=sum(p.ToMM(z.GetLength()) for z in wires)
+        checked=excluded=bad=0
+        nonground=[z.GetPosition() for z in vias if z.GetNetname()!="/GND"]
+        for z in wires:
+            u,w=z.GetStart(),z.GetEnd()
+            d=math.hypot(w.x-u.x,w.y-u.y)
+            nx,ny=-(w.y-u.y)/d,(w.x-u.x)/d
+            layer=p.In1_Cu if z.GetLayer()==p.F_Cu else p.In2_Cu
+            fill=zones[layer].GetFilledPolysList(layer)
+            n=math.ceil(d/p.FromMM(.025))
+            for i in range(n+1):
+                xx,yy=u.x+(w.x-u.x)*i/n,u.y+(w.y-u.y)*i/n
+                if any((xx-v.x)**2+(yy-v.y)**2<p.FromMM(.85)**2 for v in nonground):
+                    excluded+=1;continue
+                checked+=1
+                for side in (-1,0,1):
+                    margin=p.FromMM(width/2+.10)*side
+                    if not fill.Contains(p.VECTOR2I(round(xx+margin*nx),round(yy+margin*ny))):
+                        bad+=1;break
+        assert checked>0 and not bad,(ref,pin,checked,excluded,bad)
+        channels.append(total)
+        print(ref,num,"to J5",pin,"length",round(total,6),"mm incl launch",round(total+launch,6),
+              "mm; one standard via, nearest GND via",round(p.ToMM(dreturn),3),
+              "mm; plane samples",checked,"clear",excluded,"transition zone")
+    assert abs(channels[0]-channels[1])<(.3048 if width==.115 else .1524)
+    parallel=[]
+    for a in wire_sets[0]:
+        if a.GetLayer()!=p.F_Cu or a.GetStart().y!=a.GetEnd().y:continue
+        for z in wire_sets[1]:
+            if z.GetLayer()!=p.F_Cu or z.GetStart().y!=z.GetEnd().y:continue
+            if abs(p.ToMM(abs(a.GetStart().y-z.GetStart().y))-width-gap)>.000002:continue
+            lo,hi=sorted((a.GetStart().x,a.GetEnd().x))
+            l2,h2=sorted((z.GetStart().x,z.GetEnd().x))
+            parallel.append(max(0,p.ToMM(min(hi,h2)-max(lo,l2))))
+    assert sum(parallel)>20,(refs,parallel)
+    # Spacing screen for the common eastbound straight trunk excluding
+    # the launch/transition discontinuities, including the tuning jog.
+    wires=[z for z in b.GetTracks() if not isinstance(z,p.PCB_VIA) and z.GetLayer()==p.F_Cu]
+    own=[z for z in wire_sets[0]+wire_sets[1] if z.GetLayer()==p.F_Cu]
+    netnames={z.GetNetname() for z in own}
+    others=[z for z in wires if z.GetNetname() not in netnames and z.GetNetname()!="/GND"]
+    A=np.array([mm(z.GetStart()) for z in others]);B=np.array([mm(z.GetEnd()) for z in others])
+    W=np.array([p.ToMM(z.GetWidth())/2+width/2 for z in others])
+    delta=B-A;lengths=(delta**2).sum(axis=1)
+    sep=float("inf");points=0
+    for z in own:
+        a,d=mm(z.GetStart()),mm(z.GetEnd())
+        pts=np.linspace(a,d,max(2,math.ceil(np.linalg.norm(d-a)/.025)+1))
+        for q in pts[(pts[:,0]>67)&(pts[:,0]<86.5)]:
+            ts=(np.sum((q-A)*delta,axis=1)/lengths).clip(0,1)
+            sep=min(sep,float((np.linalg.norm(q-A-ts[:,None]*delta,axis=1)-W).min()));points+=1
+    assert points>100 and sep>=4*width,(refs,sep,points)
+    print(refs,"nominal horizontal coupled core",round(sum(parallel),3),"mm, skew",
+          round(abs(channels[0]-channels[1]),6),"mm, central other-signal separation",
+          round(sep,3),"mm;",points,"samples")
+
+full_pcie_pair((("J2","10"),("J2","12")),("55","53"),.115,.180,0)
+full_pcie_pair((("C9","2"),("C10","2")),("49","47"),.145,.127,3.187994)
+full_pcie_pair((("R8","2"),("R9","2")),("43","41"),.145,.127,5.865101)
+expect("J3","76",[("U4","5"),("R21","1"),("J3","76")])

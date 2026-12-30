@@ -353,8 +353,14 @@ def route_local(board):
     tracks(n,p.F_Cu,[a.GetPosition(),xy(12.8,33.08),xy(15.2,35.48),qa],.15);via(n,qa)
     tracks(n,p.F_Cu,[qb,b.GetPosition()],.2);via(n,qb)
     tracks(n,p.B_Cu,[qa,xy(29.9,31.58),xy(59.5,31.58),xy(69.08,22),qb],.2)
-    route(("J3","76"),("R21","1"),((13.5,29.88),(17.52,33.9),
-          (65,33.9),(69.6,38.5)),width=.2)
+    # Move the low-speed enable to the service layer locally to reserve
+    # an uninterrupted front-layer eastbound PCIe corridor.
+    a,b=pad("J3","76"),pad("R21","1");n=a.GetNet()
+    qa,qb=xy(58.5,33.9),xy(77,39.5)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(13.5,29.88),xy(17.52,33.9),qa],.2)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(63,33.9),xy(68.6,39.5),qb],.2)
+    tracks(n,p.F_Cu,[qb,xy(86.49,39.5),b.GetPosition()],.2)
 
     # Return contacts adjacent to J1's 5 V bank. These ordinary vias are
     # outside the pads in the connector cavity; mating clearance/tenting
@@ -519,6 +525,101 @@ def route_local(board):
                    xy(10.626,dy+end_sign*.25),b.GetPosition()],.125)
         g=pad("D2","3").GetNet()
         via(g,xy(vx+.75,cy) if start_side==-1 else xy(vx,cy-1.2))
+
+    # PCIe reference clock to the M-key socket. A single standard PTH
+    # transition per conductor lands in the cavity between the socket rows,
+    # outside every solder pad. The two continuous ground planes are retained.
+    # The connector launch and phase discontinuity need SI and DFM review.
+    pitch=.295
+    halfclk=pitch/2
+    center=chamfer([(38.99,44.4),(38.99,45.4),(47.5,45.4),
+                    (55.2,34.7),(87.5,34.7),(89.8,32.4),(90.426,32.4)],.26)
+    front=[offset(center,-halfclk),offset(center,halfclk)]
+    backcenter=chamfer([(90.974,32.4),(91.7,32.4),(91.7,22.0),
+                        (95.8,22.0)],.3)
+    back=[offset(backcenter,-halfclk),offset(backcenter,halfclk)]
+    for k,pin,end in ((0,"10","55"),(1,"12","53")):
+        sign=2*k-1
+        a,b=pad("J2",pin),pad("J5",end)
+        assert a.GetNetCode()==b.GetNetCode()
+        front[k]=[(p.ToMM(a.GetPosition().x)-100,p.ToMM(a.GetPosition().y)-100),
+                  (38.99-sign*.2,44.0),*front[k],(90.7,32.4+sign*.4)]
+        back[k]=[(90.7,32.4+sign*.4),*back[k],
+                 (96.1,22.0+sign*.25),
+                 (p.ToMM(b.GetPosition().x)-100,p.ToMM(b.GetPosition().y)-100)]
+    # Correct the geometric offset of the coupled bends with a bounded
+    # single-conductor detour on a long straight section.
+    lengths=[length(f)+length(g) for f,g in zip(front,back)]
+    short=min(range(2),key=lambda i:lengths[i])
+    extra=max(lengths)-min(lengths)
+    index=max((i for i,(a,b) in enumerate(zip(front[short],front[short][1:]))
+               if abs(a[1]-b[1])<1e-6),key=lambda i:abs(front[short][i+1][0]-front[short][i][0]))
+    x,y=front[short][index];endx=front[short][index+1][0]
+    assert endx-x>8
+    e=extra/(2*(math.sqrt(2)-1))
+    side=-1 if short==0 else 1
+    mid=(x+endx)/2
+    front[short]=[*front[short][:index+1],(mid-1-e,y),(mid-1,y+side*e),
+                  (mid+1,y+side*e),(mid+1+e,y),*front[short][index+1:]]
+    assert abs(sum(map(length,(front[0],back[0])))-sum(map(length,(front[1],back[1]))))<.001
+    for (pin,end),f,g in zip((("10","55"),("12","53")),front,back):
+        n=pad("J2",pin).GetNet()
+        tracks(n,p.F_Cu,[xy(*q) for q in f],.115)
+        via(n,xy(*f[-1]))
+        tracks(n,p.B_Cu,[xy(*q) for q in g],.115)
+    via(pad("J5","57").GetNet(),xy(90.7,31.3))
+
+    # Socket-side PCIe lanes: retain the matched module launches, route the
+    # downstream nets on the component side, and enter the socket between its
+    # two rows after ONE matched through-via transition per conductor.
+    for refs,pins,front_center,via_center,back_center in (
+        (("C9","C10"),("49","47"),
+         [(36.59,47.894),(36.59,53.0),(54.0,53.0),
+          (66.0,37.3),(86.8,37.3),(89.3,34.8),(92.526,34.8)],
+         (92.8,34.8),[(93.074,34.8),(93.3,34.8),(93.3,23.5),(95.8,23.5)]),
+        (("R8","R9"),("43","41"),
+         [(38.29,50.424),(38.29,51.3),(49.0,51.3),
+          (58.3,36.0),(87.1,36.0),(89.5,33.6),(94.326,33.6)],
+         (94.6,33.6),[(94.874,33.6),(95.1,33.6),(95.1,25.0),(95.8,25.0)]),
+    ):
+        center=chamfer(front_center,.24)
+        # The bottom fanout needs smaller chamfers on very short straights.
+        centerb=chamfer(back_center,.09)
+        half=.136
+        front=[offset(center,-half),offset(center,half)]
+        back=[offset(centerb,-half),offset(centerb,half)]
+        for k,(ref,pin) in enumerate(zip(refs,pins)):
+            sign=2*k-1
+            a,b=pad(ref,"2"),pad("J5",pin)
+            assert a.GetNetCode()==b.GetNetCode()
+            front[k]=[(p.ToMM(a.GetPosition().x)-100,p.ToMM(a.GetPosition().y)-100),*front[k],
+                      (via_center[0],via_center[1]+sign*.4)]
+            by=back_center[-1][1]
+            back[k]=[(via_center[0],via_center[1]+sign*.4),*back[k],
+                     (96.1,by+sign*.25),(p.ToMM(b.GetPosition().x)-100,p.ToMM(b.GetPosition().y)-100)]
+        lengths=[length(f)+length(g) for f,g in zip(front,back)]
+        short=min(range(2),key=lambda i:lengths[i])
+        extra=max(lengths)-min(lengths)
+        # Use a source-side horizontal clear section rather than disturbing
+        # neighboring lanes in the central matched bundle.
+        ix=max((i for i,(a,b) in enumerate(zip(front[short],front[short][1:]))
+                if abs(a[1]-b[1])<1e-6 and b[0]<55.0),
+               key=lambda i:abs(front[short][i+1][0]-front[short][i][0]))
+        x,y=front[short][ix];endx=front[short][ix+1][0]
+        e=extra/(2*(math.sqrt(2)-1))
+        side=-1 if short==0 else 1
+        # Characterize the phase bump, don't assume homogeneous impedance.
+        mid=(x+endx)/2
+        assert endx-x>2+2*e
+        front[short]=[*front[short][:ix+1],(mid-1-e,y),(mid-1,y+side*e),
+                      (mid+1,y+side*e),(mid+1+e,y),*front[short][ix+1:]]
+        assert abs(sum(map(length,(front[0],back[0])))-sum(map(length,(front[1],back[1]))))<.001
+        for ref,f,g in zip(refs,front,back):
+            n=pad(ref,"2").GetNet()
+            tracks(n,p.F_Cu,[xy(*q) for q in f],.145)
+            via(n,xy(*f[-1]))
+            tracks(n,p.B_Cu,[xy(*q) for q in g],.145)
+        via(pad("J5","57").GetNet(),xy(via_center[0],via_center[1]+(1.1 if refs[0]=="C9" else 1.3)))
 
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
