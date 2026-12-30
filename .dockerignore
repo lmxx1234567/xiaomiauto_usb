@@ -1,0 +1,11 @@
+**
+!LICENSE
+!xiaomiauto_usb/
+xiaomiauto_usb/**
+!xiaomiauto_usb/*.py
+!server/
+server/**
+!server/Dockerfile
+!server/entrypoint.sh
+!server/receiver.sh
+!server/sshd_config
