@@ -69,3 +69,9 @@
 (rule "USB2 module skew"
     (condition "A.NetName == '/USB2_OTG0_DP' || A.NetName == '/USB2_OTG0_DM'")
     (constraint skew (max 0.508mm)))
+
+(rule "Local Type-C fine mechanical escape"
+  (condition "A.Type == 'Via' && (A.NetName == '/USB_TX2_P' || A.NetName == '/USB_TX2_N' || A.NetName == '/USB_RX1_P' || A.NetName == '/USB_RX1_N')")
+  (constraint hole_size (min 0.20mm))
+  (constraint via_diameter (min 0.45mm))
+  (constraint annular_width (min 0.125mm)))

@@ -63,7 +63,25 @@ for layer,z in zones.items():
     assert z.GetFilledPolysList(layer).OutlineCount()==1
     assert z.GetFilledArea()/p.FromMM(1)**2>6300
 vias=[t for t in b.GetTracks() if isinstance(t,p.PCB_VIA)]
-assert vias and all(v.GetDrillValue()==p.FromMM(.3) and v.GetWidth(p.F_Cu)==p.FromMM(.6) for v in vias)
+assert vias
+small=[v for v in vias if v.GetDrillValue()!=p.FromMM(.3) or v.GetWidth(p.F_Cu)!=p.FromMM(.6)]
+assert {(v.GetNetname(),v.GetPosition().x,v.GetPosition().y) for v in small}=={
+    ("/USB_RX1_P",p.FromMM(107.025),p.FromMM(149.7)),
+    ("/USB_RX1_N",p.FromMM(107.025),p.FromMM(150.3)),
+    ("/USB_TX2_N",p.FromMM(107.025),p.FromMM(153.7)),
+    ("/USB_TX2_P",p.FromMM(107.025),p.FromMM(154.3)),
+}
+assert all(v.GetDrillValue()==p.FromMM(.2) and v.GetWidth(p.F_Cu)==p.FromMM(.45) for v in small)
+# Ensure the local fine-drill escape is outside EVERY connector solder
+# landing, not an unfilled via-in-pad. Rectangular pad boxes are conservative.
+for v in small:
+    q=v.GetPosition()
+    for a in b.FindFootprintByReference("J4").Pads():
+        box=a.GetBoundingBox()
+        dx=max(box.GetX()-q.x,0,q.x-box.GetRight())
+        dy=max(box.GetY()-q.y,0,q.y-box.GetBottom())
+        assert math.hypot(dx,dy)>v.GetDrillValue()/2+p.FromMM(.04),(v.GetNetname(),a.GetNumber())
+
 assert all(v.GetViaType()==p.VIATYPE_THROUGH and v.GetPrimaryDrillStartLayer()==p.F_Cu and v.GetPrimaryDrillEndLayer()==p.B_Cu for v in vias)
 # Native 3V3 feedback tap must stay clear of the bottom power trunk;
 # KiCad does not report a same-net bypass as a short.
@@ -76,11 +94,11 @@ assert any(v.GetPosition()==sense and v.GetNetname()=="/3V3_PCIE" for v in vias)
 for t in b.GetTracks():
     if isinstance(t,p.PCB_VIA) or t.GetLayer()!=p.B_Cu or t.GetNetname()!="/3V3_PCIE" or t.GetWidth()<p.FromMM(.8):continue
     assert distance(sense,t.GetStart(),t.GetEnd())>p.FromMM(.5)+t.GetWidth()/2
-print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"standard vias, two contiguous inner GND plane fills; input/eFuse/SoM/SSD/display-supply/UI endpoints independently verified.")
+print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"through vias (four fine mechanical escapes), two contiguous inner GND plane fills; input/eFuse/SoM/SSD/display-supply/UI endpoints independently verified.")
 
 # First native high-speed launch segments; endpoints, width, length and
 # the actual filled L2 reference beneath each trace are checked independently.
-# The far sides of the series components are not yet wired.
+# Downstream USB3 channels are checked separately below.
 plane = zones[p.In1_Cu].GetFilledPolysList(p.In1_Cu)
 def launch_pair(conn, pins, refs, width, gap):
     lengths=[]
@@ -126,3 +144,111 @@ for pins,refs in [(("10","12"),("R3","R4")),(("16","18"),("C1","C2")),
     launch_pair("J3",pins,refs,.125,.127)
 assert not (Counter([("J2",str(i)) for i in (7,8,13,14,19,20,25,26)]
                    +[("J3",str(i)) for i in (8,14,20,26,32)])-gnd)
+
+
+# Full, native USB3 paths: exact actual endpoint sets, including both
+# externally shorted flow-through pads with no implied internal NC bond.
+# Reference plane sampling excludes only the local vicinity of non-ground
+# plated holes; separately report that fraction as transition geometry.
+def full_usb_pair(refs,conn,tvs,land_a,land_b):
+    channels=[]
+    for ref,pin,io,nc in zip(refs,conn,land_a,land_b):
+        expect(ref,"2",[(ref,"2"),("J4",pin),(tvs,io),(tvs,nc)])
+        a=b.FindFootprintByReference(ref).FindPadByNumber("2")
+        net=a.GetNetCode()
+        t=[z for z in b.GetTracks() if z.GetNetCode()==net]
+        signal_vias=[z for z in t if isinstance(z,p.PCB_VIA)]
+        assert len(signal_vias)==2
+        wires=[z for z in t if not isinstance(z,p.PCB_VIA)]
+        assert all(z.GetWidth()==p.FromMM(.125) for z in wires)
+        # Each IO/NC pad pair must be bridged by actual copper, not only
+        # a label on the schematic.
+        f=b.FindFootprintByReference(tvs)
+        u,w=f.FindPadByNumber(io).GetPosition(),f.FindPadByNumber(nc).GetPosition()
+        assert any({(z.GetStart().x,z.GetStart().y),(z.GetEnd().x,z.GetEnd().y)}
+                   =={(u.x,u.y),(w.x,w.y)} for z in wires)
+        total=sum(p.ToMM(z.GetLength()) for z in wires)
+        checked=excluded=bad=0
+        nonground=[z.GetPosition() for z in vias if z.GetNetname()!="/GND"]
+        for z in wires:
+            u,w=z.GetStart(),z.GetEnd()
+            d=math.hypot(w.x-u.x,w.y-u.y)
+            nx,ny=-(w.y-u.y)/d,(w.x-u.x)/d
+            layer=p.In1_Cu if z.GetLayer()==p.F_Cu else p.In2_Cu
+            fill=zones[layer].GetFilledPolysList(layer)
+            n=math.ceil(d/p.FromMM(.025))
+            for i in range(n+1):
+                xx,yy=u.x+(w.x-u.x)*i/n,u.y+(w.y-u.y)*i/n
+                if any((xx-v.x)**2+(yy-v.y)**2<p.FromMM(.85)**2 for v in nonground):
+                    excluded+=1;continue
+                checked+=1
+                for s in (-1,0,1):
+                    h=p.FromMM(.125/2+.10)*s
+                    q=p.VECTOR2I(round(xx+h*nx),round(yy+h*ny))
+                    if not fill.Contains(q):
+                        bad+=1
+                        break
+        assert checked>0 and not bad,(ref,checked,excluded,bad)
+        channels.append(total)
+        print(ref,pin,"connector-side length",round(total,6),"mm; two signal vias;",
+              "plane samples",checked,"clear,",excluded,"near transition")
+    assert abs(channels[0]-channels[1])<.1524
+    # B.Cu nominal vertical straight-core pitch and width; the detours
+    # and land transitions are not a uniform cross-section claim.
+    traces=[]
+    for ref in refs:
+        a=b.FindFootprintByReference(ref).FindPadByNumber("2")
+        traces.append([z for z in b.GetTracks() if z.GetNetCode()==a.GetNetCode()
+                       and not isinstance(z,p.PCB_VIA) and z.GetLayer()==p.B_Cu])
+    lengths=[]
+    for a in traces[0]:
+        if a.GetStart().x!=a.GetEnd().x:continue
+        for z in traces[1]:
+            if z.GetStart().x!=z.GetEnd().x:continue
+            gap=p.ToMM(abs(a.GetStart().x-z.GetStart().x))-.125
+            if abs(gap-.127)>.000002:continue
+            ali,ahi=sorted((a.GetStart().y,a.GetEnd().y))
+            zli,zhi=sorted((z.GetStart().y,z.GetEnd().y))
+            lengths.append(max(0,p.ToMM(min(ahi,zhi)-max(ali,zli))))
+    assert sum(lengths)>15,(refs,lengths)
+    print(refs,"nominal vertical coupled core",round(sum(lengths),3),"mm;",
+          "pair skew",round(abs(channels[0]-channels[1]),6),"mm")
+
+for refs,conn,tvs,io,nc in (
+    (("C1","C2"),("A2","A3"),"D1",("1","2"),("10","9")),
+    (("R5","R6"),("A11","A10"),"D1",("5","4"),("6","7")),
+    (("R3","R4"),("B11","B10"),"D2",("5","4"),("6","7")),
+    (("C3","C4"),("B2","B3"),"D2",("1","2"),("10","9")),
+):
+    full_usb_pair(refs,conn,tvs,io,nc)
+assert not (Counter([("D1","3"),("D1","8"),("D2","3"),("D2","8"),
+                   ("J4","A1"),("J4","A12"),("J4","B1"),("J4","B12")])-gnd)
+
+# Long-run unrelated-signal separation, evaluated on actual copper edges
+# rather than just nominal pair pitch. The connector/breakout/turning
+# areas have a separate local discontinuity and eye-test gate. Freeze
+# neither the current route nor this mask until all controls are routed.
+import numpy as np
+def mm(q):return np.array([p.ToMM(q.x)-100,p.ToMM(q.y)-100])
+pairs=[("USB_TX1_P","USB_TX1_N"),("USB_RX2_P","USB_RX2_N"),
+       ("USB_TX2_P","USB_TX2_N"),("USB_RX1_P","USB_RX1_N")]
+for pair in pairs:
+    wires=[z for z in b.GetTracks() if not isinstance(z,p.PCB_VIA) and z.GetLayer()==p.B_Cu]
+    own=[z for z in wires if z.GetNetname()[1:] in pair]
+    others=[z for z in wires if z.GetNetname()[1:] not in pair and z.GetNetname()!="/GND"]
+    A=np.array([mm(z.GetStart()) for z in others])
+    B=np.array([mm(z.GetEnd()) for z in others])
+    W=np.array([p.ToMM(z.GetWidth())/2+.125/2 for z in others])
+    delta=B-A;lengths=(delta**2).sum(axis=1)
+    minimum=float("inf");points=0
+    for z in own:
+        a,d=mm(z.GetStart()),mm(z.GetEnd())
+        pts=np.linspace(a,d,max(2,math.ceil(np.linalg.norm(d-a)/.025)+1))
+        # This is the central parallel-corridor portion of the B.Cu board,
+        # including both one-conductor skew corrections.
+        for q in pts[(pts[:,1]>24.7)&(pts[:,1]<46.5)]:
+            ts=(np.sum((q-A)*delta,axis=1)/lengths).clip(0,1)
+            ds=np.linalg.norm(q-A-ts[:,None]*delta,axis=1)-W
+            minimum=min(minimum,float(ds.min()));points+=1
+    assert points>100 and minimum>=.5,(pair,minimum,points)
+    print(pair,"central corridor other-signal edge separation min",round(minimum,3),"mm;",points,"samples")

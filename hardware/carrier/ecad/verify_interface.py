@@ -9,7 +9,7 @@ from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM 
 from oled_data import PARTS as OLED_PARTS
 PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS+OLED_PARTS
 BARE=BARE|CONTROL_BARE
-BOTTOM=BOTTOM|CONTROL_BOTTOM
+BOTTOM=BOTTOM|CONTROL_BOTTOM|{"D2"}
 root=pathlib.Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300 and len({(r['connector'],r['physical_pin']) for r in rows})==300

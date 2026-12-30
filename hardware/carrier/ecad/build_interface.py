@@ -6,16 +6,17 @@ Unresolved pins are deliberately not marked NC. Do not export for manufacture.
 import csv,uuid,json,sys,subprocess,tempfile,xml.etree.ElementTree as ET
 from pathlib import Path
 import pcbnew
-from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions
+from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions, ESD_FLOW, ESD_FLOW_PINS, ESD
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, efuse_symbol, FUSE, BARE, buck_symbol, BUCK, BUCK_PINS
 from vbus_data import PARTS as VBUS_PARTS, CUSTOM as VBUS_CUSTOM, native_symbol as vbus_symbol
 from controls_data import PARTS as CONTROLS_PARTS, BARE as CONTROL_BARE, BOTTOM as CONTROL_BOTTOM
 from oled_data import PARTS as OLED_PARTS, CUSTOM as OLED_CUSTOM, SILK as OLED_SILK
 VBUS_CUSTOM.update(OLED_CUSTOM)
+VBUS_CUSTOM[ESD_FLOW]=(ESD_FLOW_PINS,ESD,"https://www.ti.com/lit/ds/symlink/tpd4e02b04-q1.pdf",11.43,7.62,-7.62)
 PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS+CONTROLS_PARTS+OLED_PARTS
 BARE=BARE|CONTROL_BARE
-BOTTOM=BOTTOM|CONTROL_BOTTOM
+BOTTOM=BOTTOM|CONTROL_BOTTOM|{"D2"}
 stock_native_symbol=stock_symbol
 def stock_symbol(n):
     if n in VBUS_CUSTOM: return vbus_symbol(n,True)
@@ -266,6 +267,8 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
         f.Reference().SetTextThickness(mm(.1))
     if ref.startswith("R") and int(ref[1:])>=13:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
+    if ref=="D2":
+        f.Reference().SetPosition(xy(10,54.8));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
     if ref in ("U5","C28","C29","C30","R31","C31"):
         sx,sy={"U5":(17,44.4),"C28":(17,50.2),"C29":(21,44.6),
                "C30":(23,52),"R31":(23.5,51),"C31":(65.8,31.6)}[ref]

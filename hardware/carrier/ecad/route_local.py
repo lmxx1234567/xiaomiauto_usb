@@ -25,9 +25,9 @@ def route_local(board):
             t.SetWidth(p.FromMM(width)); t.SetLayer(layer)
             t.SetNet(net); board.Add(t)
 
-    def via(net, point):
-        v=p.PCB_VIA(board);v.SetPosition(point);v.SetWidth(p.FromMM(.6))
-        v.SetDrill(p.FromMM(.3));v.SetViaType(p.VIATYPE_THROUGH)
+    def via(net, point, small=False):
+        v=p.PCB_VIA(board);v.SetPosition(point);v.SetWidth(p.FromMM(.45 if small else .6))
+        v.SetDrill(p.FromMM(.2 if small else .3));v.SetViaType(p.VIATYPE_THROUGH)
         v.SetLayerPair(p.F_Cu,p.B_Cu);v.SetNet(net);board.Add(v)
 
     def route(start, end, corners=(), width=.2, layer=p.F_Cu):
@@ -349,10 +349,10 @@ def route_local(board):
     # only, no inferred straps or externally driven module outputs.
     a,b=pad("J3","92"),pad("R33","2");n=a.GetNet()
     assert a.GetNetCode()==b.GetNetCode()
-    qa,qb=xy(12.5,33.08),xy(69.9,22)
-    tracks(n,p.F_Cu,[a.GetPosition(),qa],.15);via(n,qa)
+    qa,qb=xy(26,35.48),xy(69.9,22)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(12.8,33.08),xy(15.2,35.48),qa],.15);via(n,qa)
     tracks(n,p.F_Cu,[qb,b.GetPosition()],.2);via(n,qb)
-    tracks(n,p.B_Cu,[qa,xy(14.0,31.58),xy(59.5,31.58),xy(69.08,22),qb],.2)
+    tracks(n,p.B_Cu,[qa,xy(29.9,31.58),xy(59.5,31.58),xy(69.08,22),qb],.2)
     route(("J3","76"),("R21","1"),((13.5,29.88),(17.52,33.9),
           (65,33.9),(69.6,38.5)),width=.2)
 
@@ -366,6 +366,159 @@ def route_local(board):
         tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),q,b.GetPosition()],.15)
         via(a.GetNet(),q)
     gnd_via("J1","98",21.59,7.93,.15)
+
+    # Type-C A-row SuperSpeed paths use the TVS manufacturer's explicitly
+    # permitted flow-through lands, avoiding a discrete protection stub.
+    # The NC terminals are isolated within the package; the PCB joins each
+    # corresponding pair of lands externally on the same named signal.
+    for i,(a,d,other) in enumerate((("A2","1","10"),("A3","2","9"))):
+        sign=2*i-1; q=pad("J4",a); t=pad("D1",d); u=pad("D1",other)
+        assert q.GetNetCode()==t.GetNetCode()==u.GetNetCode()
+        y=49.75
+        tracks(q.GetNet(),p.F_Cu,[q.GetPosition(),xy(8.5,y+sign*.25),
+            xy(8.624,y+sign*.126),xy(11.4,y+sign*.126),
+            xy(11.524,y+sign*.25),t.GetPosition(),u.GetPosition(),
+            xy(13.6,y+sign*.25),xy(14.5,y+sign*.4)],.125)
+        via(q.GetNet(),xy(14.5,y+sign*.4))
+    # Connector A10/A11 order is N/P. The identical TVS channels are
+    # mapped in that order to prevent a physical pair crossover.
+    import math
+    half=.126*math.sqrt(2)
+    for i,(a,d,other) in enumerate((("A10","4","7"),("A11","5","6"))):
+        sign=2*i-1; q=pad("J4",a); t=pad("D1",d); u=pad("D1",other)
+        assert q.GetNetCode()==t.GetNetCode()==u.GetNetCode()
+        x=8.5+.25-half
+        tracks(q.GetNet(),p.F_Cu,[q.GetPosition(),xy(8.5,54.25+sign*.25),
+            xy(x,54.25+sign*half),xy(x+3,51.25+sign*half),
+            xy(x+3+.25-half,51.25+sign*.25),t.GetPosition(),u.GetPosition(),
+            xy(13.6,51.25+sign*.25),xy(14.5,51.25+sign*.4)],.125)
+        via(q.GetNet(),xy(14.5,51.25+sign*.4))
+    gnd_via("D1","3",10.65,50.5,.2)
+    gnd_via("D1","8",13.55,50.5,.2)
+
+    # Two A-row SuperSpeed pairs use a continuous B.Cu channel between
+    # the module launch via pair and the connector/TVS via pair. Preserve
+    # the two uninterrupted ground reference layers. The 45-degree bevels
+    # use true normal offset, not a fixed X/Y pitch through diagonal bends.
+    def chamfer(points,r=.8):
+        result=[points[0]]
+        for a,b,c in zip(points,points[1:],points[2:]):
+            def toward(a,b,t):
+                d=math.hypot(b[0]-a[0],b[1]-a[1])
+                return (a[0]+(b[0]-a[0])*t/d,a[1]+(b[1]-a[1])*t/d)
+            result.extend((toward(b,a,r),toward(b,c,r)))
+        return [*result,points[-1]]
+    def offset(points,d):
+        normals=[]
+        for a,b in zip(points,points[1:]):
+            dx,dy=b[0]-a[0],b[1]-a[1]; length=math.hypot(dx,dy)
+            normals.append((-dy/length,dx/length))
+        result=[(points[0][0]+d*normals[0][0],points[0][1]+d*normals[0][1])]
+        for (x,y),a,b in zip(points[1:-1],normals,normals[1:]):
+            k=d/(1+a[0]*b[0]+a[1]*b[1])
+            result.append((x+k*(a[0]+b[0]),y+k*(a[1]+b[1])))
+        return [*result,(points[-1][0]+d*normals[-1][0],points[-1][1]+d*normals[-1][1])]
+    def length(points):
+        return sum(math.hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(points,points[1:]))
+    def equalize_vertical(points,extra,side):
+        # A bounded 45-degree detour on the shorter conductor only. The
+        # spacing discontinuity is explicitly included in the SI review.
+        index=max((i for i,(a,b) in enumerate(zip(points,points[1:]))
+                   if abs(a[0]-b[0])<1e-6),key=lambda i:abs(points[i+1][1]-points[i][1]))
+        x,y=points[index]; ymax=points[index+1][1]
+        assert ymax>y+6
+        excursion=extra/(2*(math.sqrt(2)-1))
+        mid=(y+ymax)/2
+        return [*points[:index+1],(x,mid-1-excursion),
+                (x+side*excursion,mid-1),(x+side*excursion,mid+1),
+                (x,mid+1+excursion),*points[index+1:]]
+    for refs,cy,vx,cx,dy,start_side,p_sign in (
+        (("C1","C2"),17.48,22.0,19.5,49.75,-1,1),
+        (("R5","R6"),19.88,20.5,22.5,51.25,1,-1),
+    ):
+        # F.Cu straight/symmetric land-to-via escapes.
+        for i,ref in enumerate(refs):
+            a=pad(ref,"2"); sign=2*i-1
+            q=xy(vx,cy+sign*.4)
+            tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(vx-.45,cy+sign*.55),
+                   xy(vx-.3,cy+sign*.4),q],.125)
+            via(a.GetNet(),q)
+        # Coupled route begins/ends after a symmetric via-pitch transition.
+        center=chamfer([(vx+start_side*.274,cy),(cx,cy),
+                        (cx,dy),(14.774,dy)])
+        paths=[offset(center,p_sign*.126),offset(center,-p_sign*.126)]
+        if abs(length(paths[0])-length(paths[1]))>.0005:
+            short=min(range(2),key=lambda i:length(paths[i]))
+            # The shorter vertical conductor lies to the west in RX2.
+            assert refs==("R5","R6") and short==1
+            paths[short]=equalize_vertical(paths[short],abs(length(paths[0])-length(paths[1])),-1)
+        assert abs(length(paths[0])-length(paths[1]))<.0005
+        for i,ref in enumerate(refs):
+            a=pad(ref,"2"); sign=2*i-1
+            end_sign=sign if refs==("C1","C2") else -sign
+            tracks(a.GetNet(),p.B_Cu,[xy(vx,cy+sign*.4),*[xy(*z) for z in paths[i]],
+                   xy(14.5,dy+end_sign*.4)],.125)
+        # Adjacent ground transitions return through both inner planes.
+        g=pad("D1","3").GetNet()
+        via(g,xy(vx+.75,cy) if start_side==-1 else xy(vx,cy-1.2))
+    via(pad("D1","3").GetNet(),xy(14.5,48.5))
+    via(pad("D1","3").GetNet(),xy(14.5,52.5))
+
+    # B-row connector pads sit in the staggered inner row. The footprint
+    # forbids copper/vias under the body, so escape BETWEEN the rows using
+    # four 0.20/0.45 mm mechanical vias (no via-in-pad). D2 on B.Cu avoids
+    # a third signal-layer transition at a top TVS; tenting/assembly remain open.
+    for pins,dio,other,cy,dy in (
+        (("B11","B10"),("5","4"),("6","7"),50.0,51.75),
+        (("B3","B2"),("2","1"),("9","10"),54.0,53.25),
+    ):
+        for i,(pin,d,o) in enumerate(zip(pins,dio,other)):
+            sign=2*i-1;a=pad("J4",pin); t=pad("D2",d); u=pad("D2",o)
+            assert a.GetNetCode()==t.GetNetCode()==u.GetNetCode()
+            q=xy(7.025,cy+sign*.3)
+            tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(6.75,cy+sign*.25),q],.125)
+            via(a.GetNet(),q,small=True)
+            x=7.025+.3-half; d=abs(dy-cy)
+            tracks(a.GetNet(),p.B_Cu,[q,xy(x,cy+sign*half),
+                xy(x+d,dy+sign*half),xy(x+d+.25-half,dy+sign*.25),
+                t.GetPosition(),u.GetPosition()],.125)
+    # Join the two adjacent ground contacts and stitch the return between
+    # the staggered rows without entering the connector's body keepout.
+    for a,b,y in (("A1","B12",48.9),("A12","B1",55.1)):
+        g=pad("J4",a).GetNet();q=xy(7.025,y)
+        tracks(g,p.F_Cu,[pad("J4",b).GetPosition(),q,pad("J4",a).GetPosition()],.2)
+        via(g,q)
+    # A short low-inductance return on each side of the TVS package.
+    for num,x in (("3",8.8),("8",11.2)):
+        a=pad("D2",num);q=xy(x,52.5)
+        tracks(a.GetNet(),p.B_Cu,[a.GetPosition(),q],.2);via(a.GetNet(),q)
+
+    for refs,ends,cy,vx,dy,turns,start_side,p_sign,r in (
+        (("R3","R4"),("6","7"),15.08,18.6,51.75,
+         [(11.8,15.08),(11.8,51.75)],-1,1,.6),
+        (("C3","C4"),("10","9"),22.28,17.9,53.25,
+         [(18.65,22.28),(18.65,23.8),(13.8,23.8),(13.8,46.5),(12.7,47.6),(12.7,53.25)],1,-1,.25),
+    ):
+        for i,ref in enumerate(refs):
+            a=pad(ref,"2");sign=2*i-1
+            q=xy(vx,cy+sign*.4)
+            tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(vx-.45,cy+sign*.55),
+                   xy(vx-.3,cy+sign*.4),q],.125);via(a.GetNet(),q)
+        center=chamfer([(vx+start_side*.274,cy),*turns,(10.75,dy)],r)
+        paths=[offset(center,p_sign*.126),offset(center,-p_sign*.126)]
+        if abs(length(paths[0])-length(paths[1]))>.0005:
+            short=min(range(2),key=lambda i:length(paths[i]))
+            assert refs==("C3","C4") and short==1
+            paths[short]=equalize_vertical(paths[short],abs(length(paths[0])-length(paths[1])),-1)
+        assert abs(length(paths[0])-length(paths[1]))<.0005
+        for i,(ref,end) in enumerate(zip(refs,ends)):
+            a=pad(ref,"2");b=pad("D2",end);assert a.GetNetCode()==b.GetNetCode()
+            sign=2*i-1
+            end_sign=sign if refs==("R3","R4") else -sign
+            tracks(a.GetNet(),p.B_Cu,[xy(vx,cy+sign*.4),*[xy(*z) for z in paths[i]],
+                   xy(10.626,dy+end_sign*.25),b.GetPosition()],.125)
+        g=pad("D2","3").GetNet()
+        via(g,xy(vx+.75,cy) if start_side==-1 else xy(vx,cy-1.2))
 
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
