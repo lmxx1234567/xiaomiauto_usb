@@ -92,7 +92,8 @@ class Queue:
         self.db.commit()
 
     def observe(self, view, snapshot_id, *, reserve=0, profile=None,
-                _bench_before_apply=None, _scan_ready=None, _scan_check=None):
+                _bench_before_apply=None, _scan_ready=None, _scan_check=None,
+                _priority_stage=False, _scan_done=None):
         """Observe immutable synthetic or explicitly profiled candidate views.
         Two different identifiers with identical validated manifests are required.
         Candidate layout is experimental and never automatically selected.
@@ -108,19 +109,21 @@ class Queue:
         timing = self.timing
         staged_payload = 0
         unknown_layout = False
-        def scan():
+        def folders():
             nonlocal unknown_layout
             if profile is not None:
-                from .micam import discover, event_manifest
+                from .micam import discover
                 try:
                     with phase(timing, "discover"):
-                        folders = discover(view,profile)
+                        return discover(view,profile)
                 except (ValueError,OSError):
                     unknown_layout = True
-                    return
-            else:
-                folders = sorted(view.iterdir())
-            for folder in folders:
+                    return []
+            return sorted(view.iterdir())
+
+        def scan(entries):
+            from .micam import event_manifest
+            for folder in entries:
                 if folder.is_symlink() or not folder.is_dir():
                     yield None
                     continue
@@ -141,9 +144,175 @@ class Queue:
                     continue
                 yield folder,body,obj
 
+        seen = set()
+
+        def apply(entry):
+            nonlocal staged_payload
+            if entry is None:
+                counts["held"] += 1
+                return
+            folder,body,obj = entry
+            d,e = obj["device"],obj["event"]
+            h = digest(body)
+            seen.add((d,e))
+            changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
+                                      WHERE device=? AND event=? AND hash<>? AND reason='space_pressure'""",(d,e,h))
+            if changed.rowcount:
+                self._set("warning","possible_source_gap")
+            existing = self.db.execute("SELECT hash FROM events WHERE device=? AND event=?", (d,e)).fetchone()
+            if existing:
+                if existing[0] != h:
+                    counts["conflict"] += 1
+                    self._set("warning","event_id_conflict")
+                return
+            previous = self.db.execute("SELECT hash,view FROM observations WHERE device=? AND event=?", (d,e)).fetchone()
+            self.db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",(d,e,h,snapshot_id))
+            if not previous or previous[0] != h or previous[1] == snapshot_id:
+                counts["held"] += 1
+                return
+            total = sum(f["bytes"] for f in obj["files"]) + len(body)
+            if shutil.disk_usage(self.spool).free < total + reserve:
+                counts["held"] += 1
+                self._set("warning","space_pressure")
+                self.db.execute("INSERT OR REPLACE INTO unarchived VALUES (?,?,?,?)",
+                                (d,e,h,"space_pressure"))
+                return
+            parent = self.spool / d
+            parent.mkdir(exist_ok=True, mode=0o700)
+            with phase(timing, "stage_parent_sync"):
+                sync_dir(self.spool)
+            tmp = parent / (".incoming-" + e)
+            final = parent / e
+            with phase(timing, "stage_copy"):
+                shutil.copytree(folder,tmp,symlinks=True)
+            if profile is not None:
+                # Only the independent spool receives our generated manifest.
+                with phase(timing, "stage_manifest"):
+                    write_file(tmp / MANIFEST,body)
+            with phase(timing, "stage_spool_verify"):
+                verify(tmp,body)
+            with phase(timing, "stage_file_fsync"):
+                for p in tmp.rglob("*"):
+                    if p.is_file():
+                        with p.open("rb") as f:
+                            os.fsync(f.fileno())
+            with phase(timing, "stage_dir_fsync"):
+                sync_tree(tmp)
+            with phase(timing, "stage_rename_parent_sync"):
+                tmp.rename(final)
+                sync_dir(parent)
+            self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",(d,e,h,time.time(),"pending"))
+            self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
+            counts["staged"] += 1
+            staged_payload += total-len(body)
+
+        def finish():
+            if unknown_layout:
+                self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
+                self._set("warning","unknown_candidate_layout")
+                counts["held"] += 1
+                return
+            # Require consecutive valid observations, not just any two scans.
+            for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
+                if (d,e) not in seen and (profile is None or d == profile.device):
+                    self.db.execute("DELETE FROM observations WHERE device=? AND event=?",(d,e))
+                    changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
+                                              WHERE device=? AND event=? AND reason='space_pressure'""",(d,e))
+                    if changed.rowcount:
+                        self._set("warning","possible_source_gap")
+
+        def commit():
+            nonlocal staged_payload
+            with phase(timing, "observe_commit"):
+                self.db.commit()
+            if timing is not None and staged_payload:
+                timing.count("staged_payload_bytes",staged_payload)
+                if _priority_stage and "first_stage_commit_mono_ns" not in timing.fields:
+                    timing.stamp("first_stage_commit")
+                timing.stamp("stage_commit")
+            staged_payload = 0
+
+        def recover():
+            if _bench_before_apply is not None:
+                _bench_before_apply()
+            with phase(timing, "observe_recover"):
+                self._recover()
+
+        def prepare(entries):
+            nonlocal manifest_bytes
+            iterator = scan(entries)
+            for _ in entries:
+                with phase(timing, "bench_pure_scan"):
+                    if _scan_check is not None:
+                        _scan_check()
+                    entry = next(iterator)
+                    if _scan_check is not None:
+                        _scan_check()
+                    if entry is not None:
+                        manifest_bytes += len(entry[1])
+                    if manifest_bytes > 16*1024*1024:
+                        raise ValueError("bench scan exceeds bounded result size")
+                yield entry
+
+        if _priority_stage:
+            if profile is None or _bench_before_apply is None:
+                raise ValueError("priority stage requires a prepared candidate scan")
+            if _scan_check is not None:
+                _scan_check()
+            entries = folders()
+            if len(entries) > 256:
+                raise ValueError("bench scan exceeds bounded result size")
+            # Existing event identities are an ordering hint only. Never infer
+            # equality from a path, size, mtime, or a previous manifest.
+            from .micam import event_key
+            early, late = [], []
+            for folder in entries:
+                try:
+                    key = event_key(folder,profile)
+                except ValueError:
+                    early.append(folder)  # still rejected by full validation
+                    continue
+                existing = self.db.execute("SELECT 1 FROM events WHERE device=? AND event=?",
+                                           (profile.device,key)).fetchone()
+                (late if existing else early).append(folder)
+            manifest_bytes = 0
+
+            @contextlib.contextmanager
+            def applying(*, release=True):
+                if _scan_ready is not None:
+                    _scan_ready()
+                try:
+                    with self.locked("observe"):
+                        # Roll back only this transaction on error. A durable
+                        # spool rename remains recoverable by the normal path.
+                        with self.db:
+                            recover()
+                            yield
+                            commit()
+                finally:
+                    if release and _scan_done is not None:
+                        _scan_done()
+
+            for entry in prepare(early):
+                if entry is None:
+                    counts["held"] += 1
+                    continue
+                with applying():
+                    apply(entry)
+            prepared = list(prepare(late))
+            # Missing/invalid observation cleanup and cursor eligibility
+            # occur only after every candidate in this pinned view is scanned.
+            # Keep stage priority through the caller's cursor commit, just
+            # as in the original prepared scheduler.
+            with applying(release=False):
+                for entry in prepared:
+                    apply(entry)
+                finish()
+            return counts
+
         # Opt-in prepared observation: pure immutable-view validation outside
-        # the metadata lock. Recovery, stage, and all database operations stay
-        # inside the original lock; the caller pins the view until commit.
+        # the metadata lock. Recovery, stage and database operations use the
+        # original lock; the caller pins the view until commit.
         prepared = None
         if _bench_before_apply is not None:
             prepared = []
@@ -151,7 +320,7 @@ class Queue:
             with phase(timing, "bench_pure_scan"):
                 if _scan_check is not None:
                     _scan_check()
-                for entry in scan():
+                for entry in scan(folders()):
                     if _scan_check is not None:
                         _scan_check()
                     if entry is not None:
@@ -162,89 +331,11 @@ class Queue:
             if _scan_ready is not None:
                 _scan_ready()
         with self.locked("observe"):
-            if _bench_before_apply is not None:
-                _bench_before_apply()
-            with phase(timing, "observe_recover"):
-                self._recover()
-            seen = set()
-            for entry in scan() if prepared is None else prepared:
-                if entry is None:
-                    counts["held"] += 1
-                    continue
-                folder,body,obj = entry
-                d,e = obj["device"],obj["event"]
-                h = digest(body)
-                seen.add((d,e))
-                changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
-                                          WHERE device=? AND event=? AND hash<>? AND reason='space_pressure'""",(d,e,h))
-                if changed.rowcount:
-                    self._set("warning","possible_source_gap")
-                existing = self.db.execute("SELECT hash FROM events WHERE device=? AND event=?", (d,e)).fetchone()
-                if existing:
-                    if existing[0] != h:
-                        counts["conflict"] += 1
-                        self._set("warning","event_id_conflict")
-                    continue
-                previous = self.db.execute("SELECT hash,view FROM observations WHERE device=? AND event=?", (d,e)).fetchone()
-                self.db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",(d,e,h,snapshot_id))
-                if not previous or previous[0] != h or previous[1] == snapshot_id:
-                    counts["held"] += 1
-                    continue
-                total = sum(f["bytes"] for f in obj["files"]) + len(body)
-                if shutil.disk_usage(self.spool).free < total + reserve:
-                    counts["held"] += 1
-                    self._set("warning","space_pressure")
-                    self.db.execute("INSERT OR REPLACE INTO unarchived VALUES (?,?,?,?)",
-                                    (d,e,h,"space_pressure"))
-                    continue
-                parent = self.spool / d
-                parent.mkdir(exist_ok=True, mode=0o700)
-                with phase(timing, "stage_parent_sync"):
-                    sync_dir(self.spool)
-                tmp = parent / (".incoming-" + e)
-                final = parent / e
-                with phase(timing, "stage_copy"):
-                    shutil.copytree(folder,tmp,symlinks=True)
-                if profile is not None:
-                    # Only the independent spool receives our generated manifest.
-                    with phase(timing, "stage_manifest"):
-                        write_file(tmp / MANIFEST,body)
-                with phase(timing, "stage_spool_verify"):
-                    verify(tmp,body)
-                with phase(timing, "stage_file_fsync"):
-                    for p in tmp.rglob("*"):
-                        if p.is_file():
-                            with p.open("rb") as f:
-                                os.fsync(f.fileno())
-                with phase(timing, "stage_dir_fsync"):
-                    sync_tree(tmp)
-                with phase(timing, "stage_rename_parent_sync"):
-                    tmp.rename(final)
-                    sync_dir(parent)
-                self.db.execute("INSERT INTO events VALUES (?,?,?,?,?)",(d,e,h,time.time(),"pending"))
-                self.db.execute("DELETE FROM unarchived WHERE device=? AND event=? AND hash=?",(d,e,h))
-                counts["staged"] += 1
-                staged_payload += total-len(body)
-            if unknown_layout:
-                self.db.execute("DELETE FROM observations WHERE device=?",(profile.device,))
-                self._set("warning","unknown_candidate_layout")
-                with phase(timing, "observe_commit"):
-                    self.db.commit()
-                counts["held"] += 1
-                return counts
-            # Require consecutive valid observations, not just any two scans.
-            for d,e in self.db.execute("SELECT device,event FROM observations").fetchall():
-                if (d,e) not in seen and (profile is None or d == profile.device):
-                    self.db.execute("DELETE FROM observations WHERE device=? AND event=?",(d,e))
-                    changed=self.db.execute("""UPDATE unarchived SET reason='source_missing'
-                                              WHERE device=? AND event=? AND reason='space_pressure'""",(d,e))
-                    if changed.rowcount:
-                        self._set("warning","possible_source_gap")
-            with phase(timing, "observe_commit"):
-                self.db.commit()
-            if timing is not None and counts["staged"]:
-                timing.count("staged_payload_bytes",staged_payload)
-                timing.stamp("stage_commit")
+            recover()
+            for entry in scan(folders()) if prepared is None else prepared:
+                apply(entry)
+            finish()
+            commit()
         return counts
 
     def _period(self, period):

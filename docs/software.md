@@ -329,3 +329,38 @@ diagnostics, not an automatic backlog drain; inspect verified receipts and
 pending events separately. The option is not vehicle-qualified; verify actual
 recording, complete restored SHA inventories, queue latency, throughput and
 backlog in a disposable physical run (#47, #53) before enabling it by default.
+
+### Experimental priority staging
+
+Append `--priority-stage` together with `--parallel` for a separate matched
+benchmark. Candidate identities from the queue only determine scan order:
+unrecorded candidates first, already-staged/verified records later. Every
+candidate still undergoes complete media probing and content hashing in the
+same pinned immutable view. Do not enable this mode for a running baseline.
+
+Each newly validated candidate is applied under the existing durability lock
+and any eligible pending spool is committed before scanning older candidates.
+The uploader may resume during subsequent validation. Failed/aborted views
+leave their cursor unchanged; an early durable stage remains recoverable
+and an identical snapshot ID cannot count as another independent observation.
+Missing/invalid observation cleanup is delayed until the complete view has
+been scanned. All candidate limits, stage verification, same-name conflict
+handling and receipt/accounting rules remain in force. The 256-entry inventory
+limit is checked before early staging; if the aggregate 16 MiB manifest
+limit is exceeded later, no cursor is acknowledged, even if valid early
+stages already committed. Restart without the option to revert to P1.
+
+Timing mode adds `first_stage_commit_*_ns` and retains
+`stage_commit_*_ns` as the last durable stage timestamp in a scan. They
+may precede late validation, even when a later error prevents cursor commit.
+Staged bytes count only committed payload. This experiment targets queue
+latency, not reduced total read work. The actual CM4 recording/restore,
+queue latency, sustainable goodput and thermal gates remain open.
+
+Run a local matched diagnostic with
+`python3 -m bench.priority_stage --old-events 8 --repeats 3`.
+It creates private temporary synthetic MP4 views and cloned queue states,
+alternates scheduler order, verifies the staged manifest and checks that
+both schedulers probe/hash exactly the same source bytes and files.
+Compare the first durable stage time and full scan time separately.
+It does not exercise USB recording, remote upload or CM4 timing.
