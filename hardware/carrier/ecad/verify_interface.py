@@ -64,20 +64,57 @@ with tempfile.TemporaryDirectory() as tmp:
     # Do not infer the paths from the generator's PARTS table.
     for ref,pin,net in [
         ("J2","3","USB2_OTG0_DM"),("J2","5","USB2_OTG0_DP"),
-        ("L1","1","USB2_PORT_DP"),("L1","4","USB2_OTG0_DP"),
-        ("L1","2","USB2_PORT_DM"),("L1","3","USB2_OTG0_DM"),
-        ("D3","1","USB2_PORT_DP"),("D3","2","USB2_PORT_DM"),
-        ("D3","4","USB_CC1"),("D3","5","USB_CC2"),
-        ("D3","3","GND"),("D3","8","GND"),
+        ("L1","1","USB2_DP_PROTECTED"),("L1","4","USB2_OTG0_DP"),
+        ("L1","2","USB2_DM_PROTECTED"),("L1","3","USB2_OTG0_DM"),
+        ("U10","1","USB2_PORT_DP"),("U10","2","USB2_PORT_DM"),
+        ("U10","4","USB_CC1"),("U10","5","USB_CC2"),
+        ("U10","12","USB_CC1_PROTECTED"),("U10","11","USB_CC2_PROTECTED"),
+        ("U10","15","USB2_DP_PROTECTED"),("U10","14","USB2_DM_PROTECTED"),
+        ("U1","10","USB_CC1_PROTECTED"),("U1","11","USB_CC1_PROTECTED"),
+        ("U1","1","USB_CC2_PROTECTED"),("U1","14","USB_CC2_PROTECTED"),
+        ("U10","3","USB_PROTECT_VBIAS"),("C45","1","USB_PROTECT_VBIAS"),
+        ("U10","9","USB_PROTECT_FAULT_L"),("R48","2","SPI2_MISO_M1"),
+        ("J1","46","SPI2_MISO_M1"),
+        *(("U10",n,"GND") for n in ("6","7","8","13","16","17","18","19","20","21")),
     ]:
         assert nets[ref,pin]=="/"+net,(ref,pin)
+    # Every exposed low-speed net terminates solely at the series protector.
+    endpoints={
+        "USB_CC1":{("J4","A5"),("U10","4")},
+        "USB_CC2":{("J4","B5"),("U10","5")},
+        "USB2_PORT_DP":{("J4","A6"),("J4","B6"),("U10","1")},
+        "USB2_PORT_DM":{("J4","A7"),("J4","B7"),("U10","2")},
+        "USB_CC1_PROTECTED":{("U10","12"),("U1","10"),("U1","11"),("C5","1")},
+        "USB_CC2_PROTECTED":{("U10","11"),("U1","1"),("U1","14"),("C6","1")},
+        "USB2_DP_PROTECTED":{("U10","15"),("L1","1")},
+        "USB2_DM_PROTECTED":{("U10","14"),("L1","2")},
+        "USB_PROTECT_VBIAS":{("U10","3"),("C45","1")},
+        "USB_PROTECT_FAULT_L":{("U10","9"),("R47","2"),("R48","1")},
+        "SPI2_MISO_M1":{("J1","46"),("R48","2")},
+    }
+    for net,expected in endpoints.items():
+        assert {node for node,actual in nets.items() if actual=="/"+net}==expected,net
+    protector=board.FindFootprintByReference("U10")
+    assert protector.GetOrientationDegrees()==0
+    mm=pcbnew.FromMM
+    for i in range(1,21):
+        group,offset=divmod(i-1,5)
+        x,y=[(-1.4,-.8+offset*.4),(-.8+offset*.4,1.4),(1.4,.8-offset*.4),(.8-offset*.4,-1.4)][group]
+        pad=protector.FindPadByNumber(str(i))
+        assert pad.GetPosition()-protector.GetPosition()==pcbnew.VECTOR2I(mm(x),mm(y)),i
+        sx,sy=(.6,.2) if group%2==0 else (.2,.6)
+        assert pad.GetSize()==pcbnew.VECTOR2I(mm(sx),mm(sy)),i
+    assert protector.FindPadByNumber("21").GetSize()==pcbnew.VECTOR2I(mm(1.7),mm(1.7))
+    paste=[p for p in protector.Pads() if not p.GetNumber()]
+    assert len(paste)==4 and {tuple(p.GetPosition()-protector.GetPosition()) for p in paste}=={(mm(x),mm(y)) for x in (-.47,.47) for y in (-.47,.47)}
+    assert all(p.GetSize()==pcbnew.VECTOR2I(mm(.75),mm(.75)) and not p.IsOnLayer(pcbnew.F_Cu) for p in paste)
     coil=board.FindFootprintByReference("L1")
     assert coil.GetOrientationDegrees()==0
     for pin,(x,y) in {"1":(-.925,-.4),"2":(-.925,.4),"3":(.925,.4),"4":(.925,-.4)}.items():
         pad=coil.FindPadByNumber(pin)
         assert pad.GetPosition()-coil.GetPosition()==pcbnew.VECTOR2I(pcbnew.FromMM(x),pcbnew.FromMM(y))
         assert pad.GetSize()==pcbnew.VECTOR2I(pcbnew.FromMM(.75),pcbnew.FromMM(.4))
-    print("USB2 independent: winding paths, module contacts, ESD channels and manufacturer land geometry matched.")
+    print("USB2 independent: winding paths, module contacts, series OVP channels and manufacturer land geometry matched.")
     # PCIe lane 0 and reference socket pin map reviewed against original
     # Radxa carrier sheet 19 and imported PADS J30 endpoints.
     for ref,pin,net in [

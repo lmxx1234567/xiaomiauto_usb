@@ -143,7 +143,7 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     elif ref in BARE:
         rx,ry,vx,vy=cx+5.08,cy-5.08,cx+5.08,cy-2.54
         justify="(justify left)"
-    elif ref=="U1":
+    elif ref in ("U1","U10"):
         rx,ry,vx,vy=cx-20.32,cy-16.51,cx-20.32,cy-13.97
         justify=""
     elif ref=="L1":
@@ -182,7 +182,7 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
         dx,dy={0:(-5.08,0),90:(0,5.08),180:(5.08,0),270:(0,-5.08)}[angle]
         ex,ey=x+dx,y+dy
         s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
-        orient=90 if (ref=="U1" and dy<0) or (ref=="U5" and dy>0) else 180 if dx<0 else 0
+        orient=90 if (ref in ("U1","U10") and dy<0) or (ref=="U5" and dy>0) else 180 if dx<0 else 0
         justify="right" if dx<0 else "left"
         s.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {orient}) (effects (font (size 1 1)) (justify {justify} bottom)) (uuid {u()}))')
 s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; NC marks are intentional omitted lanes; other unallocated pins remain open pending review." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
@@ -256,6 +256,9 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
         f.Reference().SetTextThickness(mm(.1))
     if ref.startswith("R") and int(ref[1:])>=13:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
+    if ref in ("C45","C46","R48"):
+        sx,sy={"C45":(20.8,53.3),"C46":(22.7,58.4),"R48":(35.0,53.7)}[ref]
+        f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     if ref in OLED_SILK:
         f.Reference().SetPosition(xy(*OLED_SILK[ref]));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     mechanical={"MP1","MP2"} if ref=="J5" else {"MP"} if ref=="J6" else set()

@@ -44,7 +44,7 @@ connector,physical_pin,reference_designator,reference_pad,reference_net,allocati
 1,43,U33,43,GND,ground,module_label_matched_disposition_pending,GND
 1,44,U33,44,SPI1_MOSI_M0,review_unused,module_label_matched_disposition_pending,SPI1_MOSI_M0
 1,45,U33,45,UART7_RX_M0,review_unused,module_label_matched_disposition_pending,UART7_RX_M0
-1,46,U33,46,SPI2_MISO_M1,review_unused,module_label_matched_disposition_pending,SPI2_MISO_M1
+1,46,U33,46,SPI2_MISO_M1,usb_fault_gpio,module_label_matched_disposition_pending,SPI2_MISO_M1
 1,47,U33,47,UART7_TX_M0,review_unused,module_label_matched_disposition_pending,UART7_TX_M0
 1,48,U33,48,PWM1_CH0_M2,review_unused,module_label_matched_disposition_pending,PWM1_CH0_M2
 1,49,U33,49,SAI2_SCLK_M0,review_unused,module_label_matched_disposition_pending,SAI2_SCLK_M0
