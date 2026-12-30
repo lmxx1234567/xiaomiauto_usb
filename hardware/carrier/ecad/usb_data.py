@@ -73,7 +73,7 @@ PARTS += [
 # a similarly named drop-in. JLC assembly availability still unverified.
 PARTS += [
     ("L1","Device:L_Coupled_1423","Carrier:TDK_ACM2012_2P","ACM2012-900-2P-T001","C307642",
-        (302.26,292.10),(27.5,45.4,0),
+        (302.26,292.10),(27.5,46.5,0),
         {"1":"USB2_DP_PROTECTED","4":"USB2_OTG0_DP","2":"USB2_DM_PROTECTED","3":"USB2_OTG0_DM"}),
     # TI SLVSEL8 section 8.3.1 explicitly supports DP/DM through SBU FETs.
     # D1/D2 TVS pins are unused and grounded; SBU connector pads stay NC.

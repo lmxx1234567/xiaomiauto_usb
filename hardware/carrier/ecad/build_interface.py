@@ -66,8 +66,8 @@ def symbol(c,embedded=False):
 (root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")) (lib (name "Transistor_FET")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Transistor_FET.kicad_sym")(options "")(descr "KiCad FET symbols")) (lib (name "Switch")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym")(options "")(descr "KiCad switch symbols")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
-    ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (20, 36)),
-    ("R2", "10k 1%", "C25744", "SARADC_VIN5_BOM_ID", "GND", (15, 26)),
+    ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (30, 14)),
+    ("R2", "10k 1%", "C25744", "SARADC_VIN5_BOM_ID", "GND", (14, 38)),
 ]
 res_fp="Resistor_SMD:R_0402_1005Metric"
 # Embed the installed standard KiCad resistor symbol rather than a
@@ -266,6 +266,10 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
         f.Reference().SetTextThickness(mm(.1))
     if ref.startswith("R") and int(ref[1:])>=13:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
+    if ref in ("U5","C28","C29","C30","R31","C31"):
+        sx,sy={"U5":(17,44.4),"C28":(17,50.2),"C29":(21,44.6),
+               "C30":(23,52),"R31":(23.5,51),"C31":(65.8,31.6)}[ref]
+        f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
     if ref in ("C45","C46","R48"):
         sx,sy={"C45":(20.8,53.3),"C46":(22.7,58.4),"R48":(35.0,53.7)}[ref]
         f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
