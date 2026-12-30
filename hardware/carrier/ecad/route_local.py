@@ -224,6 +224,149 @@ def route_local(board):
         tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),q,b.GetPosition()],.15)
         via(a.GetNet(),q)
 
+    # Two latch-off eFuse branches. VIN and OUT escape the elongated
+    # central lands at opposite ends to keep the narrow neck short.
+    # This is an independent bench source, not a USB VBUS supply path.
+    for x,u,rs,rc,cs,d in ((91,"U2",13,24,14,"D4"),(73,"U3",17,25,18,"D5")):
+        r=[f"R{rs+i}" for i in range(4)]
+        c=[f"C{cs+i}" for i in range(4)]
+        a,b=pad(u,"5"),pad(c[0],"1")
+        assert a.GetNetCode()==b.GetNetCode()
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(x-.25,6.4)],.3)
+        tracks(a.GetNet(),p.F_Cu,[xy(x-.25,6.4),b.GetPosition()],.65)
+        a=pad(u,"6");b=pad(c[2],"1")
+        assert a.GetNetCode()==b.GetNetCode()
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(x+.25,9.65)],.3)
+        tracks(a.GetNet(),p.F_Cu,[xy(x+.25,9.65),b.GetPosition()],.8)
+        route((c[2],"1"),(d,"1"),width=.8)
+        route((c[2],"1"),(c[3],"1"),((x+.25,12.25),(x+1,11.5)),width=.45)
+        route((u,"1"),(r[1],"1"),((x-1.5,7.3),(x-2.49,6.31),(x-2.8,6)),width=.15)
+        route((r[1],"1"),(r[0],"2"),width=.15)
+        route((u,"2"),(r[2],"1"),((x-3.265,7.775),),width=.15)
+        route((r[2],"1"),(f"R{rc}","2"),width=.15)
+        route((u,"9"),(r[3],"1"),((x+1.6,7.775),(x+2.49,6.885)),width=.15)
+        route((u,"7"),(c[1],"1"),((x+1.72,8.875),(x+2.345,9.5)),width=.15)
+        # Pin 7's L-shaped copper is reached through its outer side.
+        gnd_via(u,"4",x-1.5,9.4,.18)
+        gnd_via(u,"8",x+1.8,8.225,.18)
+        for ref,n,dx,y,w in (
+            (c[0],"2",-1.8,5.5-.9,.3),
+            (c[1],"2",3.48,8.7,.2),
+            (c[2],"2",3.2,15.0,.6),
+            (c[3],"2",3.48,12.4,.2),
+            (d,"2",-4.7,15.0,.6),
+            (r[1],"2",-5.35,6,.2),
+            (r[2],"2",-5.35,8,.2),
+            (r[3],"2",4.35,6.5,.2),
+        ):
+            gnd_via(ref,n,x+dx,y,w)
+        # Local ground vias tie the surge clamp and bypass caps to L2/L3.
+
+    # Feed the first eFuse from the dedicated EVT input pad. There is no
+    # copper path between USB VBUS and this rail.
+    a=pad("TP1","1");raw=a.GetNet()
+    tracks(raw,p.F_Cu,[a.GetPosition(),xy(98.25,3.25),xy(90.75,3.25)],2.0)
+    tracks(raw,p.F_Cu,[xy(90.75,3.25),pad("C14","1").GetPosition()],.9)
+    # UV and OV dividers reference the same raw input without passing the
+    # high-current path through either resistor landing.
+    tracks(raw,p.F_Cu,[xy(90.75,3.25),xy(89.75,2.25),xy(87.24,2.25),
+                      pad("R13","1").GetPosition()],.25)
+    route(("R13","1"),("R24","1"),((84.5,4),(84.5,10)),width=.25)
+    # Ground supply pad: four standard plated-through connections.
+    a=pad("TP2","1")
+    ground_bank=[xy(102.6,y) for y in (10.5,11.5,12.5,13.5)]
+    for q in ground_bank:
+        tracks(a.GetNet(),p.F_Cu,[xy(103.2,p.ToMM(q.y)-100),q],.65)
+        via(a.GetNet(),q)
+
+    # Protected output branches to the second eFuse and auxiliary loads.
+    # Use paired short via banks to reduce barrel resistance.
+    def power_bank(net,points,layer,width=.8):
+        pts=[xy(*q) for q in points]
+        tracks(net,layer,pts,width)
+        for q in pts: via(net,q)
+        return pts
+    sys=pad("U2","6").GetNet()
+    out=power_bank(sys,[(89.65,12.1),(90.45,12.1),(91.25,12.1)],p.F_Cu)
+    inp=power_bank(sys,[(72.75,3.8),(73.55,3.8),(74.35,3.8)],p.F_Cu)
+    tracks(sys,p.F_Cu,[pad("C18","1").GetPosition(),inp[0]],.8)
+    tracks(sys,p.B_Cu,out,.8);tracks(sys,p.B_Cu,inp,.8)
+    tracks(sys,p.B_Cu,[out[0],xy(81.0,12.1),xy(81,5.2),xy(79.6,3.8),inp[-1]],2.0)
+    tracks(sys,p.F_Cu,[inp[0],xy(71.75,2.8),xy(66,2.8),xy(66,9.0),
+                     pad("R25","1").GetPosition()],.25)
+    # Module presence-gated 5 V output goes to all six adjacent J1 supply
+    # lands. The only front-layer narrow sections are the contact fanout.
+    som=pad("U3","6").GetNet()
+    b1=power_bank(som,[(71.65,12.1),(72.45,12.1),(73.25,12.1)],p.F_Cu)
+    b2=power_bank(som,[(23.59,3.8),(24.39,3.8),(25.19,3.8)],p.F_Cu)
+    tracks(som,p.B_Cu,b1,.8);tracks(som,p.B_Cu,b2,.8)
+    tracks(som,p.B_Cu,[b1[0],xy(25,12.1),xy(23.59,10.69),xy(23.59,4.6),b2[0]],3.0)
+    tracks(som,p.F_Cu,[xy(23.59,4.5),xy(25.59,4.5)],.7)
+    for n in (77,79,81,83,85,87):
+        a=pad("J1",str(n));assert a.GetNetCode()==som.GetNetCode()
+        tracks(som,p.F_Cu,[a.GetPosition(),xy(p.ToMM(a.GetPosition().x)-100,4.5)],.18)
+    tracks(som,p.F_Cu,[b2[0],xy(23.59,4.5)],.6)
+    tracks(som,p.F_Cu,[b2[-1],xy(25.19,4.5)],.6)
+
+    # Protected 5 V trunk to the SSD converter, rather than routing 5 V
+    # through the module or the USB connector. Keep the sense tap on B.Cu
+    # at y43.29 separated from the supply trunk.
+    buckbank=power_bank(sys,[(86.5,49),(87.3,49)],p.F_Cu)
+    tracks(sys,p.F_Cu,[buckbank[-1],pad("C23","1").GetPosition()],.8)
+    tracks(sys,p.B_Cu,buckbank,.8)
+    tracks(sys,p.B_Cu,[xy(81,12.1),xy(81,36),xy(80,37),xy(80,48.5),
+                      xy(81.8,50.3),xy(85.2,50.3),buckbank[0]],2.0)
+    # Low-current display supplies bypass beside each regulator.
+    for c,u,q,supply_y in (("C41","U7",(74.0,23.5),23.5),
+                            ("C42","U8",(84.5,19.5),19.5)):
+        a=pad(c,"1");v=xy(*q)
+        tracks(sys,p.F_Cu,[a.GetPosition(),v],.35);via(sys,v)
+        tracks(sys,p.B_Cu,[v,xy(81,supply_y)],.35)
+    route(("C41","1"),("U7","1"),((75.05,21.5),(78.813,21.5)),width=.35)
+    route(("C42","1"),("U8","1"),((86.05,20.6),(87.413,20.6)),width=.35)
+    gnd_via("C41","2",77.0,24.4,.3)
+    gnd_via("C42","2",88.7,19.5,.3)
+    # Presence FET gates the second eFuse UV divider. The gate circuit is
+    # pulled high by R32 and only sinks through the module-presence strap.
+    route(("Q1","2"),("C41","1"),width=.3)
+    route(("Q1","1"),("R32","2"),width=.2)
+    route(("R32","2"),("R33","1"),width=.2)
+    a=pad("R32","1");q=xy(70.0,19)
+    tracks(sys,p.F_Cu,[a.GetPosition(),q],.25);via(sys,q)
+    tracks(sys,p.B_Cu,[q,xy(74,19),xy(76,21),xy(76,23.5)],.25)
+    # Switched UV sense supply runs over the low-current control side,
+    # neither directly to the raw supply nor to an always-on ground.
+    a,b=pad("Q1","3"),pad("R17","1");n=a.GetNet()
+    q1,q2=xy(78.5,20),xy(67.2,4)
+    tracks(n,p.F_Cu,[a.GetPosition(),q1],.2);via(n,q1)
+    tracks(n,p.F_Cu,[q2,b.GetPosition()],.2);via(n,q2)
+    hop1,hop2=xy(65.2,14),xy(65.2,10.0)
+    via(n,hop1);via(n,hop2)
+    tracks(n,p.B_Cu,[q1,xy(78.5,15.5),xy(77,14),hop1],.2)
+    tracks(n,p.F_Cu,[hop1,hop2],.2)
+    tracks(n,p.B_Cu,[hop2,xy(66.7,9),xy(66.7,4.5),q2],.2)
+    # Module presence and SSD power-enable controls: actual named contacts
+    # only, no inferred straps or externally driven module outputs.
+    a,b=pad("J3","92"),pad("R33","2");n=a.GetNet()
+    assert a.GetNetCode()==b.GetNetCode()
+    qa,qb=xy(12.5,33.08),xy(69.9,22)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.15);via(n,qa)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.2);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(14.0,31.58),xy(59.5,31.58),xy(69.08,22),qb],.2)
+    route(("J3","76"),("R21","1"),((13.5,29.88),(17.52,33.9),
+          (65,33.9),(69.6,38.5)),width=.2)
+
+    # Return contacts adjacent to J1's 5 V bank. These ordinary vias are
+    # outside the pads in the connector cavity; mating clearance/tenting
+    # must be checked with the selected connector and module.
+    for n,m in ((71,74),(65,66),(59,60),(53,52),(43,42),(33,32),(23,22),(13,14),(7,8),(1,2)):
+        a,b=pad("J1",str(n)),pad("J1",str(m))
+        assert a.GetNetname()==b.GetNetname()=="/GND"
+        q=xy((p.ToMM(a.GetPosition().x+b.GetPosition().x)/2)-100,7.93)
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),q,b.GetPosition()],.15)
+        via(a.GetNet(),q)
+    gnd_via("J1","98",21.59,7.93,.15)
+
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
     # Final board must still pass return-path, current/thermal and DFM checks.

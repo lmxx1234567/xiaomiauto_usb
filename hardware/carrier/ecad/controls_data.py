@@ -15,7 +15,7 @@ PARTS=[
     ("Q1","Transistor_FET:AO3401A","Package_TO_SOT_SMD:SOT-23","AO3401A","C15127",(939.8,544.83),(76,20,0),
      {"1":"SOM_PRESENT_GATE","2":"SYS_5V_PROTECTED","3":"SOM_UV_SENSE_SUPPLY"}),
     ("R32","Device:R",RES,"100k 1%","C25741",(1033.78,544.83),(72,19,0),{"1":"SYS_5V_PROTECTED","2":"SOM_PRESENT_GATE"}),
-    ("R33","Device:R",RES,"1k 1%","C11702",(1117.6,544.83),(72,22,0),{"1":"SOM_PRESENT_GATE","2":"CM4_PWR_TEST"}),
+    ("R33","Device:R",RES,"1k 1%","C11702",(1117.6,544.83),(72,22,180),{"1":"SOM_PRESENT_GATE","2":"CM4_PWR_TEST"}),
     # GPIO1_C1 (VCCIO3 from GPIO_VREF) is software wake/status request,
     # not a PMIC power cut or boot strap. All contacts protected inside shell.
     ("SW1","Switch:SW_Push",SW_FP,"SKRPANE010","C470426",(172.72,650.24),(104,54,0),{"1":"UI_BUTTON_SWITCH","2":"GND"}),

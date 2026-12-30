@@ -274,6 +274,17 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
                "C24":(91.8,44.1),"C25":(81,48.6),"R22":(81,45),
                "R23":(81,47),"U4":(86.2,40.2),"R38":(94.2,51)}[ref]
         f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
+    if ref in {"U2","U3","C14","C15","C16","C17","C18","C19","C20","C21","D4","D5",
+               "R13","R14","R15","R16","R17","R18","R19","R20","R24","R25"}:
+        sx,sy=(x,y-1.5)
+        if ref in ("U2","U3"): sx,sy=x+2.0,y-2.7
+        elif ref in ("R13","R14","R15","R17","R18","R19","R24","R25"): sx,sy=x-2.4,y
+        elif ref in ("C14","C18"): sx,sy=x,y-1.6
+        elif ref in ("C15","C19","C17","C21","R16","R20"): sx,sy=x+2.4,y
+        elif ref in ("D4","D5","C16","C20"): sx,sy=x,y+1.8
+        if ref=="C16": sx,sy=x+2.0,y+1.5
+        f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
+    if ref=="TP1": f.Reference().SetPosition(xy(101.5,3.5))
     if ref in OLED_SILK:
         f.Reference().SetPosition(xy(*OLED_SILK[ref]));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     mechanical={"MP1","MP2"} if ref=="J5" else {"MP"} if ref=="J6" else set()

@@ -43,7 +43,7 @@ def pins(prefix,src,out):
 # The first eFuse protects the shared 5 V rail; the second limits the module
 # connector branch separately. 3V3_PCIE will be driven by its own regulator.
 PARTS=[
-    ("TP1","Connector:TestPoint",WIRE,"EVT_5V_INPUT","N/A",(54.61,450.85),(104,5,0),{"1":"EVT_5V_RAW"}),
+    ("TP1","Connector:TestPoint",WIRE,"EVT_5V_INPUT","N/A",(54.61,450.85),(98.5,3,0),{"1":"EVT_5V_RAW"}),
     ("TP2","Connector:TestPoint",WIRE,"EVT_GROUND","N/A",(54.61,480.06),(104,12,0),{"1":"GND"}),
     ("U2",FUSE,FUSE_FP,"TPS259474LRPWR","C2864845",(127,458.47),(91,8,0),pins("IN","EVT_5V_RAW","SYS_5V_PROTECTED")),
     ("U3",FUSE,FUSE_FP,"TPS259474LRPWR","C2864845",(441.96,458.47),(73,8,0),pins("SOM","SYS_5V_PROTECTED","+5V_INPUT")),
@@ -59,24 +59,24 @@ for index,(prefix,src,base,board_x) in enumerate([("IN","EVT_5V_RAW",190.5,91),(
         ("750R 1%" if index==0 else "2.49k 1%","C854422" if index==0 else "C25884",prefix+"_ILM","GND"),
     ]):
         PARTS.append((f"R{13+index*4+j}","Device:R",RES,val,code,
-            (base+j*55.88,447.04),(board_x-4.0+j*2.5,4,0),{"1":n1,"2":n2}))
+            (base+j*55.88,447.04),[(board_x-4,4,0),(board_x-4,6,180),(board_x-4,8,180),(board_x+3,6.5,0)][j],{"1":n1,"2":n2}))
     PARTS.append((f"R{24+index}","Device:R",RES,"560k 1%","C413121",
-        (base+3*55.88,480.06),(board_x+7,4,0),{"1":src,"2":prefix+"_OV"}))
+        (base+3*55.88,480.06),(board_x-4,10,0),{"1":src,"2":prefix+"_OV"}))
 # CIN local, inrush set capacitor and COUT from TI recommendations.
 for index,(prefix,src,out,base,board_x) in enumerate([
     ("IN","EVT_5V_RAW","SYS_5V_PROTECTED",127,91),
     ("SOM","SYS_5V_PROTECTED","+5V_INPUT",441.96,73),
 ]):
     for j,(fp,val,code,n1,px,py) in enumerate([
-        (CAP60,"1uF 50V X7R","C90540",src,board_x-3,8),
-        (CAP,"4.7nF 50V X7R","C1538",prefix+"_DVDT",board_x+3,8),
-        (CAP1206,"22uF 10V X7R","C126598",out,board_x,12.5),
-        (CAP,"100nF 16V","C126523",out,board_x+4,12.5),
+        (CAP60,"1uF 50V X7R","C90540",src,board_x-1.025,5.5),
+        (CAP,"4.7nF 50V X7R","C1538",prefix+"_DVDT",board_x+3,9.5),
+        (CAP1206,"22uF 10V X7R","C126598",out,board_x+1.725,13.5),
+        (CAP,"100nF 16V","C126523",out,board_x+3,11.5),
     ]):
         PARTS.append((f"C{14+index*4+j}","Device:C",fp,val,code,
-            (base+j*60.96,515.62),(px,py,0),{"1":n1,"2":"GND"}))
+            (base+j*60.96,515.62),(px,py,180 if j==0 else 0),{"1":n1,"2":"GND"}))
     PARTS.append((f"D{4+index}","Device:D_Schottky",SCHOTTKY,"PMEG4030ER-QX","C5709679",
-        (base+243.84,515.62),(board_x-5,12.5,0),{"1":out,"2":"GND"}))
+        (base+243.84,515.62),(board_x-3.3,13.5,180),{"1":out,"2":"GND"}))
 
 # TI TPS564252: 3–17 V, 4 A nominal, 600 kHz, low-cost D-CAP3.
 BUCK="Carrier:TPS564252"

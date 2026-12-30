@@ -17,9 +17,26 @@ def expect(ref,num,other):
     actual=connected(ref,num)
     assert actual == Counter(other), (ref,num,actual,Counter(other))
 
-expect("U4","1",[("U4","1"),("C22","1"),("C23","1"),("C24","1")])
+expect("TP1","1",[(ref,n) for ref,n in
+       (("TP1","1"),("C14","1"),("R13","1"),("U2","5"),("R24","1"))])
+expect("U2","6",[(ref,n) for ref,n in
+       (("U2","6"),("U3","5"),("C16","1"),("C17","1"),("D4","1"),
+        ("C18","1"),("R25","1"),("U4","1"),("C22","1"),("C23","1"),
+        ("C24","1"),("Q1","2"),("R32","1"),("U7","1"),("U8","1"),
+        ("C41","1"),("C42","1"))])
+expect("U3","6",[(ref,n) for ref,n in
+       (("U3","6"),("C20","1"),("C21","1"),("D5","1"))]+
+       [("J1",str(n)) for n in (77,79,81,83,85,87)])
+for u,rs,rc,cs in (("U2",13,24,14),("U3",17,25,18)):
+    expect(u,"1",[(u,"1"),(u,"1"),(f"R{rs}","2"),(f"R{rs+1}","1")])
+    expect(u,"2",[(u,"2"),(f"R{rs+2}","1"),(f"R{rc}","2")])
+    expect(u,"7",[(u,"7"),(u,"7"),(f"C{cs+1}","1")])
+    expect(u,"9",[(u,"9"),(f"R{rs+3}","1")])
+expect("Q1","1",[("Q1","1"),("R32","2"),("R33","1")])
+expect("Q1","3",[("Q1","3"),("R17","1")])
+expect("J3","92",[("J3","92"),("R33","2")])
+expect("U4","5",[("U4","5"),("R21","1"),("J3","76")])
 expect("U4","2",[("U4","2"),("L2","1")])
-expect("U4","5",[("U4","5"),("R21","1")])
 expect("U4","6",[("U4","6"),("R22","2"),("R23","1"),("C25","2")])
 expect("L2","2",[(ref,"1" if ref!="L2" else "2")
                  for ref in ("L2","C26","C27","R22","C25","C11","C12","C13")]
@@ -32,6 +49,13 @@ gnd=connected("U4","3")
 assert not (Counter([("J5",n) for n in ("1","3","9","15","21","27","33","39","45","51","57","71","73","75")]
                     +[("C"+str(n),"2") for n in (11,12,13,22,23,24,26,27,34)]
                     +[("R21","2"),("R23","2"),("D6","2"),("D7","1"),("D8","1"),("D9","1"),("SW1","2"),("SW1","2")])-gnd)
+assert not (Counter([("TP2","1"),("U2","4"),("U2","4"),("U2","8"),
+                     ("U3","4"),("U3","4"),("U3","8"),("D4","2"),("D5","2"),
+                     ("R14","2"),("R15","2"),("R16","2"),("R18","2"),("R19","2"),("R20","2")]
+                    +[(f"C{n}","2") for n in (14,15,16,17,18,19,20,21,41,42)]
+                    +[("J1",str(n)) for n in (1,2,7,8,13,14,22,23,32,33,42,43,52,53,59,60,65,66,71,74,98)])-gnd)
+# Each positive power net above has an exact expected endpoint set: the
+# USB connector's VBUS contacts cannot appear in any of these copper nets.
 zones={z.GetFirstLayer():z for z in b.Zones()}
 assert set(zones)=={p.In1_Cu,p.In2_Cu}
 for layer,z in zones.items():
@@ -52,7 +76,7 @@ assert any(v.GetPosition()==sense and v.GetNetname()=="/3V3_PCIE" for v in vias)
 for t in b.GetTracks():
     if isinstance(t,p.PCB_VIA) or t.GetLayer()!=p.B_Cu or t.GetNetname()!="/3V3_PCIE" or t.GetWidth()<p.FromMM(.8):continue
     assert distance(sense,t.GetStart(),t.GetEnd())>p.FromMM(.5)+t.GetWidth()/2
-print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"standard vias, two contiguous inner GND plane fills; SSD and UI copper endpoints independently verified.")
+print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"standard vias, two contiguous inner GND plane fills; input/eFuse/SoM/SSD/display-supply/UI endpoints independently verified.")
 
 # First native high-speed launch segments; endpoints, width, length and
 # the actual filled L2 reference beneath each trace are checked independently.
