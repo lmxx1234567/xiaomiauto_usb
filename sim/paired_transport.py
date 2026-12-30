@@ -1,6 +1,7 @@
 """Offline model of a paired binary transport's control-plane invariants.
 
-No sockets, real keys, persistent state, Tailscale integration or data writes.
+The model itself has no sockets, real keys, persistent state or Tailscale integration.
+An optional authenticated-frame callback is used only by the isolated socketpair proof.
 The injected Path is evidence from a hypothetical trusted route-enforcement
 adapter, not a route lookup or a security boundary by itself.
 """
@@ -85,7 +86,7 @@ class ReceiverModel:
         self.sessions[server_nonce] = (path, fields, 0)
         return tag(self.key, b"authorized", *fields)
 
-    def receive(self, path, server_nonce, sequence, frame, proof):
+    def receive(self, path, server_nonce, sequence, frame, proof, *, process=None):
         session = self.sessions.pop(server_nonce, None)
         if not session or not self._allowed(path) or path != session[0]:
             return None
@@ -95,9 +96,12 @@ class ReceiverModel:
         seq = sequence.to_bytes(8, "big")
         if not same(proof, tag(self.key, b"request", *fields, seq, frame)):
             return None
-        # Placeholder for a *durable receiver result*, not an archive receipt.
+        # Only an authenticated complete frame reaches the isolated callback.
+        # The default is a model placeholder, never an archive receipt.
+        result = b"synthetic-accepted" if process is None else process(frame)
+        if not isinstance(result, bytes):
+            return None
         self.received += 1
-        result = b"synthetic-accepted"
         self.sessions[server_nonce] = (path, fields, sequence)
         return result, tag(self.key, b"response", *fields, seq, hashlib.sha256(frame).digest(), result)
 
