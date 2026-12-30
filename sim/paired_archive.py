@@ -9,6 +9,7 @@ import io
 import json
 import secrets
 import socket
+import sqlite3
 import struct
 import time
 
@@ -21,6 +22,9 @@ REQUEST = struct.Struct("!QI")  # sequence, frame length; model MAC follows fram
 RESPONSE = struct.Struct("!I")  # result length; model MAC follows result
 MAX_REQUEST = PREFIX.size + MAX_HEADER + WIDE_BINARY_CHUNK
 TIMEOUT = 5
+HANDSHAKE_BYTES = (64, 96)
+REQUEST_OVERHEAD = REQUEST.size + 32
+RESPONSE_BOUND = RESPONSE.size + MAX_FRAME + 32
 
 
 def read_exact(sock, size, *, deadline=None, clean_eof=False):
@@ -128,11 +132,13 @@ def _session(sock, model, path_provider, receiver, device, client_nonce, server_
 
 class PairedClient:
     """Test adapter with the same request(frame) shape as ProcessTransport."""
-    def __init__(self, sock, path_provider, pair, key):
+    def __init__(self, sock, path_provider, pair, key, *, meter=None):
         _require_socketpair(sock)
-        self.sock, self.path_provider = sock, path_provider
+        self.sock, self.path_provider, self.meter = sock, path_provider, meter
         self.model = SenderModel(path_provider(), pair, key, secrets.token_bytes(32))
         try:
+            if meter is not None and not meter.reserve(*HANDSHAKE_BYTES):
+                raise PermissionError("synthetic handshake quota exhausted")
             send(sock, self.model.client_nonce)
             challenge = Challenge(read_exact(sock, 32), read_exact(sock, 32))
             proof = self.model.accept(path_provider(), challenge)
@@ -153,6 +159,15 @@ class PairedClient:
             if proof is None:
                 raise PermissionError("paired client not authorized")
             sequence, mac = proof
+            if self.meter is not None:
+                try:
+                    permitted = self.meter.reserve(len(frame) + REQUEST_OVERHEAD, RESPONSE_BOUND)
+                except sqlite3.Error as exc:
+                    raise OSError("synthetic stream reservation failed") from exc
+                if not permitted:
+                    self.close()
+                    # Local policy result, not a remote acknowledgment or receipt.
+                    return {"state": "quota", "binary_version": VERSION}
             send(self.sock, REQUEST.pack(sequence, len(frame)), frame, mac)
             _, result, response_mac = read_envelope(self.sock, RESPONSE, MAX_FRAME)
             if not self.model.acknowledge(self.path_provider(), result, response_mac):

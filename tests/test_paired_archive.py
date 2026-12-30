@@ -9,9 +9,11 @@ import unittest
 from pathlib import Path
 
 from bench.binary_framing import fixture
-from sim.paired_archive import (MAX_REQUEST, REQUEST, RESPONSE, PairedClient,
+from sim.paired_archive import (HANDSHAKE_BYTES, REQUEST_OVERHEAD, RESPONSE_BOUND,
+                                MAX_REQUEST, REQUEST, RESPONSE, PairedClient,
                                 authenticated_receiver, read_envelope, read_exact, send)
 from sim.paired_transport import Mode, Path as Route, ReceiverModel
+from sim.paired_meter import StreamMeter
 from xiaomiauto_usb.framing import encode_request
 from xiaomiauto_usb.manifest import verify
 from xiaomiauto_usb.queue import Queue
@@ -37,7 +39,7 @@ class TestPairedArchive(unittest.TestCase):
         self.errors = []
 
     @contextlib.contextmanager
-    def connection(self, *, key=None, reply_hook=None):
+    def connection(self, *, key=None, reply_hook=None, meter=None):
         local, remote = socket.socketpair()
         def serve():
             with remote:
@@ -49,7 +51,7 @@ class TestPairedArchive(unittest.TestCase):
         thread = threading.Thread(target=serve, daemon=True)
         thread.start()
         try:
-            client = PairedClient(local, lambda: self.path, self.pair, self.key if key is None else key)
+            client = PairedClient(local, lambda: self.path, self.pair, self.key if key is None else key, meter=meter)
             try:
                 yield client
             finally:
@@ -209,6 +211,69 @@ class TestPairedArchive(unittest.TestCase):
                 client.request(self.req("status"))
         self.unchanged()
         self.assertEqual(self.model.received, 0)
+
+    def meter(self, quota):
+        meter = StreamMeter(self.root / "meter", "2020-01", quota)
+        self.addCleanup(meter.close)
+        return meter
+
+    def test_stream_quota_blocks_before_any_handshake_byte(self):
+        meter = self.meter(sum(HANDSHAKE_BYTES) - 1)
+        with self.assertRaises(PermissionError):
+            with self.connection(meter=meter):
+                self.fail("handshake should not start")
+        self.assertEqual(meter.usage(), (0, 0))
+        self.assertFalse(self.model.used_nonces)
+        self.unchanged()
+
+    def test_stream_quota_blocks_before_archive_request(self):
+        frame = self.req("status")
+        quota = sum(HANDSHAKE_BYTES) + len(frame) + REQUEST_OVERHEAD + RESPONSE_BOUND - 1
+        meter = self.meter(quota)
+        with self.connection(meter=meter) as client:
+            self.assertEqual(client.request(frame)["state"], "quota")
+        self.assertEqual(meter.usage(), HANDSHAKE_BYTES)
+        self.assertEqual(self.model.received, 0)
+        self.unchanged()
+
+    def test_stream_ledger_write_failure_blocks_request_and_preserves_queue(self):
+        meter = self.meter(50_000_000)
+        with self.connection(meter=meter) as client:
+            meter.db.execute("PRAGMA query_only=ON")
+            self.assertEqual(self.transfer(client), "transport_error")
+        self.assertEqual(meter.usage(), HANDSHAKE_BYTES)
+        self.assertEqual(self.model.received, 0)
+        self.unchanged()
+
+    def test_stream_meter_success_restore_and_full_conservative_charge(self):
+        meter = self.meter(50_000_000)
+        with self.connection(meter=meter) as client:
+            self.assertEqual(self.transfer(client), "verified")
+        usage = self.queue.status()["usage"][0]
+        outbound, inbound = meter.usage()
+        count = self.model.received
+        self.assertEqual(outbound, HANDSHAKE_BYTES[0] +
+                         usage["framed_request_bytes"] + count * REQUEST_OVERHEAD)
+        self.assertEqual(inbound, HANDSHAKE_BYTES[1] + count * RESPONSE_BOUND)
+        self.restore()
+
+    def test_lost_reply_reconnect_spends_fresh_budget(self):
+        meter = self.meter(50_000_000)
+        def drop(operation, result, mac):
+            return None if operation == "commit" else (result, mac)
+        with self.connection(meter=meter, reply_hook=drop) as client:
+            self.assertEqual(self.transfer(client), "transport_error")
+        before = meter.usage()
+        reopened = self.meter(50_000_000)
+        self.assertEqual(reopened.usage(), before)
+        status = self.req("status")
+        with self.connection(meter=reopened) as client:
+            self.assertEqual(self.transfer(client), "verified")
+        # A new handshake and one durable status receipt; no payload retransmit.
+        self.assertEqual(reopened.usage(),
+                         (before[0] + HANDSHAKE_BYTES[0] + len(status) + REQUEST_OVERHEAD,
+                          before[1] + HANDSHAKE_BYTES[1] + RESPONSE_BOUND))
+        self.restore()
 
     def test_application_quota_prevents_frame_not_handshake(self):
         with self.connection() as client:
