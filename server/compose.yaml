@@ -1,3 +1,4 @@
+name: xiaomiauto-usb
 services:
   receiver:
     image: ${RECEIVER_IMAGE:-xiaomiauto-usb-receiver:local}

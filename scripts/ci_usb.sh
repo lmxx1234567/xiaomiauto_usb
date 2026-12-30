@@ -7,7 +7,7 @@ set -euo pipefail
   exit 2
 }
 test ! -e /sys/module/dummy_hcd
-test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_bench
+test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_usb
 if ! modinfo dummy_hcd >/dev/null 2>&1; then
   extra="linux-modules-extra-$(uname -r)"
   if apt-cache show "$extra" >/dev/null 2>&1; then
@@ -23,7 +23,7 @@ image="$work/disposable.img"
 host="$work/host"
 mkdir "$host"
 udc=dummy_udc.0
-gadget=/sys/kernel/config/usb_gadget/xiaomiauto_bench
+gadget=/sys/kernel/config/usb_gadget/xiaomiauto_usb
 bound=0
 loaded=0
 configfs_owned=0

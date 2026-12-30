@@ -333,3 +333,7 @@ the active original and writes another file. Explicit process handshakes and
 unchanged USB identity/UDC checks establish coexistence through snapshot read
 and release; they are not throughput, latency, physical USB or 2-hour stress
 qualification. A failed consistency check cannot produce a passing result.
+
+### Stable USB identity
+
+The USB product string is `XiaomiAuto USB`; the appliance hostname convention is `xiaomiauto-usb` and the ConfigFS gadget instance is `xiaomiauto_usb`. The disposable lab volume label `XIAOMBENCH`, lab-only VID/PID and `bench-only` serial are separate safeguards, not production identity. Production devices need their own valid authorized identifiers and unique provisioned serials. Upgrade from older bench gadget names only after a verified safe host eject and stopped recording/backup process; use the old version's teardown plan followed by the new plan against the same verified disposable backing image. Never change descriptors while a recording host is active.
