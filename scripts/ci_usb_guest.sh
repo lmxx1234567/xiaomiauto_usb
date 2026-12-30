@@ -84,10 +84,10 @@ copy_guest_binary() {
     install -Dm755 "$lib" "$root$lib"
   done < <(ldd "$executable" | awk '/=> \/[^ ]+/ {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}')
 }
-for tool in btrfs mkfs.btrfs fsck.exfat; do copy_guest_binary "$tool"; done
+for tool in btrfs mkfs.btrfs fsck.exfat sg_start; do copy_guest_binary "$tool"; done
 printf '#!/bin/sh\nset -eu\n' > "$root/load-modules.sh"
 declare -A seen
-for module in libcomposite usb_f_mass_storage usb_storage sd_mod exfat loop btrfs dummy_hcd; do
+for module in libcomposite usb_f_mass_storage usb_storage sd_mod sg exfat loop btrfs dummy_hcd; do
   # Missing modules are a genuine failure for this configured guest kernel.
   dependencies=$(modprobe -C /dev/null -d "$unpack" -S "$version" --show-depends "$module")
   while read -r action path _; do
@@ -124,6 +124,8 @@ umount "$work/mount"
 # path that exists only inside the guest's initramfs when it runs.
 python3 -m bench.usb_plan "$image" dummy_udc.0 > "$root/usb-up.sh"
 python3 -m bench.usb_plan "$image" dummy_udc.0 --teardown-after-host-eject > "$root/usb-down.sh"
+python3 -m bench.usb_plan "$image" dummy_udc.0 --fixed-media > "$root/usb-fixed-up.sh"
+python3 -m bench.usb_plan "$image" dummy_udc.0 --fixed-media --teardown-after-host-eject > "$root/usb-fixed-down.sh"
 mkdir -p "$root$(dirname "$image")"
 cp "$image" "$root$image"
 printf "%s\n" "$image" > "$root/image-path"
@@ -137,6 +139,7 @@ timeout 240s qemu-system-x86_64 -accel tcg,thread=multi -m 1024 -smp 2 \
   -display none -serial stdio -monitor none -nodefaults -nic none -no-reboot \
   2>&1 | tr -d '\r' | tee "$work/guest.log"
 grep -Fx VIRTUAL_USB_PASS "$work/guest.log"
-test "$(grep -c '^VIRTUAL_USB_ENUM speed_mbps=' "$work/guest.log")" = 2
+test "$(grep -c '^VIRTUAL_USB_ENUM speed_mbps=' "$work/guest.log")" = 4
+grep -Fx VIRTUAL_FIXED_MEDIA_PASS "$work/guest.log"
 grep -Fx VIRTUAL_COW_COEXISTENCE_PASS "$work/guest.log"
-echo "Qualified isolated guest virtual gadget setup/read/write/flush/re-enumeration and read-only COW coexistence; physical qualification false"
+echo "Qualified isolated guest virtual gadget setup/read/write/flush/re-enumeration, fixed/removable logical eject, and read-only COW coexistence; physical qualification false"
