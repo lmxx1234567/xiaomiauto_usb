@@ -25,6 +25,15 @@ Use a dedicated image and a reference host capable of exceeding the target. Reco
 
 Log one-second byte counts, minimum rolling 60-second throughput, P99 and maximum flush latency, temperature, resets and alarms. Repeat near the capacity reserve. Report any throttling and stop on lost recording. A standalone SSD benchmark cannot qualify this path.
 
+For host compatibility, test normal initial enumeration and existing mounted
+write/flush continuity across a host session lock as separate cases; do not
+treat them as equivalent or bypass the host's security policy. Verify the same
+disposable media identity and independent restored SHA after an authorized
+reconnect. Compare removable versus fixed local-media semantics under normal
+host access only, retaining FUA, safe eject/recovery and the original image.
+A fixed-medium experiment does not establish that a locked host will accept
+new media. See [#66](https://github.com/lmxx1234567/xiaomiauto_usb/issues/66).
+
 ### T03 — Hotspot and transfer
 
 **NET-001, NET-002, NET-003, NET-004** · [#2](https://github.com/lmxx1234567/xiaomiauto_usb/issues/2), [#7](https://github.com/lmxx1234567/xiaomiauto_usb/issues/7), [#8](https://github.com/lmxx1234567/xiaomiauto_usb/issues/8)
@@ -33,6 +42,18 @@ Use a controlled AP for both bands and confirm behavior on the vehicle's support
 
 Alternate at least three equal-duration reference and backup transfers using the same device, payload, tunnel route and NAS. Divide unique verified payload bytes per second by the matched reference rate. Report each pair and use the median ratio. Include retries in elapsed time. Test a small artificial quota, rollover and restart. Compare measured daily capacity against new events and document the backlog drain time.
 
+For concurrent capture, report generated source bytes and unique verified
+archive bytes **within the same recording window**, separately from any
+post-recording drain. Distinguish in-window verified throughput, framed or
+acknowledged transfer rate, and interface/carrier bytes; none is a substitute
+for the others. Record outstanding events/bytes at the deadline, the longest
+durable queue-entry delay, and independent SHA for archived and retained
+pending events. Compare optional implementations with identical frames,
+budgets, receiver durability and full restore checks; report CPU and peak
+memory alongside throughput. See [#47](https://github.com/lmxx1234567/xiaomiauto_usb/issues/47),
+[#53](https://github.com/lmxx1234567/xiaomiauto_usb/issues/53) and
+[#73](https://github.com/lmxx1234567/xiaomiauto_usb/issues/73).
+
 ### T04 — Queue and failure replay
 
 **NET-004, EVT-001, EVT-002, NAS-001, REL-001, OBS-001** · [#5](https://github.com/lmxx1234567/xiaomiauto_usb/issues/5), [#6](https://github.com/lmxx1234567/xiaomiauto_usb/issues/6), [#10](https://github.com/lmxx1234567/xiaomiauto_usb/issues/10), [#13](https://github.com/lmxx1234567/xiaomiauto_usb/issues/13)
@@ -40,6 +61,17 @@ Alternate at least three equal-duration reference and backup transfers using the
 Start with [synthetic scenarios](simulator.md). Replay missing views, reused names, interrupted writes, wraparound, full storage, corrupted parts and lost receipts. Assert zero incomplete publications, one final directory per valid event, matching receipts and preserved original bytes. Confirm hold reasons, pending age and count before and after recovery. Trigger a low-space warning and verify the recording reserve.
 
 Use the actual parser, persistent queue and receiver for bench qualification. Timestamp final source close and durable queue commit. Kill and restart each isolated test process at staging, upload, publication and acknowledgment boundaries. Verify automatic recovery and account for every input. Virtual ticks cannot prove time limits or physical power safety.
+
+**Recording-media replacement ([#92](https://github.com/lmxx1234567/xiaomiauto_usb/issues/92)).** On disposable SSD images, begin with
+medium A holding one independently verified archive and one pending event.
+Safely stop/detach A. Medium B must remain held until explicit commissioning;
+interrupt commissioning once, reconcile, then capture and independently
+restore a B event. Reinsert A deliberately and recover or clearly hold the
+original pending event. Verify that appliance identity, Wi-Fi and NAS pairing
+are unchanged, and A's receipts/cursors cannot authorize B cleanup or skip B
+data. Missing, unrecognized or failing media must retain pending status, not
+appear empty. No automatic formatting or hot-swap qualification. Repeat on
+authorized physical media before final hardware release.
 
 ### T05 — Receiver and restore
 
