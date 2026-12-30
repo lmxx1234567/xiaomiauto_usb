@@ -260,8 +260,45 @@ LogLevel ERROR
                     assert verify(binary_nas/"archive"/"demo"/"ssh-event")==body
                 finally:
                     q.db.close()
+                # Actual wide binary daemon CLI and bounded per-tick payload.
+                wide_event=root/"wide-daemon-view"/"wide-daemon-event"
+                wide_event.mkdir(parents=True)
+                wide_payload=b"w"*(8*1024*1024+7)
+                (wide_event/"clip.mp4").write_bytes(wide_payload)
+                wide_body=encode(manifest("wide-daemon-event",{"clip.mp4":wide_payload}))
+                (wide_event/"manifest.json").write_bytes(wide_body)
+                wide_queue=root/"wide-daemon-queue"
+                q=Queue(wide_queue)
+                q.observe(wide_event.parent,"one")
+                assert q.observe(wide_event.parent,"two")["staged"]==1
+                q.db.close()
+                wide_nas=root/"wide-daemon-nas"
+                framing_connect("wide",wide_nas)
+                signals_path.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
+                wide_timing=root/"wide-daemon-timing.jsonl"
+                result=subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+                    "--queue",str(wide_queue),"--inbox",str(inbox),"--snapshot-kind","fixture",
+                    "--signals",str(signals_path),"--candidate-profile",str(repo/"contracts/examples/micam-candidate-profile.json"),
+                    "--quota","40000000","--reserve","0","--poll",".02","--iterations","24",
+                    "--ssh","127.0.0.1","--ssh-port",str(port),"--known-hosts",str(known),
+                    "--identity",str(client),"--user",user,"--parallel","--large-chunks","--binary-frames","--wide-binary",
+                    "--timing-log",str(wide_timing)],capture_output=True,text=True,check=True,timeout=30,
+                    env=os.environ|{"PYTHONPATH":str(repo)})
+                rows=[json.loads(line) for line in result.stdout.splitlines()]
+                assert any(row.get("role")=="uploader" and row["transfer"]=="verified" for row in rows)
+                ticks=[json.loads(line) for line in wide_timing.read_text().splitlines()]
+                ack=[row["counters"]["put_ack_payload_bytes"] for row in ticks if row["counters"].get("put_ack_payload_bytes")]
+                assert ack==[4*1024*1024,4*1024*1024,7],ack
+                assert sum(row["phases"].get("request_put",{}).get("count",0) for row in ticks)==3
+                q=Queue(wide_queue)
+                try:
+                    assert q.status()["verified"]==1 and q.status()["pending"]==0
+                    assert verify(wide_nas/"archive"/"demo"/"wide-daemon-event")==wide_body
+                finally:
+                    q.db.close()
                 return {"binary_framing_control":framing,"wide_binary_control":wide,
                         "binary_authentication":"wrong pin/key rejected; forced command only",
+                        "wide_daemon_acked_tick_bytes":ack,
                         "wrong_host_pin":"rejected","wrong_client_key":"rejected",
                         "arbitrary_shell":"forced receiver only","restored_bytes":700000,
                         "persistent_ssh_sessions":len(starts),"persistent_bytes":len(payload),

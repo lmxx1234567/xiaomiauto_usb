@@ -124,7 +124,9 @@ class Inbox:
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None,parallel=False,capture_signals=None,priority_stage=False,binary_frames=False):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None,parallel=False,capture_signals=None,priority_stage=False,binary_frames=False,wide_binary=False):
+    if type(wide_binary) is not bool or (wide_binary and not (binary_frames is True and large_chunks is True)):
+        raise ValueError("wide binary requires binary frames and large chunks")
     if type(binary_frames) is not bool or poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
     if priority_stage and (not parallel or profile is None):
@@ -135,7 +137,7 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
         return run_parallel(queue,inbox,signals,capture_signals,connect,profile=profile,
                             quota=quota,reserve=reserve,poll=poll,iterations=iterations,
                             reuse_ssh=reuse_ssh,large_chunks=large_chunks,timing_log=timing_log,
-                            priority_stage=priority_stage,binary_frames=binary_frames)
+                            priority_stage=priority_stage,binary_frames=binary_frames,wide_binary=wide_binary)
     session = ReusableSession(connect) if reuse_ssh else None
     if session is not None:
         connect = session
@@ -161,7 +163,7 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
                     try:
                         result=iteration(queue,signals,next_view,connect,
                                          quota=quota,reserve=reserve,max_chunks=16,profile=profile,
-                                         large_chunks=large_chunks,binary_frames=binary_frames)
+                                         large_chunks=large_chunks,binary_frames=binary_frames,wide_binary=wide_binary)
                     except SnapshotMountUnavailable as exc:
                         reason=str(exc)
                         if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
@@ -209,7 +211,7 @@ class CaptureDeferred(Exception):
 
 
 def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,reserve,
-                 poll,iterations,reuse_ssh,large_chunks,timing_log,priority_stage=False,binary_frames=False):
+                 poll,iterations,reuse_ssh,large_chunks,timing_log,priority_stage=False,binary_frames=False,wide_binary=False):
     """Opt-in P1: one scanner, one uploader, same existing durability locks.
 
     Scanner owns its SQLite connection, pinned view and cursor. Uploader owns
@@ -332,7 +334,7 @@ def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,res
                     try:
                         result=iteration(queue,permitted,lambda:contextlib.nullcontext(None),connect,
                                          quota=quota,reserve=reserve,max_chunks=16,profile=profile,
-                                         large_chunks=large_chunks,binary_frames=binary_frames)
+                                         large_chunks=large_chunks,binary_frames=binary_frames,wide_binary=wide_binary)
                     except (OSError,ValueError):
                         with queue.locked("error"):
                             queue._set("warning","adapter_error")
@@ -392,6 +394,8 @@ def main():
                    help="bench opt-in: stage new candidates before archived scans; requires --parallel")
     p.add_argument("--binary-frames",action="store_true",
                    help="bench opt-in: binary requests to an explicitly configured restricted SSH receiver")
+    p.add_argument("--wide-binary",action="store_true",
+                   help="bench-only: opt in to 4 MiB binary PUT, same tick budget; requires binary and large chunks")
     p.add_argument("--timing-log",type=Path,
                    help="bench opt-in: new private bounded aggregate JSONL timing log")
     p.add_argument("--meter-ledger",type=Path)
@@ -408,6 +412,8 @@ def main():
     a=p.parse_args()
     if a.binary_frames and not a.ssh:
         p.error("--binary-frames requires an explicitly configured SSH receiver")
+    if a.wide_binary and not (a.binary_frames and a.large_chunks and a.ssh):
+        p.error("--wide-binary requires --binary-frames, --large-chunks and SSH")
     if a.priority_stage and not a.parallel:
         p.error("--priority-stage requires --parallel")
     if a.ssh and not (a.known_hosts and a.identity):
@@ -434,12 +440,12 @@ def main():
         ledger=Ledger(a.meter_ledger,a.meter_interface)
         signals=MeteredSignals(signals,ledger,a.meter_limit,a.meter_guard)
     def connect():
-        return local_transport(a.local,large_chunks=a.large_chunks) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port)
+        return local_transport(a.local,large_chunks=a.large_chunks) if a.local else ssh_transport(a.ssh,a.known_hosts,a.identity,a.user,a.ssh_port,wide_binary=a.wide_binary)
     try:
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
             quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh),
             large_chunks=a.large_chunks,timing_log=timing_log,parallel=a.parallel,
-            capture_signals=capture_signals,priority_stage=a.priority_stage,binary_frames=a.binary_frames)
+            capture_signals=capture_signals,priority_stage=a.priority_stage,binary_frames=a.binary_frames,wide_binary=a.wide_binary)
     finally:
         if timing_log is not None:
             timing_log.close()

@@ -216,8 +216,8 @@ optional field only when enabled; old clients ignore it. Both keep the same
 manifest, offsets, per-frame precharge, fsync-before-ACK and receipt checks.
 The daemon's **4 MiB maximum payload per tick** and any smaller policy limit
 remain unchanged, and standalone `--max-chunks N` still caps payload at
-`N × 256 KiB` as well as the request count. No larger chunk is supported by these daemon/legacy commands.
-Only an opt-in receiver admits up to a 4 MiB serialized request frame (legacy
+`N × 256 KiB` as well as the request count. No larger chunk is supported by the legacy command.
+The opt-in JSON receiver admits up to a 4 MiB serialized request frame (legacy
 limit 2.5 MiB); receiver validates actual decoded payload separately. A
 failed frame does not silently retry at a larger size. The opt-in increases
 only the maximum single in-flight request (1 MiB), which still has the original
@@ -399,12 +399,14 @@ For a separate binary-only chunk coalescing experiment, run
 It compares 1 MiB and 4 MiB maximum raw binary payloads with the same
 4 MiB transfer-tick budget, alternating isolated queues and destinations.
 An explicit sender and receiver opt-in (`--wide-binary` for the fixed
-benchmark receiver, plus `--large-chunks`) is required; the daemon and
-legacy commands do not enable it. Malformed or unsupported advertisement
+benchmark receiver, plus `--large-chunks`) is required; the daemon enables
+it only with explicit `--binary-frames --large-chunks --wide-binary` and
+pinned SSH credentials. The legacy command does not support it. Malformed or unsupported advertisement
 never increases the legacy limit. Each frame is still precharged in
 a durable transaction before send, each part is synced before acknowledgement,
 and every tick reconciles STATUS. Policy remains checked before each frame;
-the experimental maximum in-flight PUT grows from 1 MiB to 4 MiB, so this
+the experimental maximum in-flight PUT grows from 1 MiB to 4 MiB (bounded by
+the existing request timeout and tick budget), so this
 is not a production policy/thermal or vehicle qualification. Full SHA-256
 restore, interruption, quota and pinning tests remain required before any
 future default change.
