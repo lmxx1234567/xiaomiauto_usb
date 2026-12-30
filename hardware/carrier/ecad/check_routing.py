@@ -342,3 +342,58 @@ full_pcie_pair((("J2","10"),("J2","12")),("55","53"),.115,.180,0)
 full_pcie_pair((("C9","2"),("C10","2")),("49","47"),.145,.127,3.187994)
 full_pcie_pair((("R8","2"),("R9","2")),("43","41"),.145,.127,5.865101)
 expect("J3","76",[("U4","5"),("R21","1"),("J3","76")])
+
+# Controller-side USB2 wiring is real; the dense Type-C duplicate-contact
+# escapes are intentionally not claimed by these checks.
+for refs,pins,count in (
+    ((("U10","15"),("U10","14")),(("L1","1"),("L1","2")),0),
+    ((("L1","4"),("L1","3")),(("J2","5"),("J2","3")),2),
+):
+    lengths=[]
+    for (ref,num),(r2,p2) in zip(refs,pins):
+        expect(ref,num,[(ref,num),(r2,p2)])
+        a=b.FindFootprintByReference(ref).FindPadByNumber(num)
+        t=[z for z in b.GetTracks() if z.GetNetCode()==a.GetNetCode()]
+        vv=[z for z in t if isinstance(z,p.PCB_VIA)]
+        assert len(vv)==count and all(z.GetDrillValue()==p.FromMM(.3) for z in vv)
+        wires=[z for z in t if not isinstance(z,p.PCB_VIA)]
+        assert all(z.GetWidth()==p.FromMM(.125) for z in wires)
+        lengths.append(sum(p.ToMM(z.GetLength()) for z in wires))
+        # Report actual reference-plane coverage outside the same defined
+        # 0.85 mm transition regions as the high-speed lane audit.
+        checked=excluded=bad=0
+        nonground=[z.GetPosition() for z in vias if z.GetNetname()!="/GND"]
+        for z in wires:
+            u,w=z.GetStart(),z.GetEnd();d=math.hypot(w.x-u.x,w.y-u.y)
+            nx,ny=-(w.y-u.y)/d,(w.x-u.x)/d
+            layer=p.In1_Cu if z.GetLayer()==p.F_Cu else p.In2_Cu
+            fill=zones[layer].GetFilledPolysList(layer)
+            n=math.ceil(d/p.FromMM(.025))
+            for i in range(n+1):
+                xx,yy=u.x+(w.x-u.x)*i/n,u.y+(w.y-u.y)*i/n
+                if any((xx-v.x)**2+(yy-v.y)**2<p.FromMM(.85)**2 for v in nonground):
+                    excluded+=1;continue
+                checked+=1
+                for side in (-1,0,1):
+                    margin=p.FromMM(.125/2+.10)*side
+                    if not fill.Contains(p.VECTOR2I(round(xx+margin*nx),round(yy+margin*ny))):
+                        bad+=1;break
+        assert checked>0 and not bad,(ref,num,checked,excluded,bad)
+        print(ref,num,"→",r2,p2,"length",round(lengths[-1],6),
+              "mm,",count,"vias; reference samples",checked,"clear",excluded,"near transition")
+    assert abs(lengths[0]-lengths[1])<.508
+
+expect("U10","12",[("U10","12"),("U1","10"),("U1","11"),("C5","1")])
+expect("U10","11",[("U10","11"),("U1","1"),("U1","14"),("C6","1")])
+expect("U10","3",[("U10","3"),("C45","1")])
+expect("U1","12",[("U1","12"),("U1","13")])
+expect("U1","3",[("U1","3"),("U1","4"),("C7","1")])
+expect("U5","C2",[("U5","C2"),("U5","C3"),("U5","B3"),("C28","1")])
+expect("U5","A3",[("U5","A3"),("U5","A2"),("U5","B2"),("C29","1"),("R31","1")])
+expect("U5","B1",[("U5","B1"),("C30","1")])
+expect("R31","2",[("R31","2"),("U1","2")])
+assert not (Counter([("U10",str(n)) for n in (6,7,8,13,16,17,18,19,20,21)]
+                    +[("U1",str(n)) for n in (8,9,15)]
+                    +[("U5",n) for n in ("A1","A4","B4","C1","C4")]
+                    +[(f"C{n}","2") for n in (5,6,7,8,28,29,30,45,46)])-gnd)
+print("Protected USB2, receiver CC and local VBUS sense paths verified; raw connector-side nets remain unrouted.")

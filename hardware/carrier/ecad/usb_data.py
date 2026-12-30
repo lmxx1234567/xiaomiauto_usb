@@ -69,9 +69,9 @@ CC_PINS={
 PARTS += [
     ("U1","Interface_USB:FUSB302BMPX",CC_FP,"FUSB302BMPX","C132291",
         (408.94,252.73),(28,52,0),CC_PINS),
-    ("C5","Device:C",CAP,"220pF 50V C0G","C71693",(55.88,245.11),(24,55,0),{"1":"USB_CC1_PROTECTED","2":"GND"}),
+    ("C5","Device:C",CAP,"220pF 50V C0G","C71693",(55.88,245.11),(23.5,55.4,0),{"1":"USB_CC1_PROTECTED","2":"GND"}),
     ("C6","Device:C",CAP,"220pF 50V C0G","C71693",(129.54,245.11),(24,57.5,0),{"1":"USB_CC2_PROTECTED","2":"GND"}),
-    ("C7","Device:C",CAP,"100nF 16V","C126523",(203.2,245.11),(32,49,0),{"1":"VCC_3V3_S0","2":"GND"}),
+    ("C7","Device:C",CAP,"100nF 16V","C126523",(203.2,245.11),(25.75,54.6,180),{"1":"VCC_3V3_S0","2":"GND"}),
     ("C8","Device:C",CAP,"1uF 10V X7R","C528974",(276.86,245.11),(32,53,0),{"1":"VCC_3V3_S0","2":"GND"}),
     ("R7","Device:R",RES,"10k 1%","C25744",(330.2,245.11),(32,57,0),{"1":"VCC_3V3_S0","2":"USBCC_INT_L"}),
 ]
@@ -94,7 +94,7 @@ PARTS += [
             "9":"USB_PROTECT_FAULT_L","10":"VCC_3V3_S0","11":"USB_CC2_PROTECTED","12":"USB_CC1_PROTECTED",
             "13":"GND","14":"USB2_DM_PROTECTED","15":"USB2_DP_PROTECTED",
             "16":"GND","17":"GND","18":"GND","19":"GND","20":"GND","21":"GND"}),
-    ("C45","Device:C",CAP,"100nF 50V X7R","C131394",(601.98,434.34),(20.8,55,0),{"1":"USB_PROTECT_VBIAS","2":"GND"}),
+    ("C45","Device:C",CAP,"100nF 50V X7R","C131394",(601.98,434.34),(21.5,53.25,0),{"1":"USB_PROTECT_VBIAS","2":"GND"}),
     ("C46","Device:C",CAP,"1uF 10V X7R","C528974",(670.56,434.34),(20.8,57.5,0),{"1":"VCC_3V3_S0","2":"GND"}),
     ("R47","Device:R",RES,"10k 1%","C25744",(739.14,434.34),(28,57.7,0),{"1":"VCC_3V3_S0","2":"USB_PROTECT_FAULT_L"}),
     ("R48","Device:R",RES,"4.7k 1%","C25900",(807.72,434.34),(35,55,0),{"1":"USB_PROTECT_FAULT_L","2":"SPI2_MISO_M1"}),

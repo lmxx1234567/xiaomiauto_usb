@@ -621,6 +621,132 @@ def route_local(board):
             tracks(n,p.B_Cu,[xy(*q) for q in g],.145)
         via(pad("J5","57").GetNet(),xy(via_center[0],via_center[1]+(1.1 if refs[0]=="C9" else 1.3)))
 
+    # USB2 after the protected SBU FETs: route the two lines together
+    # on the top face to the selected common-mode filter. Move the VBUS
+    # sense resistor beside its own caps, not through the signal corridor.
+    center=chamfer([(19.7,54.4),(24.6,54.4),(24.6,46.5),(25.8,46.5)],.38)
+    for i,(u,l) in enumerate((("15","1"),("14","2"))):
+        sign=2*i-1
+        a,b=pad("U10",u),pad("L1",l)
+        assert a.GetNetCode()==b.GetNetCode()
+        path=offset(center,sign*.126)
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),*[xy(*q) for q in path],
+                   b.GetPosition()],.125)
+    # Filter output to the top row of the SoM connector. B.Cu bypasses
+    # the populated opposite contact row; two equal standard through-vias.
+    center=chamfer([(29.674,46.5),(40.19,46.5),(40.19,39.5)],.4)
+    paths=[offset(center,-.126),offset(center,.126)]
+    # Equalize the normal-offset inside/outside turn on the shorter P path.
+    # The detour is on the broad straight B.Cu section, not a pad escape.
+    a=paths[0]
+    k=max((i for i,(u,v) in enumerate(zip(a,a[1:])) if abs(u[1]-v[1])<1e-6),
+          key=lambda i:abs(a[i+1][0]-a[i][0]))
+    x,y=a[k];endx=a[k+1][0]
+    e=(length(paths[1])-length(paths[0]))/(2*(math.sqrt(2)-1))
+    # Symmetric fanouts at either end have identical length.
+    assert .45<e<.65 and endx-x>5
+    mid=(x+endx)/2
+    paths[0]=[*a[:k+1],(mid-1-e,y),(mid-1,y-e),(mid+1,y-e),
+              (mid+1+e,y),*a[k+1:]]
+    for i,(l,j) in enumerate((("4","5"),("3","3"))):
+        sign=2*i-1
+        a,b=pad("L1",l),pad("J2",j)
+        assert a.GetNetCode()==b.GetNetCode()
+        qa,qb=xy(29.4,46.5+sign*.4),xy(40.19+sign*.4,39.2)
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),qa],.125)
+        via(a.GetNet(),qa);via(a.GetNet(),qb)
+        tracks(a.GetNet(),p.B_Cu,[qa,*[xy(*q) for q in paths[i]],qb],.125)
+        tracks(a.GetNet(),p.F_Cu,[qb,xy(40.19+sign*.2,39.4),
+               b.GetPosition()],.125)
+    g=pad("J2","7").GetNet()
+    via(g,xy(29.4,45.3));via(g,xy(40.19,38.2))
+    # Connect the nearest module-side return contact with an ordinary via.
+    a=pad("J2","7");q=xy(39.1,39.4)
+    tracks(g,p.F_Cu,[a.GetPosition(),xy(39.59,39.89),q],.15)
+    via(g,q)
+
+    # Provide the series protector's exposed-pad and receiver return paths.
+    # Masked copper joins the EP to nearby same-net terminals; conventional
+    # vias sit outside all solder lands, not in either exposed-pad stencil.
+    g=pad("U10","21").GetNet()
+    for num in ("16","17","18","19","20"):
+        a=pad("U10",num)
+        tracks(g,p.F_Cu,[a.GetPosition(),xy(p.ToMM(a.GetPosition().x)-100,53.0)],.2)
+    tracks(g,p.F_Cu,[xy(17.0,53.0),xy(18.6,53.0)],.2)
+    tracks(g,p.F_Cu,[pad("U10","18").GetPosition(),pad("U10","21").GetPosition()],.3)
+    via(g,xy(17.8,52.6))
+    for num in ("6","7","8"):
+        a=pad("U10",num)
+        tracks(g,p.F_Cu,[a.GetPosition(),xy(p.ToMM(a.GetPosition().x)-100,56.95)],.2)
+    tracks(g,p.F_Cu,[xy(17.0,56.95),xy(17.8,56.95)],.2)
+    tracks(g,p.F_Cu,[pad("U10","8").GetPosition(),pad("U10","21").GetPosition()],.3)
+    tracks(g,p.F_Cu,[pad("U10","13").GetPosition(),pad("U10","21").GetPosition()],.2)
+    via(g,xy(17.4,57.3))
+    for ref,x,y in (("C45",21.98,52.5),("C46",21.28,58.25),
+                    ("C5",23.98,56.15),("C6",24.48,58.25),
+                    ("C7",25.27,55.3),("C8",33.2,53.0)):
+        gnd_via(ref,"2",x,y,.2)
+    # Local bias reservoir, with both vias outside solder lands.
+    a,b=pad("U10","3"),pad("C45","1");n=a.GetNet()
+    qa,qb=xy(15.6,55.0),xy(21.02,52.5)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.2);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(18.52,55.0),qb],.2);via(n,qb)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.2)
+    # Physically duplicate both protected CC contacts at the controller's
+    # adjacent sense/switch pads. The isolated VCONN review net stays unpowered.
+    route(("U1","10"),("U1","11"),((29.2625,50.738),),width=.18)
+    route(("U1","1"),("U1","14"),((26.7375,50.738),),width=.18)
+    route(("U1","12"),("U1","13"),width=.18)
+    g=pad("U1","15").GetNet()
+    for pin in ("8","9"):
+        a=pad("U1",pin)
+        tracks(g,p.F_Cu,[a.GetPosition(),xy(29.85,p.ToMM(a.GetPosition().y)-100)],.2)
+    tracks(g,p.F_Cu,[xy(29.85,52.0),xy(29.85,52.5)],.2)
+    tracks(g,p.F_Cu,[pad("U1","9").GetPosition(),pad("U1","15").GetPosition()],.3)
+    via(g,xy(30.25,52.25))
+    tracks(g,p.F_Cu,[xy(29.85,52.25),xy(30.25,52.25)],.2)
+    # Place the 100 nF controller bypass directly beside VDD. The second
+    # reservoir and the rest of the module-supplied rail remain to route.
+    route(("U1","3"),("U1","4"),((26.7375,53.2625),),width=.18)
+    route(("U1","3"),("C7","1"),((26.23,52.5),),width=.18)
+
+    # Protected CC paths, with the shunt capacitor at each actual net.
+    # Power and VCONN remain distinct; no role-source path is introduced.
+    route(("U10","12"),("C5","1"),width=.15)
+    route(("U10","11"),("C6","1"),((21.65,55.8),(22.6,56.75),
+          (23.52,56.75)),width=.15)
+    a,b=pad("C5","1"),pad("U1","10");n=a.GetNet()
+    qa,qb=xy(23.02,56.15),xy(30.25,51.3)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.15);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(23.67,56.8),xy(27.5,56.8),xy(29.6,54.7),xy(29.6,51.95),qb],.15)
+    via(n,qb);tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
+    a,b=pad("C6","1"),pad("U1","1");n=a.GetNet()
+    qa,qb=xy(23.52,58.25),xy(25.9,51.4)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.15);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(22.5,57.23),xy(22.5,51.8),xy(25.0,51.8),qb],.15)
+    via(n,qb);tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
+
+    # Sense-only VBUS input protection: local BGA outer-ball escapes and
+    # reservoir/sense resistor. The raw VBUS net is NEVER a system rail.
+    route(("U5","C2"),("C28","1"),((16.8,47.3),(16.225,47.875)),width=.2)
+    route(("U5","A3"),("C29","1"),((17.2,45.25),(19.1,45.25)),width=.2)
+    route(("C29","1"),("R31","1"),((20.05,48.713),),width=.25)
+    route(("U5","B1"),("C30","1"),((15.45,46.2),(15.45,50.3),(16.45,51.3)),width=.15)
+    g=pad("U5","A1").GetNet()
+    for a,b in (("A4","B4"),("B4","C4")):
+        route(("U5",a),("U5",b),width=.15)
+    for pin,x,y in (("A1",15.45,45.5),("B4",18.35,46.2),("C1",16.05,47.2)):
+        gnd_via("U5",pin,x,y,.15)
+    for ref,x,y in (("C28",18.45,48.6),("C29",21.45,47.0),
+                    ("C30",20.35,52.15)):
+        gnd_via(ref,"2",x,y,.2)
+    # The sense resistor feeds the controller input, not the local supply.
+    a,b=pad("R31","2"),pad("U1","2");n=a.GetNet()
+    qa,qb=xy(23.463,52.6),xy(25.7,52.15)
+    tracks(n,p.F_Cu,[a.GetPosition(),qa],.2);via(n,qa)
+    tracks(n,p.B_Cu,[qa,xy(25.25,52.6),qb],.2);via(n,qb)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.2)
+
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
     # Final board must still pass return-path, current/thermal and DFM checks.

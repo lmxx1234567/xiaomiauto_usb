@@ -270,11 +270,11 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     if ref=="D2":
         f.Reference().SetPosition(xy(10,54.8));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
     if ref in ("U5","C28","C29","C30","R31","C31"):
-        sx,sy={"U5":(17,44.4),"C28":(17,50.2),"C29":(21,44.6),
-               "C30":(23,52),"R31":(23.5,51),"C31":(65.8,31.6)}[ref]
+        sx,sy={"U5":(17,44.4),"C28":(16.7,51.0),"C29":(21,44.6),
+               "C30":(18.7,49.8),"R31":(22.0,50.7),"C31":(65.8,31.6)}[ref]
         f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
-    if ref in ("C45","C46","R48"):
-        sx,sy={"C45":(20.8,53.3),"C46":(22.7,58.4),"R48":(35.0,53.7)}[ref]
+    if ref in ("C45","C46","R48","C6"):
+        sx,sy={"C45":(21.5,54.4),"C46":(20.8,59.0),"R48":(35.0,53.7),"C6":(24.0,59.0)}[ref]
         f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     if ref in ("L2","C22","C23","C24","C25","R22","R23","U4","R38"):
         sx,sy={"L2":(94,37.1),"C22":(94.1,46),"C23":(94.1,49),
