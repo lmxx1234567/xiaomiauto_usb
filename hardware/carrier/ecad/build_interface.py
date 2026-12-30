@@ -37,11 +37,23 @@ def symbol(c,embedded=False):
     a.append('))')
     return '\n'.join(a)
 (root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n)\n')
-(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")))\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")))\n')
+# Reference-supported resistive straps, using the verified module power and ADC nets.
+passive_parts = [
+    ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (20, 36)),
+    ("R2", "10k 1%", "C25744", "SARADC_VIN5_BOM_ID", "GND", (15, 26)),
+]
+res_fp="Resistor_SMD:R_0402_1005Metric"
+# Embed the installed standard KiCad resistor symbol rather than a
+# hand-drawn duplicate, for native library parity.
+device_lib=Path('/usr/share/kicad/symbols/Device.kicad_sym').read_text()
+res_start=device_lib.index('(symbol "R"\n')
+res_end=device_lib.index('\n\t(symbol "',res_start+1)
+res_symbol=device_lib[res_start:res_end].replace('(symbol "R"','(symbol "Device:R"',1)
 page=u()
 s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A2")',
    '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
-   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),')']
+   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,')']
 centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
 symbol_ids={}
 for c,(cx,cy) in enumerate(centers,1):
@@ -63,6 +75,21 @@ for c,(cx,cy) in enumerate(centers,1):
         how='right' if sign==-1 else 'left'
         a=180 if sign==-1 else 0
         s.append(f'(label {q(r["reference_net"])} (at {end:.2f} {y:.2f} {a}) (effects (font (size 1 1)) (justify {how} bottom)) (uuid {u()}))')
+part_ids={}
+for idx,(ref,value,lcsc,n1,n2,_) in enumerate(passive_parts):
+    cx,cy=101.6+idx*152.4,279.4
+    sid=u();part_ids[ref]=sid
+    s.append(f'(symbol (lib_id "Device:R") (at {cx} {cy} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {sid})'
+        f'(property "Reference" "{ref}" (at {cx+4} {cy-1.27} 0) (effects (font (size 1.27 1.27))))'
+        f'(property "Value" "{value}" (at {cx+4} {cy+1.27} 0) (effects (font (size 1.27 1.27))))'
+        f'(property "Footprint" "{res_fp}" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+        f'(property "LCSC" "{lcsc}" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+        + ''.join(f'(pin "{i}" (uuid {u()}))' for i in (1,2))
+        + f'(instances (project "carrier" (path "/{page}" (reference "{ref}") (unit 1)))))')
+    for net,sign in [(n1,-1),(n2,1)]:
+        y0=cy+sign*3.81;y1=cy+sign*10.16
+        s.append(f'(wire (pts (xy {cx:.2f} {y0:.2f}) (xy {cx:.2f} {y1:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
+        s.append(f'(label {q(net)} (at {cx:.2f} {y1:.2f} 0) (effects (font (size 1 1)) (justify left bottom)) (uuid {u()}))')
 s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
@@ -87,6 +114,11 @@ for c,(x,y,angle) in enumerate(positions,1):
         if net not in net_objs:
             net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
         pads[int(r['physical_pin'])].SetNet(net_objs[net])
+for ref,value,lcsc,n1,n2,(x,y) in passive_parts:
+    f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/Resistor_SMD.pretty','R_0402_1005Metric')
+    f.SetFPID(pcbnew.LIB_ID('Resistor_SMD','R_0402_1005Metric'));f.SetReference(ref);f.SetValue(value)
+    link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link);f.SetPosition(xy(x,y));board.Add(f)
+    for p,net in [('1',n1),('2',n2)]:f.FindPadByNumber(p).SetNet(net_objs['/'+net])
 # Module hole positions are a provisional mechanical screen from reference carrier.
 for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm')

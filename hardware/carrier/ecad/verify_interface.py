@@ -23,4 +23,9 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             assert pad.GetNetname()==nets[ref,pin]=='/'+r['reference_net']
             assigned+=1
+    for ref,expected in {"R1":("VCC_3V3_S0","GPIO_VREF"),"R2":("SARADC_VIN5_BOM_ID","GND")}.items():
+        for pin,net in enumerate(expected,1):
+            pad=board.FindFootprintByReference(ref).FindPadByNumber(str(pin))
+            assert pad.GetNetname()==nets[ref,str(pin)]=="/"+net
+    print("Strap endpoint parity: 2 components, 4 pads.")
     print(f"Interface contact parity: 300 physical pads, {assigned} candidate net assignments; {300-assigned} unresolved. NOT a fabrication check.")

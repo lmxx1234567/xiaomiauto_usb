@@ -1,11 +1,16 @@
 # Carrier engineering baseline and fabrication-cost constraints
 
 **Status: editable A0 interface-capture work in progress. Not for fabrication or quotation as a completed board.**
-The native KiCad project currently contains the three physically placed, 100-contact CM4 connectors and candidate net labels. The power, USB3 and NVMe support circuits, final pin dispositions, routing, impedance stack and assembly checks are incomplete.
+The native KiCad project currently contains three physically placed, 100-contact CM4 connectors and two reference-verified resistive straps. The power, USB3 and NVMe support circuits, final pin dispositions, routing, impedance stack and assembly checks are incomplete.
 
 ## Reference audit
 
-Radxa's [official carrier V1.10 design resources](https://github.com/radxa/radxa-som-projects/tree/cf5a4b1984fb4321233d2439320bcaea05af4817/cm4/radxa-cm4-io-board) provide the PADS layout, Altium translation, schematic and BOM. PADS and Altium PCB imports agree for all 300 contact-to-net entries. They are two formats of the same reference, not independent validation of the module. Do not redistribute vendor CAD. The module V1.20 pinout, schematic and exact assembled variant remain required for independent contact/power-domain review.
+Radxa's [official carrier V1.10 design resources](https://github.com/radxa/radxa-som-projects/tree/cf5a4b1984fb4321233d2439320bcaea05af4817/cm4/radxa-cm4-io-board) provide the PADS layout, Altium translation, schematic and BOM. PADS and Altium PCB imports agree for all 300 contact-to-net entries. They are two formats of the same reference, not independent validation of the module. Do not redistribute vendor CAD. The official [module V1.20 resources](https://docs.radxa.com/en/som/cm/cm4/download) were independently retrieved and compared. All 300 contact numbers agree: 290 exact labels, 10 aliases documented below. Electrical disposition and exact assembled variant remain under review.
+
+- C1 77/79/81/83/85/87: carrier +5V_INPUT corresponds to module 5V_DCIN. C1 84/86: workbook VCCIO6 corresponds to VCC_3V3_S0, physically wired as module 3.3 V output (shared maximum 600 mA subject to vendor confirmation).
+- C1 89: workbook WL_NDIS is labeled SARADC_VIN1_KEY/RECOVERY on the V1.20 sheet 21 actual wire (ADC input, not arbitrary digital disable).
+- C3 53: workbook SARADC_VIN6_1V8 is labeled SARADC_VIN5_BOM_ID on the sheet 23 actual wire; function column specifies SARADC_IN5. R2 follows reference R72, 10 kΩ 1% to ground. R1 follows reference R214, 0 Ω from module VCC_3V3_S0 to GPIO_VREF. Native KiCad symbols and 0402 PCB footprints are captured; routing remains pending. These do not authorize any unresolved connections to be marked NC.
+- Run `python audit_module.py /path/to/official-pinout.xlsx` with openpyxl installed to reproduce the 300-contact audit. Vendor workbook SHA-256 is pinned in the script. The vendor files are not included.
 
 The PADS reference carrier has **four copper layers**. This establishes a plausible least-cost starting point, not signal-integrity qualification for the compact board. Initial 110×60 mm board uses four layers with an intended uninterrupted top/bottom reference-plane strategy; actual fabricator stack, power routing and return paths must be reviewed without forcing a four-layer design. Move to six standard layers if routing density or reference integrity requires it. Avoid HDI or via-in-pad unless proven necessary. Explicit controlled impedances and an approved layer stack are required; no free-board coupon assumptions or arbitrary trace widths. See [JLC fabrication constraints](https://www.jlc.com/portal/vtechnology.html) and [impedance design](https://www.jlc.com/portal/server_guide_38565.html).
 

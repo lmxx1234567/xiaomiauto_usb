@@ -325,6 +325,146 @@
 (pin passive line (at -50.8 -62.23 0) (length 7.62) (name "GND" (effects (font (size 1.0 1.0)))) (number "99" (effects (font (size 1.0 1.0)))))
 (pin passive line (at 50.8 -62.23 180) (length 7.62) (name "GND" (effects (font (size 1.0 1.0)))) (number "100" (effects (font (size 1.0 1.0)))))
 ))
+(symbol "Device:R"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "R"
+			(at 2.032 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "R"
+			(at 0 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at -1.778 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 )
 (symbol (lib_id "Carrier:CM4_C1") (at 105.41 140.97 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid 6dadb997-78e2-5df8-bbac-90e858bd4bcf)(property "Reference" "J1" (at 105.41 73.66 0) (effects (font (size 1.5 1.5))))(property "Value" "CM4_C1" (at 105.41 208.28 0) (effects (font (size 1.5 1.5))))(property "Footprint" "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm" (at 105.41 140.97 0) (effects (font (size 1.0 1.0)) (hide yes)))(property "Datasheet" "https://docs.radxa.com/en/som/cm/cm4/download" (at 105.41 140.97 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid fa482615-0689-51c7-92da-d0b3399a72c8))(pin "2" (uuid 7bbc279a-d683-56d0-b64b-8ad096bdffd6))(pin "3" (uuid b87a3068-2dc7-5e58-8ea5-b5f704ea85e2))(pin "4" (uuid 39676365-3b82-51f4-b5a9-ceb767650d3e))(pin "5" (uuid d730656b-a268-5e69-a64c-ee7dda64d39c))(pin "6" (uuid 6ac51606-49d9-5d6c-8575-40985219d321))(pin "7" (uuid 18d77a3b-ce35-57fe-aa25-eecfacf5af63))(pin "8" (uuid 24ce8d6c-0ceb-5a0c-806d-fcbc6e4629e1))(pin "9" (uuid 303252c6-ee9c-514d-bb5d-2af8934e6855))(pin "10" (uuid 5a1f708f-2976-5ae6-a829-16ac2d6688bc))(pin "11" (uuid 08a39c7d-c3a2-5cf6-89d1-398b53fdc14a))(pin "12" (uuid 9c16222f-c33b-559c-b64b-050f809f1644))(pin "13" (uuid 87ca2346-747d-5c08-85b5-dedb173b66f5))(pin "14" (uuid 98732068-43d1-5aa2-bb0c-6d5af5d21b1f))(pin "15" (uuid 704b15da-bff6-582c-8952-2b382c7aacbc))(pin "16" (uuid 1c6b5ede-bea1-574a-8ed1-1ce6799cfe4c))(pin "17" (uuid 78b205fc-0bcf-5dcd-9bf1-06844b75ffd8))(pin "18" (uuid 793e05b6-6659-5d5a-95ec-2fad6a3065b1))(pin "19" (uuid edc6eaf5-f60f-5c02-ba1d-bc5b12720f7b))(pin "20" (uuid 30f6fba3-235b-524b-b05a-727d48a3ad7a))(pin "21" (uuid 8b916ffe-b10f-5d5f-832e-3be35044f952))(pin "22" (uuid ea9808bc-0418-5544-90b0-967ae55a6089))(pin "23" (uuid 5aad1db0-2eb0-5e3d-83f1-c402bff706c7))(pin "24" (uuid 402c7ba6-0099-58ac-9ff4-8b5c103b6882))(pin "25" (uuid 9aa16787-c59b-5ca2-bdbd-29296e81912b))(pin "26" (uuid 33e4a367-5023-5e20-828c-44aa2a17ce0a))(pin "27" (uuid 171dc6fe-efdf-52c7-a11d-fa95a5c3ad2f))(pin "28" (uuid e0b33fd0-6e68-57ca-8a4f-a9875a261cb0))(pin "29" (uuid cf363fdc-b4b7-5885-b133-77a1e308e209))(pin "30" (uuid 77357481-a1ad-5f1c-a182-1a11eca15467))(pin "31" (uuid b7482ca6-6996-5975-8381-8f7b6021694f))(pin "32" (uuid 98e34d15-9e06-5b41-800e-4a1b0939236a))(pin "33" (uuid beff7213-f0bb-571c-9230-51852b6a4ecc))(pin "34" (uuid d4776247-d7b9-5ea3-99b3-495bff8409e8))(pin "35" (uuid f9bb5ee1-0f5a-52c6-b15b-1ea525aac516))(pin "36" (uuid 1fc5b367-0dc7-5501-a2fc-438ae377bdbd))(pin "37" (uuid cf975a4d-6113-5e5b-8dc2-925be609790d))(pin "38" (uuid 6e219d0c-1280-5870-9773-20db83b6747e))(pin "39" (uuid 75f26d18-79d2-546f-bcda-4b8a7e1cad47))(pin "40" (uuid 7c5e56d0-194e-544e-98e1-6291df13c2fe))(pin "41" (uuid f0ca3eda-596c-5605-8fc7-a108a8757d20))(pin "42" (uuid 2954f57d-323c-5b5e-b180-29121b4fb28e))(pin "43" (uuid 083d12ff-7663-592b-aad8-2f5596e00460))(pin "44" (uuid 35660526-3cbc-53c4-b628-fd8842eb4d70))(pin "45" (uuid e734b8a3-df8c-501c-9010-5fafa7d0b195))(pin "46" (uuid a9752398-f340-5d4a-ade6-db0a61887331))(pin "47" (uuid 1b562edf-c7f6-5302-a536-8ec823741c8e))(pin "48" (uuid c7ff3c62-fd89-510b-9542-b883e5ade9e9))(pin "49" (uuid a961a9f4-01f9-5a3a-939c-8bed9488dc31))(pin "50" (uuid a7da1318-5955-55bf-b708-17d720968130))(pin "51" (uuid f3a5a3cb-be73-5da9-9bbb-9e9950fad463))(pin "52" (uuid 70008ab6-01bf-5165-aeeb-61a0d138e452))(pin "53" (uuid d1217ed9-806c-5d35-9656-3c7da68a5323))(pin "54" (uuid 4b479895-0e65-57cc-bae2-d02703bd4115))(pin "55" (uuid c0d4178d-51e3-577e-8b3d-640877b59e0d))(pin "56" (uuid dc5cbffa-426a-5333-b034-63f753e6d021))(pin "57" (uuid 29f98854-bb62-56b9-9871-ef2ba1e8f60e))(pin "58" (uuid 3c28adf6-95da-5655-b5ca-1466dddf914f))(pin "59" (uuid 2132dfce-484a-51bb-b627-48aaf61adeba))(pin "60" (uuid 52166f65-18ee-513d-8e54-377935b363b9))(pin "61" (uuid 2974aa17-9eef-5380-b8a8-457300ff7a47))(pin "62" (uuid de6ecbf2-5735-58ac-a392-266de7bd7dde))(pin "63" (uuid d1347d18-b305-54be-ab3e-e30387190284))(pin "64" (uuid 79a5cbcd-dc0b-5ad3-956c-f12f2328d3eb))(pin "65" (uuid 5d4191df-2df5-5c36-99e0-b181797d4886))(pin "66" (uuid 9cc45936-9a4d-52fb-83fb-2a281040961d))(pin "67" (uuid c2a65427-70a3-5d2c-abf4-e0db0437fe00))(pin "68" (uuid 1359f059-5678-53a4-af28-b4e42f7056be))(pin "69" (uuid 6676cca6-fb37-5ec0-b17c-8511210a9c09))(pin "70" (uuid 4b26626c-456f-57e0-a1f4-7c2ef896dbd0))(pin "71" (uuid 8ea83355-fd99-5cd9-aae8-ca3243effb25))(pin "72" (uuid 4c4dfd41-9d00-5570-bf5f-f80df3465916))(pin "73" (uuid 03b8b4fe-4407-5cf4-a02d-222ef6342f45))(pin "74" (uuid d11c3d86-3553-5a03-ba45-9a1e203a29a5))(pin "75" (uuid 6e03ce4a-760a-5629-8908-276e068d02ac))(pin "76" (uuid a60e90aa-4c51-5db3-8bc6-eeb6914e2973))(pin "77" (uuid 4f98dd05-9c31-54b1-b99c-4b81b3aa5a69))(pin "78" (uuid ce599a97-ceef-59d0-b4be-370627a293d4))(pin "79" (uuid 4fe97ddf-47ee-5ae4-9f22-7b195c4464b5))(pin "80" (uuid 675d8e84-63d6-53e0-bcc5-35dc1e13a817))(pin "81" (uuid d30ca650-68ed-5c92-9eae-de49ea8c77c3))(pin "82" (uuid adfbf6b8-a678-5893-a0c6-60b673d4741b))(pin "83" (uuid 454f9947-186f-5581-a88f-adf4b27c0fea))(pin "84" (uuid ad16ecb8-bc97-5311-ab81-557aa09d63fc))(pin "85" (uuid 3f628ff0-fd18-5c56-a2b2-b27fafa59168))(pin "86" (uuid b3964b9a-782d-5b91-b45b-3f478e99112c))(pin "87" (uuid 8c6afb9b-537e-50f3-9a50-6d3f186e83f6))(pin "88" (uuid 67dfcffb-4941-5621-931e-13c788c53fd7))(pin "89" (uuid f44f4ed4-f79e-52ae-bde6-3e24e803ad72))(pin "90" (uuid 231f626b-9d2b-5db8-aef6-03383bf664b2))(pin "91" (uuid a35e3ad1-e22a-5cab-9252-18e4d54c860d))(pin "92" (uuid eb844401-df73-58cf-9190-59fb35752241))(pin "93" (uuid c96611c8-ce3c-512b-a1d9-f577e17c5e84))(pin "94" (uuid e6b3121c-79d8-56d6-9036-e727930a4ac6))(pin "95" (uuid 5bad90f7-0d64-5711-bb5a-a70703b15893))(pin "96" (uuid 1d778979-a092-5e01-8b92-c59a392f9dd6))(pin "97" (uuid 2b22109a-4077-507c-9743-eb9dd3a60443))(pin "98" (uuid 4adedcdf-db4b-535c-ad79-f491f4ed1e15))(pin "99" (uuid 80918c94-3921-590f-8d7f-f4e61c79e3a5))(pin "100" (uuid dbef09b5-f6d4-5724-8bdc-5d3060f3da4f))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "J1") (unit 1)))))
 (wire (pts (xy 54.61 78.74) (xy 48.26 78.74)) (stroke (width 0) (type default)) (uuid fddae9f6-6186-5a62-b6b0-2214b07e644f))
@@ -599,5 +739,15 @@
 (label "GND" (at 429.26 203.20 180) (effects (font (size 1 1)) (justify right bottom)) (uuid 455eab4e-7076-5aab-8f3d-8b665c5718c4))
 (wire (pts (xy 537.21 203.20) (xy 543.56 203.20)) (stroke (width 0) (type default)) (uuid e90f9698-c8b6-59dd-80ad-4f0af34c41f7))
 (label "GND" (at 543.56 203.20 0) (effects (font (size 1 1)) (justify left bottom)) (uuid ef0591c6-d9c4-53dc-af19-51b2450e7ca9))
-(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid c2b4a9d6-9529-555d-8989-a40f86107d34))
+(symbol (lib_id "Device:R") (at 101.6 279.4 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid c2b4a9d6-9529-555d-8989-a40f86107d34)(property "Reference" "R1" (at 105.6 278.13 0) (effects (font (size 1.27 1.27))))(property "Value" "0R" (at 105.6 280.66999999999996 0) (effects (font (size 1.27 1.27))))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 101.6 279.4 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C17168" (at 101.6 279.4 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid 36f4a83c-ecd4-57a9-8bfc-267b2f64189c))(pin "2" (uuid 67879191-25f8-5e79-a313-46b7859ea660))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R1") (unit 1)))))
+(wire (pts (xy 101.60 275.59) (xy 101.60 269.24)) (stroke (width 0) (type default)) (uuid 802880ce-6b49-51ad-86c6-f6402c3ad48a))
+(label "VCC_3V3_S0" (at 101.60 269.24 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 1f13f86a-d737-5061-876b-6972c18b3187))
+(wire (pts (xy 101.60 283.21) (xy 101.60 289.56)) (stroke (width 0) (type default)) (uuid b4556a90-d2d0-5503-ba2d-3b201f1f6915))
+(label "GPIO_VREF" (at 101.60 289.56 0) (effects (font (size 1 1)) (justify left bottom)) (uuid d35a80b6-0c54-5646-babf-0dff66c176fc))
+(symbol (lib_id "Device:R") (at 254.0 279.4 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid cc2bf9cc-fc27-5b35-ad17-06df0eb2ca56)(property "Reference" "R2" (at 258.0 278.13 0) (effects (font (size 1.27 1.27))))(property "Value" "10k 1%" (at 258.0 280.66999999999996 0) (effects (font (size 1.27 1.27))))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 254.0 279.4 0) (effects (font (size 1 1)) (hide yes)))(property "LCSC" "C25744" (at 254.0 279.4 0) (effects (font (size 1 1)) (hide yes)))(pin "1" (uuid a0c2c8ef-9193-59ec-ab9d-25a8dd93e750))(pin "2" (uuid e3235ef8-f808-5e3c-a7d9-e69e915a4e08))(instances (project "carrier" (path "/1486c094-abec-51c5-9b2b-a0a133561b2d" (reference "R2") (unit 1)))))
+(wire (pts (xy 254.00 275.59) (xy 254.00 269.24)) (stroke (width 0) (type default)) (uuid fa9941a8-6fcf-5eb5-a409-46df0c947804))
+(label "SARADC_VIN5_BOM_ID" (at 254.00 269.24 0) (effects (font (size 1 1)) (justify left bottom)) (uuid e37de09d-a3ea-5205-b95c-1bf70c3963c0))
+(wire (pts (xy 254.00 283.21) (xy 254.00 289.56)) (stroke (width 0) (type default)) (uuid 8579f8ba-c998-5051-897b-77082386c2e3))
+(label "GND" (at 254.00 289.56 0) (effects (font (size 1 1)) (justify left bottom)) (uuid 24de6794-d9ad-5c29-886d-818da65971c0))
+(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid eadc7293-f5f6-5d42-bdf0-7c69f839d78e))
 (sheet_instances (path "/" (page "1"))))
