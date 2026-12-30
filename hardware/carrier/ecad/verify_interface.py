@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(paste)==12 and all(p.GetSize()==pcbnew.VECTOR2I(mm(.25),mm(.25)) for p in paste)
     assert all(p.IsOnLayer(pcbnew.F_Paste) and not p.IsOnLayer(pcbnew.F_Cu) for p in paste)
     paths={frozenset((tuple(t.GetStart()),tuple(t.GetEnd()))) for t in board.GetTracks()
-           if t.GetLayer()==pcbnew.F_Cu and t.GetWidth()==mm(.2)}
+           if not isinstance(t,pcbnew.PCB_VIA) and t.GetLayer()==pcbnew.F_Cu and t.GetWidth()==mm(.2)}
     for a,b in (("A2","A3"),("A2","B2"),("B3","C3"),("C3","C2"),("A4","B4"),("B4","C4")):
         p1,p2=f.FindPadByNumber(a),f.FindPadByNumber(b)
         assert frozenset((tuple(p1.GetPosition()),tuple(p2.GetPosition()))) in paths

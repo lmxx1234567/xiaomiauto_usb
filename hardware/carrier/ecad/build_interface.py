@@ -33,6 +33,8 @@ root=Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300
 from nc_dispositions import check as check_nc
+from route_local import route_local
+from stackup import apply_stackup
 check_nc(rows)
 def u():
     u.i+=1
@@ -259,6 +261,11 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     if ref in ("C45","C46","R48"):
         sx,sy={"C45":(20.8,53.3),"C46":(22.7,58.4),"R48":(35.0,53.7)}[ref]
         f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
+    if ref in ("L2","C22","C23","C24","C25","R22","R23","U4","R38"):
+        sx,sy={"L2":(94,37.1),"C22":(94.1,46),"C23":(94.1,49),
+               "C24":(91.8,44.1),"C25":(81,48.6),"R22":(81,45),
+               "R23":(81,47),"U4":(86.2,40.2),"R38":(94.2,51)}[ref]
+        f.Reference().SetPosition(xy(sx,sy));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     if ref in OLED_SILK:
         f.Reference().SetPosition(xy(*OLED_SILK[ref]));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
     mechanical={"MP1","MP2"} if ref=="J5" else {"MP"} if ref=="J6" else set()
@@ -290,5 +297,7 @@ for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
     f.SetFPID(pcbnew.LIB_ID('MountingHole','MountingHole_2.7mm'));f.SetReference(f'H{idx}');f.SetValue('M2.5 provisional hole');f.SetAttributes(f.GetAttributes()|pcbnew.FP_BOARD_ONLY|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES);f.SetPosition(xy(x,y));board.Add(f)
 for label,x,y in [('ENGINEERING DRAFT: NOT FOR FABRICATION',55,56),('CM4 fixed thermal face',35,27),('PCB 110 x 60 / 4-layer cost candidate',55,3)]:
     t=pcbnew.PCB_TEXT(board);t.SetText(label);t.SetLayer(pcbnew.Dwgs_User);t.SetPosition(xy(x,y));t.SetTextSize(pcbnew.VECTOR2I(mm(1),mm(1)));t.SetTextThickness(mm(.15));board.Add(t)
+route_local(board)
 pcbnew.SaveBoard(str(root/'carrier.kicad_pcb'),board)
+apply_stackup(root/'carrier.kicad_pcb')
 print('Created native KiCad schematic and four-layer PCB: 300 CM4 contacts,',len(net_objs)-len(singleton),'named nets and',len(singleton),'singleton open-pin nets.')

@@ -1,0 +1,13 @@
+(version 1)
+(rule "JLC outer trace width"
+    (condition "A.Type == 'Track'")
+    (constraint track_width (min 0.09mm)))
+(rule "JLC copper separation"
+    (constraint clearance (min 0.10mm)))
+(rule "Standard mechanical via"
+    (condition "A.Type == 'Via'")
+    (constraint hole_size (min 0.30mm))
+    (constraint via_diameter (min 0.60mm))
+    (constraint annular_width (min 0.15mm)))
+(rule "Hole to other copper"
+    (constraint hole_clearance (min 0.20mm)))
