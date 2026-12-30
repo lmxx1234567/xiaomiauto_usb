@@ -11,6 +11,10 @@ Download published artifacts from [GitHub Releases](https://github.com/lmxx12345
 sha256sum -c SHA256SUMS
 ```
 
+## Bench13
+
+Version `v0.1.0-bench13` introduces the stable `xiaomiauto_usb` package and product naming, portable NAS receiver images and an opt-in parallel scanner/uploader. The physical short test restored all four eligible synthetic events (6 GB), but sustained receipt goodput and closure-to-queue latency remain below the acceptance thresholds. The default remains serial; this tag is an engineering preview, not vehicle-qualified firmware. Refer to [server setup](../server/README.md) and [software guide](software.md).
+
 ## Bench12
 
 The [Bench12 test instructions](bench12.md) describe its conservative transfer

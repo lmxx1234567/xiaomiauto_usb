@@ -195,6 +195,15 @@ jobs:
           - Isolated cloud A/B evidence is not a CM4, Wi-Fi, physical recording or vehicle qualification. The Bench11.2 long-duration baseline is a separate unchanged experiment; do not upgrade a running test.
           NOTES
           fi
+          if [[ "$TAG" == "v0.1.0-bench13" ]]; then
+            cat >> "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+
+          ### Bench13
+          - Stable product package, USB identity and unchanged CLI/storage protocol.
+          - Self-hosted receiver with dual-architecture container and Compose delivery.
+          - Experimental opt-in parallel scanner/uploader: short physical synthetic test restored all 6 GB, but sustained upload and queue-entry latency gates remain open. Default remains serial; no vehicle qualification.
+          NOTES
+          fi
           gh release create "$TAG" dist/*.deb dist/*.zip dist/*.tar.gz dist/LICENSE dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" "${args[@]}" --title "$TAG (bench preview)" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --prerelease --latest=false
