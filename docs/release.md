@@ -19,6 +19,10 @@ the Debian asset is `xiaomiauto-usb_0.1.0-bench12_all.deb`, and CAD remains
 V2.3. Check the actual published `SHA256SUMS`, not a local development build's
 digest.
 
+## Package naming
+
+The product package is `xiaomiauto_usb` and the installed command remains `xiaomiauto-usb`. Use a version tag and release description for maturity; source paths remain stable across versions. Existing custom direct Python module invocations using the former package name should be updated to `python3 -m xiaomiauto_usb` or the installed command. Existing queue databases, manifests and SSH protocol are unchanged. Historical benchmark scripts explicitly target the original package paths at their pinned revisions.
+
 ## Maintainer publishing
 
 The [release workflow](../.github/workflows/release.yml) builds from the tagged commit. A version tag, for example `v0.1.0-bench11.2`, maps to Debian version `0.1.0~bench11.2`.

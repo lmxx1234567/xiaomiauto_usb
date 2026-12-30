@@ -1,12 +1,11 @@
-# M0 software prototype
+# Backup software
 
-This is a **bench-only software milestone**, not an installable in-car
-product. It does not access the live recording volume or presume a Xiaomi
+Current releases remain bench previews; this guide describes the backup software, not vehicle-qualified firmware. It does not access the live recording volume or presume a Xiaomi
 folder layout. No vehicle support or performance gate is claimed.
 
 ## Run
 
-Python 3.11+ on Linux. The standard library is sufficient for the MVP.
+Python 3.11+ on Linux. The archive protocol uses the standard library.
 The pre-existing MP4 scenario runner also needs FFmpeg.
 
 ```sh
@@ -18,24 +17,24 @@ python3 -m sim scenarios/integrity.json
 To try the filesystem/SQLite/NAS subprocess path with real byte fixtures:
 
 ```sh
-mkdir -p runs/mvp/view/sample
+mkdir -p runs/archive-demo/view/sample
 python3 - <<'PY'
 from pathlib import Path
 from sim.model import manifest, encode
-p=Path("runs/mvp/view/sample")
+p=Path("runs/archive-demo/view/sample")
 files={"front.mp4":b"a"*400000, "rear.mp4":b"b"*370000}
 for name,data in files.items():
     (p/name).write_bytes(data)
 (p/"manifest.json").write_bytes(encode(manifest("sample",files)))
 PY
-python3 -m mvp observe runs/mvp/queue runs/mvp/view snapshot1
-cp -a runs/mvp/view runs/mvp/view2
-python3 -m mvp observe runs/mvp/queue runs/mvp/view2 snapshot2
-python3 -m mvp transfer runs/mvp/queue --local runs/mvp/nas --allow --quota 10000000 --max-chunks 1
-python3 -m mvp transfer runs/mvp/queue --local runs/mvp/nas --allow --quota 10000000
-python3 -m mvp status runs/mvp/queue
-python3 -m mvp restore runs/mvp/nas demo sample runs/mvp/restored
-diff -r runs/mvp/view/sample runs/mvp/restored
+python3 -m xiaomiauto_usb observe runs/archive-demo/queue runs/archive-demo/view snapshot1
+cp -a runs/archive-demo/view runs/archive-demo/view2
+python3 -m xiaomiauto_usb observe runs/archive-demo/queue runs/archive-demo/view2 snapshot2
+python3 -m xiaomiauto_usb transfer runs/archive-demo/queue --local runs/archive-demo/nas --allow --quota 10000000 --max-chunks 1
+python3 -m xiaomiauto_usb transfer runs/archive-demo/queue --local runs/archive-demo/nas --allow --quota 10000000
+python3 -m xiaomiauto_usb status runs/archive-demo/queue
+python3 -m xiaomiauto_usb restore runs/archive-demo/nas demo sample runs/archive-demo/restored
+diff -r runs/archive-demo/view/sample runs/archive-demo/restored
 ```
 
 Use a fresh runs directory for another trial. The examples use invented
@@ -66,12 +65,12 @@ protocol over an SSH subprocess. Use a dedicated unprivileged account with
 its own archive directory, a preverified pinned host key and dedicated key
 restricted to a forced command (no PTY, forwarding or interactive shell).
 The forced command must be a fixed installed wrapper executing
-`python3 -m mvp serve /absolute/dedicated/backup` with the repository installed
+`python3 -m xiaomiauto_usb serve /absolute/dedicated/backup` with the repository installed
 read-only; do not interpolate `SSH_ORIGINAL_COMMAND`. Use the existing private
 tunnel rather than any public port forwarding.
 
 ```sh
-python3 -m mvp transfer QUEUE --ssh PRIVATE_HOST --user BACKUP_USER \
+python3 -m xiaomiauto_usb transfer QUEUE --ssh PRIVATE_HOST --user BACKUP_USER \
   --known-hosts VERIFIED_HOST_KEYS --identity PRIVATE_KEY --allow --quota BUDGET_BYTES
 ```
 
@@ -112,7 +111,7 @@ confirmed YU7 facts. Adjust the profile after actual data is available; keep
 the vehicle-specific mode disabled by default.
 
 ```sh
-python3 -m mvp.demo --out runs/micam-demo
+python3 -m xiaomiauto_usb.demo --out runs/micam-demo
 python3 -m unittest -v
 ```
 
@@ -134,8 +133,8 @@ detection and full durable spool verification. No metadata cache is used.
 To run the candidate adapter against already-isolated test views:
 
 ```sh
-python3 -m mvp observe QUEUE VIEW1 snapshot1 --candidate-profile contracts/examples/micam-candidate-profile.json
-python3 -m mvp observe QUEUE VIEW2 snapshot2 --candidate-profile contracts/examples/micam-candidate-profile.json
+python3 -m xiaomiauto_usb observe QUEUE VIEW1 snapshot1 --candidate-profile contracts/examples/micam-candidate-profile.json
+python3 -m xiaomiauto_usb observe QUEUE VIEW2 snapshot2 --candidate-profile contracts/examples/micam-candidate-profile.json
 ```
 
 Do not point it at a live backing volume. A physical USB snapshot adapter
@@ -144,7 +143,7 @@ not yet release-passed.
 
 ## Continuous software worker
 
-`python3 -m mvp.daemon` supplies the process loop for a trusted external
+`python3 -m xiaomiauto_usb.daemon` supplies the process loop for a trusted external
 snapshot and signal provider. For a disposable test inbox, publish
 directories with strictly increasing 20-digit sequence numbers, such as
 `00000000000000000001/view/` and `00000000000000000002/view/`; use the fixture provider to create
@@ -180,7 +179,7 @@ time. Missing, future, stale or non-Boolean signals fail closed. Actual
 vehicle sensor thresholds and snapshot lifecycle remain unqualified.
 
 ```sh
-python3 -m mvp.daemon --queue QUEUE --inbox INBOX --snapshot-kind fixture --signals SIGNALS_JSON \
+python3 -m xiaomiauto_usb.daemon --queue QUEUE --inbox INBOX --snapshot-kind fixture --signals SIGNALS_JSON \
   --candidate-profile contracts/examples/micam-candidate-profile.json \
   --local NAS_TEST_DIRECTORY --quota 10000000 --reserve 0 --iterations 10
 ```

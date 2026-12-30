@@ -9,11 +9,11 @@ import subprocess
 import tempfile
 import threading
 
-from mvp.loopback import Server, Transport
-from mvp.manifest import digest, hash_file, load
-from mvp.policy import decide
-from mvp.queue import Queue, local_transport
-from mvp.receiver import Receiver
+from xiaomiauto_usb.loopback import Server, Transport
+from xiaomiauto_usb.manifest import digest, hash_file, load
+from xiaomiauto_usb.policy import decide
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
 from sim.model import Lab, Vehicle, key
 
 ROOT = Path(__file__).resolve().parents[1]

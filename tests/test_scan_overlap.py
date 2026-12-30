@@ -11,9 +11,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from bench.scan_overlap import fixture_pair
-from mvp.daemon import SIGNALS
-from mvp.manifest import verify
-from mvp.queue import ProcessTransport, Queue
+from xiaomiauto_usb.daemon import SIGNALS
+from xiaomiauto_usb.manifest import verify
+from xiaomiauto_usb.queue import ProcessTransport, Queue
 from sim.model import encode, manifest
 
 
@@ -75,7 +75,7 @@ class TestScanOverlap(unittest.TestCase):
                 self.assertEqual(reply["state"],"receipt")
                 receipt.set()
             return reply
-        with patch("mvp.queue.verify",side_effect=source_verify),patch.object(
+        with patch("xiaomiauto_usb.queue.verify",side_effect=source_verify),patch.object(
                 ProcessTransport,"request",request):
             result=self.pair()
         self.assertEqual(result["upload"]["transfer"],"verified")
@@ -120,7 +120,7 @@ class TestScanOverlap(unittest.TestCase):
             if op=="put":
                 self.signals["quota"]=False
             return reply
-        with patch("mvp.queue.verify",side_effect=source_verify),patch.object(
+        with patch("xiaomiauto_usb.queue.verify",side_effect=source_verify),patch.object(
                 Queue,"locked",lock),patch.object(ProcessTransport,"request",request):
             result=self.pair()
         self.assertEqual(requests,["status","put"])
@@ -141,7 +141,7 @@ class TestScanOverlap(unittest.TestCase):
             if src==source:
                 (source/"front.mp4").write_bytes(b"c"*900_000)
             return real_copy(src,dst,*args,**kwargs)
-        with patch("mvp.queue.shutil.copytree",side_effect=changed):
+        with patch("xiaomiauto_usb.queue.shutil.copytree",side_effect=changed):
             with self.assertRaisesRegex(ValueError,"file verification failed"):
                 self.pair(quota=0)
         self.assertTrue(old.exists())
@@ -164,7 +164,7 @@ class TestScanOverlap(unittest.TestCase):
             if path.parent==self.inbox/"00000000000000000001"/"view":
                 self.signals["recording_headroom"]=False
             return result
-        with patch("mvp.queue.verify",side_effect=pause):
+        with patch("xiaomiauto_usb.queue.verify",side_effect=pause):
             with self.assertRaisesRegex(RuntimeError,"cancelled before apply"):
                 self.pair(quota=0)
         self.assertNotIn("last_snapshot_sequence",self.queue.status()["status"])
@@ -182,7 +182,7 @@ class TestScanOverlap(unittest.TestCase):
         self.assertNotIn("last_snapshot_sequence",self.queue.status()["status"])
 
     def test_failed_copy_does_not_acknowledge_snapshot(self):
-        with patch("mvp.queue.shutil.copytree",side_effect=OSError(errno.EIO,"injected stage failure")):
+        with patch("xiaomiauto_usb.queue.shutil.copytree",side_effect=OSError(errno.EIO,"injected stage failure")):
             with self.assertRaises(OSError):
                 self.pair()
         self.assertNotIn("last_snapshot_sequence",self.queue.status()["status"])

@@ -8,10 +8,10 @@ import contextlib
 import fcntl
 import threading
 
-from mvp.daemon import Inbox
-from mvp.queue import Queue, local_transport
-from mvp.timing import TickTiming
-from mvp.worker import capture_allowed, iteration
+from xiaomiauto_usb.daemon import Inbox
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.timing import TickTiming
+from xiaomiauto_usb.worker import capture_allowed, iteration
 
 
 def fixture_pair(queue, inbox_path, receiver, signals, *, profile, quota,

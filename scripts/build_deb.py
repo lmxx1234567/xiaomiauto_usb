@@ -54,7 +54,7 @@ def build(output,version=DEFAULT_VERSION):
             " Installation does not enable services, edit boot configuration, or bind USB.\n"
         )
         lib=staging/"usr/lib"/NAME
-        for name in ("mvp","bench","sim","tests","contracts","scenarios","docs"):
+        for name in ("xiaomiauto_usb","bench","sim","tests","contracts","scenarios","docs"):
             copy_tree(ROOT/name,lib/name)
         (lib/"scripts").mkdir()
         shutil.copyfile(ROOT/"scripts/sync_project.py",lib/"scripts/sync_project.py")

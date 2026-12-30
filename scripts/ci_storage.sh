@@ -174,9 +174,9 @@ xiaomiauto-usb status "$queue" > "$work/status.json"
 PYTHONPATH=/usr/lib/xiaomiauto-usb python3 - "$work" "$inbox/$one/view/MiCam/SentryClips/fixture-event" "$profile" "$two" <<'PY_VERIFY'
 import json,sys
 from pathlib import Path
-from mvp.micam import Profile,event_manifest
-from mvp.manifest import verify,digest
-from mvp.receiver import Receiver
+from xiaomiauto_usb.micam import Profile,event_manifest
+from xiaomiauto_usb.manifest import verify,digest
+from xiaomiauto_usb.receiver import Receiver
 work,event,profile=map(Path,sys.argv[1:4])
 status=json.loads((work/"status.json").read_text())
 assert status["verified"]==1 and status["pending"]==0,status

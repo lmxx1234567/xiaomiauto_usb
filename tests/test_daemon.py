@@ -5,11 +5,11 @@ import time
 import unittest
 from pathlib import Path
 
-from mvp.daemon import Inbox, SIGNALS, SignalFile, run
-from mvp.snapshot_mount import SnapshotMountUnavailable
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, SignalFile, run
+from xiaomiauto_usb.snapshot_mount import SnapshotMountUnavailable
 from contextlib import redirect_stdout
 from io import StringIO
-from mvp.queue import Queue
+from xiaomiauto_usb.queue import Queue
 
 class TestDaemon(unittest.TestCase):
     def setUp(self):

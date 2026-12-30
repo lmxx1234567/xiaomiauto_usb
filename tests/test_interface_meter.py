@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mvp.interface_meter import Counters, Ledger, MeteredSignals, read_counters, utc_period
+from xiaomiauto_usb.interface_meter import Counters, Ledger, MeteredSignals, read_counters, utc_period
 
 
 class TestInterfaceMeter(unittest.TestCase):

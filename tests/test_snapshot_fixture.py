@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 from bench.snapshot_fixture import publish
-from mvp.daemon import Inbox
-from mvp.queue import Queue
+from xiaomiauto_usb.daemon import Inbox
+from xiaomiauto_usb.queue import Queue
 
 class TestSnapshotFixture(unittest.TestCase):
     def test_atomic_publish_and_crashed_producer(self):

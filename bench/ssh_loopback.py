@@ -16,10 +16,10 @@ import sys
 import tempfile
 import time
 
-from mvp.queue import Queue, ssh_transport
-from mvp.manifest import MAX_CHUNK, LARGE_CHUNK, verify
-from mvp.daemon import Inbox, SIGNALS, run as daemon_run
-from mvp.timing import TimingLog
+from xiaomiauto_usb.queue import Queue, ssh_transport
+from xiaomiauto_usb.manifest import MAX_CHUNK, LARGE_CHUNK, verify
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, run as daemon_run
+from xiaomiauto_usb.timing import TimingLog
 from sim.model import encode, manifest
 
 
@@ -44,7 +44,7 @@ def run():
         wrapper=root/"forced-receiver"
         repo=Path(__file__).resolve().parents[1]
         wrapper.write_text("#!/bin/sh\nset -eu\nexport PYTHONPATH="+shlex.quote(str(repo))+
-                           "\nexec "+shlex.quote(sys.executable)+" -P -m mvp serve "+shlex.quote(str(nas))+"\n")
+                           "\nexec "+shlex.quote(sys.executable)+" -P -m xiaomiauto_usb serve "+shlex.quote(str(nas))+"\n")
         wrapper.chmod(0o700)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))

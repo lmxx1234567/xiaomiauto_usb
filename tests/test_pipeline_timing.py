@@ -16,11 +16,11 @@ import time
 import unittest
 from unittest.mock import patch
 
-from mvp.daemon import Inbox, SIGNALS, run
-from mvp.manifest import verify
-from mvp.micam import Profile
-from mvp.queue import Queue, local_transport
-from mvp.timing import TickTiming, TimingLog
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, run
+from xiaomiauto_usb.manifest import verify
+from xiaomiauto_usb.micam import Profile
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.timing import TickTiming, TimingLog
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),
@@ -60,7 +60,7 @@ class TestPipelineTiming(unittest.TestCase):
 
     def cli(self, name, *, timed, parallel=False):
         root,inbox,sig=self.lab(name)
-        args=[sys.executable,"-P","-m","mvp.daemon","--queue",str(root/"queue"),
+        args=[sys.executable,"-P","-m","xiaomiauto_usb.daemon","--queue",str(root/"queue"),
               "--inbox",str(inbox),"--snapshot-kind","fixture","--signals",str(sig),
               "--candidate-profile",str(self.profile_path),"--local",str(root/"nas"),
               "--quota","10000000","--reserve","0","--poll",".001","--iterations","2"]
@@ -139,7 +139,7 @@ class TestPipelineTiming(unittest.TestCase):
                 raise OSError(errno.ENOSPC,"private path must not leak")
             return real(target,data)
         out,err=io.StringIO(),io.StringIO()
-        with patch("mvp.timing.os.write",side_effect=fail_only_log),contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
+        with patch("xiaomiauto_usb.timing.os.write",side_effect=fail_only_log),contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
             run(q,Inbox(q,inbox,kind="fixture"),lambda:dict.fromkeys(SIGNALS,True),
                 lambda:local_transport(root/"nas"),profile=self.profile,quota=10000000,
                 reserve=0,poll=.001,iterations=2,timing_log=log)
@@ -155,7 +155,7 @@ class TestPipelineTiming(unittest.TestCase):
         self.addCleanup(q.db.close)
         log=TimingLog(root/"timing.jsonl")
         self.addCleanup(log.close)
-        with patch("mvp.queue.shutil.copytree",side_effect=OSError(errno.EIO,"injected copy failure")),contextlib.redirect_stdout(io.StringIO()):
+        with patch("xiaomiauto_usb.queue.shutil.copytree",side_effect=OSError(errno.EIO,"injected copy failure")),contextlib.redirect_stdout(io.StringIO()):
             run(q,Inbox(q,inbox,kind="fixture"),lambda:dict.fromkeys(SIGNALS,True),
                 lambda:self.fail("must not upload unstaged candidate"),profile=self.profile,
                 quota=10000000,reserve=0,poll=.001,iterations=2,timing_log=log)

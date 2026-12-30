@@ -8,10 +8,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mvp.manifest import MAX_CHUNK, hash_file, verify
-from mvp.queue import Queue, local_transport
-from mvp.worker import iteration
-from mvp.daemon import SIGNALS
+from xiaomiauto_usb.manifest import MAX_CHUNK, hash_file, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.worker import iteration
+from xiaomiauto_usb.daemon import SIGNALS
 from sim.model import encode, manifest
 
 
@@ -91,7 +91,7 @@ class TestReview(unittest.TestCase):
 
     def test_transfer_no_rehash_on_each_tick(self):
         self.stage()
-        with patch("mvp.manifest.hash_file",wraps=hash_file) as hashed:
+        with patch("xiaomiauto_usb.manifest.hash_file",wraps=hash_file) as hashed:
             for _ in range(4):
                 with local_transport(self.nas) as t:
                     result=self.q.transfer(t,quota=10000000,allow=True,max_chunks=1)

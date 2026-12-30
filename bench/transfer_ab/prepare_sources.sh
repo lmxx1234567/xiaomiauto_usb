@@ -12,6 +12,7 @@ while read -r phase commit; do
     GIT_TERMINAL_PROMPT=0 git -C "$work/repo" fetch --no-tags --depth 1 origin "$commit"
     test "$(git -C "$work/repo" rev-parse FETCH_HEAD)" = "$commit"
     mkdir "$work/src/$phase"
+    # These exact historical commits predate the stable package name.
     git -C "$work/repo" archive FETCH_HEAD mvp sim contracts > "$work/source.tar"
     tar -xf "$work/source.tar" -C "$work/src/$phase"
 done <<'EOF'

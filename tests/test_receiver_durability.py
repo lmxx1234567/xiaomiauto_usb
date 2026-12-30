@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from mvp import receiver
-from mvp.manifest import digest, verify
+from xiaomiauto_usb import receiver
+from xiaomiauto_usb.manifest import digest, verify
 from sim.model import encode, manifest
 
 
@@ -53,7 +53,7 @@ class ReceiverDurability(unittest.TestCase):
                         self.assertFalse(self.final.exists())
                         raise OSError(errno.EIO, "injected file fsync")
             return real(fd)
-        return patch("mvp.receiver.os.fsync", side_effect=fault)
+        return patch("xiaomiauto_usb.receiver.os.fsync", side_effect=fault)
 
     def test_status_reestablishes_persistence_after_failed_append(self):
         with self.fail_part_sync(2):
@@ -80,7 +80,7 @@ class ReceiverDurability(unittest.TestCase):
                 failed += 1
                 raise OSError(errno.EIO, "injected file parent fsync")
             return real(path)
-        with patch("mvp.receiver.sync_dir", side_effect=fault):
+        with patch("xiaomiauto_usb.receiver.sync_dir", side_effect=fault):
             replies = self.serve(self.put(), self.put(), self.put(), self.req("commit"))
         self.assertEqual(failed, 2)
         self.assertEqual(replies[:2], [{"state": "error"}]*2)
@@ -97,7 +97,7 @@ class ReceiverDurability(unittest.TestCase):
                 failed = True
                 raise OSError(errno.EIO, "injected marker rename fsync")
             return real(path)
-        with patch("mvp.receiver.sync_dir", side_effect=fault):
+        with patch("xiaomiauto_usb.receiver.sync_dir", side_effect=fault):
             self.assertEqual(self.serve(self.put()), [{"state":"error"}])
         self.assertTrue(failed)
         self.assertFalse(self.part.exists())
@@ -117,7 +117,7 @@ class ReceiverDurability(unittest.TestCase):
                     failed += 1
                     raise OSError(errno.EIO, "injected archive parent fsync")
             return real(path)
-        with patch("mvp.receiver.sync_dir", side_effect=fault):
+        with patch("xiaomiauto_usb.receiver.sync_dir", side_effect=fault):
             self.assertEqual(self.serve(self.put(), self.req("commit"))[-1], {"state":"error"})
             self.assertEqual(self.serve(self.req("status")), [{"state":"error"}])
             self.assertEqual(self.serve(self.req("status"))[0],
@@ -130,7 +130,7 @@ class ReceiverDurability(unittest.TestCase):
         r = receiver.Receiver(self.root)
         first, second = self.data[:5], self.data[5:]
         self.assertEqual(r.request(self.put(first)), {"state":"offset", "offset":len(first)})
-        with patch("mvp.receiver.sync_dir", wraps=receiver.sync_dir) as synced:
+        with patch("xiaomiauto_usb.receiver.sync_dir", wraps=receiver.sync_dir) as synced:
             self.assertEqual(r.request(self.put(second, len(first))),
                              {"state":"offset", "offset":len(self.data)})
         self.assertEqual([call.args[0] for call in synced.call_args_list], [self.part.parent])

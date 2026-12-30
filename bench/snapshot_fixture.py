@@ -10,7 +10,7 @@ import re
 import shutil
 import tempfile
 
-from mvp.manifest import regular, sync_dir, sync_tree
+from xiaomiauto_usb.manifest import regular, sync_dir, sync_tree
 
 
 def publish(source,inbox,sequence,reserve=0,*,copy=shutil.copytree):

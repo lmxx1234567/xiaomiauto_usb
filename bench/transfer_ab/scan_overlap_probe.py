@@ -16,11 +16,11 @@ import tempfile
 import time
 
 from bench.scan_overlap import fixture_pair
-from mvp.daemon import SIGNALS
-from mvp.manifest import verify
-from mvp.micam import Profile, event_manifest
-from mvp.queue import Queue
-from mvp.receiver import Receiver
+from xiaomiauto_usb.daemon import SIGNALS
+from xiaomiauto_usb.manifest import verify
+from xiaomiauto_usb.micam import Profile, event_manifest
+from xiaomiauto_usb.queue import Queue
+from xiaomiauto_usb.receiver import Receiver
 from sim.model import encode, manifest
 
 

@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from mvp.manifest import MAX_CHUNK, digest, verify
-from mvp.queue import Queue, local_transport
-from mvp.receiver import Receiver
-from mvp.signal_gate import SignalGate, Thresholds
-from mvp.worker import iteration
+from xiaomiauto_usb.manifest import MAX_CHUNK, digest, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
+from xiaomiauto_usb.signal_gate import SignalGate, Thresholds
+from xiaomiauto_usb.worker import iteration
 from sim.model import encode, manifest
 
 ROOT=Path(__file__).resolve().parents[1]

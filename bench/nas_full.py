@@ -6,9 +6,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from mvp.manifest import digest, verify
-from mvp.queue import Queue, local_transport
-from mvp.receiver import Receiver
+from xiaomiauto_usb.manifest import digest, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
 from sim.model import encode, manifest
 
 

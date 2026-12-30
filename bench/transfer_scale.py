@@ -7,10 +7,10 @@ import tempfile
 import time
 from unittest.mock import patch
 
-from mvp.daemon import SIGNALS
-from mvp.manifest import MAX_CHUNK, hash_file, verify
-from mvp.queue import Queue, local_transport
-from mvp.worker import iteration
+from xiaomiauto_usb.daemon import SIGNALS
+from xiaomiauto_usb.manifest import MAX_CHUNK, hash_file, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.worker import iteration
 from sim.model import encode
 
 
@@ -50,7 +50,7 @@ def run(size_mib=100):
             return iteration(q,lambda:signals,lambda:contextlib.nullcontext(None),connect,
                              quota=size_mib*4*1048576,reserve=0,max_chunks=16)
         started=time.monotonic()
-        with patch("mvp.manifest.hash_file",side_effect=count_hash):
+        with patch("xiaomiauto_usb.manifest.hash_file",side_effect=count_hash):
             for _ in range(batches+1):
                 r=tick()
                 if r["transfer"]=="verified":

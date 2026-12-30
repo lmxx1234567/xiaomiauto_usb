@@ -226,3 +226,5 @@ Run deterministic barriers and failure tests with:
 ```sh
 python3 -m unittest tests.test_scan_overlap -v
 ```
+
+For historical pinned pre-rename source revisions, the A/B drivers intentionally use their original Python package name. Current product code uses `xiaomiauto_usb`; the cross-version parser probe selects the corresponding package from each explicitly supplied source tree.
