@@ -202,7 +202,7 @@ class TestBinaryFraming(unittest.TestCase):
             self.assertEqual(self.transfer(t),"verified")
         self.restore()
 
-    def daemon(self, *, parallel, factory, binary_frames=True):
+    def daemon(self, *, parallel, factory, binary_frames=True, wide_binary=False):
         inbox=self.root/"inbox"
         inbox.mkdir(exist_ok=True)
         signals=lambda:dict.fromkeys(SIGNALS,True)
@@ -211,7 +211,7 @@ class TestBinaryFraming(unittest.TestCase):
             run(self.queue,Inbox(self.queue,inbox,kind="fixture"),signals,
                 lambda:factory(self.nas,large_chunks=True),profile=None,
                 quota=50_000_000,reserve=0,poll=.01,iterations=60 if parallel else 2,
-                reuse_ssh=True,large_chunks=True,binary_frames=binary_frames,
+                reuse_ssh=True,large_chunks=True,binary_frames=binary_frames,wide_binary=wide_binary,
                 parallel=parallel,capture_signals=signals)
         return [json.loads(line) for line in output.getvalue().splitlines()]
 
@@ -241,6 +241,54 @@ class TestBinaryFraming(unittest.TestCase):
         self.assertEqual(p.returncode,2)
         self.assertIn("--binary-frames requires an explicitly configured SSH receiver",p.stderr)
         self.assertFalse((self.root/"cli-queue").exists())
+
+    def test_wide_parallel_daemon_explicit_optin(self):
+        # Track actual emitted payload widths without changing the tick budget.
+        sizes=[]
+        def factory(target,*,large_chunks):
+            t=binary_local_transport(target,large_chunks=large_chunks,wide_binary=True)
+            request=t.request
+            def record(frame):
+                header,data=read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)
+                if header["op"]=="put":
+                    sizes.append(len(data))
+                return request(frame)
+            t.request=record
+            return t
+        rows=self.daemon(parallel=True,factory=factory,wide_binary=True)
+        self.assertTrue(any(row.get("role")=="uploader" and row["transfer"]=="verified" for row in rows))
+        self.assertEqual(sum(sizes),4*LARGE_CHUNK)
+        self.assertGreater(max(sizes),LARGE_CHUNK)
+        self.restore()
+
+    def test_wide_daemon_serial_path(self):
+        sizes=[]
+        def factory(target,*,large_chunks):
+            t=binary_local_transport(target,large_chunks=large_chunks,wide_binary=True)
+            request=t.request
+            def record(frame):
+                header,data=read_request(io.BytesIO(frame),WIDE_BINARY_CHUNK)
+                if header["op"]=="put": sizes.append(len(data))
+                return request(frame)
+            t.request=record
+            return t
+        rows=self.daemon(parallel=False,factory=factory,wide_binary=True)
+        self.assertEqual(rows[0]["transfer"],"verified")
+        self.assertGreater(max(sizes),LARGE_CHUNK)
+        self.assertEqual(sum(sizes),4*LARGE_CHUNK)
+        self.restore()
+
+    def test_wide_cli_rejects_missing_explicit_flags_before_queue_creation(self):
+        for flags in ([],["--large-chunks"],["--binary-frames"]):
+            result=subprocess.run([sys.executable,"-P","-m","xiaomiauto_usb.daemon",
+                "--queue",str(self.root/"cli-wide"),"--inbox",str(self.root/"unused"),
+                "--signals",str(self.root/"unused-signals"),"--candidate-profile",str(self.root/"unused-profile"),
+                "--quota","10000000","--reserve","0","--ssh","example.invalid",
+                "--known-hosts","unused","--identity","unused","--wide-binary",*flags],
+                capture_output=True,text=True,env=os.environ|{"PYTHONPATH":str(Path(__file__).resolve().parents[1])})
+            self.assertEqual(result.returncode,2)
+            self.assertIn("--wide-binary requires",result.stderr)
+            self.assertFalse((self.root/"cli-wide").exists())
 
     def test_wide_request_requires_both_explicit_opt_ins(self):
         req=self.req("put",name="front.mp4",offset=0,data=b"x"*WIDE_BINARY_CHUNK)
