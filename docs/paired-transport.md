@@ -93,3 +93,26 @@ Production integration must verify a fresh proof before every modeled
 transition, bind receipt and session scopes to the durable generation, and
 coordinate revocation with in-flight archive operations. Do not connect this
 fixture to a network listener, actual device or tailnet.
+
+### Composed isolated archive/path experiment
+
+The hosted Linux path workflow additionally connects the unchanged synthetic
+socketpair archive model through a bounded byte bridge to interface-bound
+TCP sockets, solely inside fresh disposable namespaces. The approved and
+overlapping peers advertise identical documentation-range destinations. Both
+IPv4 and IPv6 transfer a 4 MiB synthetic event with the existing durable
+receiver, stream reservation and independently restored manifest/content SHA.
+An authenticated receipt request confirms each connection is live before the
+selected interface is withdrawn. Concurrent subsequent requests must charge
+their bounded stream reservations but receive no response; fresh bound
+connections must fail even while the overlapping endpoint remains reachable.
+Only the four intentional control connections/markers may reach the overlap.
+
+The bridge is a test harness, not a product transport: it does not perform
+actual enrollment, integrate the durable pairing store, infer a trusted path,
+or deploy Tailscale. Its app-side endpoints remain unnamed local socketpairs;
+the only TCP listeners are in the isolated hosted fixture. The workflow
+checks its namespace prerequisites before creating links or listeners. No
+real network, vehicle, keys or captures are involved. The packaged bridge
+test uses only local socketpairs; it is not a substitute for hosted kernel
+qualification.

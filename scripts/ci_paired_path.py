@@ -106,8 +106,8 @@ def expect_line(proc, expected):
             raise RuntimeError("Peer did not reach " + expected)
 
 
-def start_peer(device, local4, local6, metric, peers):
-    proc = subprocess.Popen(["unshare", "--net", "--", sys.executable, SCRIPT, "--peer"],
+def start_peer(device, local4, local6, metric, peers, *, script=SCRIPT, arguments=("--peer",)):
+    proc = subprocess.Popen(["unshare", "--net", "--", sys.executable, script, *arguments],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True)
     peers.append(proc)
@@ -157,10 +157,10 @@ def exchange(sock, marker):
         raise RuntimeError("Wrong synthetic acknowledgment")
 
 
-def stop_peer(proc):
+def stop_peer(proc, *, timeout=5):
     proc.stdin.write("STOP\n")
     proc.stdin.flush()
-    stdout, stderr = proc.communicate(timeout=5)
+    stdout, stderr = proc.communicate(timeout=timeout)
     if proc.returncode:
         raise RuntimeError("Synthetic peer failed: " + stderr)
     lines = stdout.splitlines()
