@@ -11,3 +11,61 @@
     (constraint annular_width (min 0.15mm)))
 (rule "Hole to other copper"
     (constraint hole_clearance (min 0.20mm)))
+
+(rule "PCIe data nominal width"
+    (condition "A.Type == 'Track' && (A.NetName == '/PCIE0_SOC_TXP' || A.NetName == '/PCIE0_SOC_TXN' || A.NetName == '/PCIE0_SOC_RXP' || A.NetName == '/PCIE0_SOC_RXN' || A.NetName == '/PCIE0_TX_P_SOCKET' || A.NetName == '/PCIE0_TX_N_SOCKET' || A.NetName == '/PCIE0_RX_P_SOCKET' || A.NetName == '/PCIE0_RX_N_SOCKET')")
+    (constraint track_width (min 0.145mm) (opt 0.145mm) (max 0.145mm)))
+(rule "PCIe reference clock nominal width"
+    (condition "A.Type == 'Track' && (A.NetName == '/PCIE0_SOC_REFCLKP' || A.NetName == '/PCIE0_SOC_REFCLKN')")
+    (constraint track_width (min 0.115mm) (opt 0.115mm) (max 0.115mm)))
+(rule "USB differential nominal width"
+    (condition "A.Type == 'Track' && (A.NetName == '/SSTX1P_DP_TX_D1P' || A.NetName == '/SSTX1N_DP_TX_D1N' || A.NetName == '/SSTX2P_DP_TX_D3P' || A.NetName == '/SSTX2N_DP_TX_D3N' || A.NetName == '/SSRX1P_DP_TX_D0P' || A.NetName == '/SSRX1N_DP_TX_D0N' || A.NetName == '/SSRX2P_DP_TX_D2P' || A.NetName == '/SSRX2N_DP_TX_D2N' || A.NetName == '/USB_TX1_P' || A.NetName == '/USB_TX1_N' || A.NetName == '/USB_TX2_P' || A.NetName == '/USB_TX2_N' || A.NetName == '/USB_RX1_P' || A.NetName == '/USB_RX1_N' || A.NetName == '/USB_RX2_P' || A.NetName == '/USB_RX2_N' || A.NetName == '/USB2_PORT_DP' || A.NetName == '/USB2_PORT_DM' || A.NetName == '/USB2_DP_PROTECTED' || A.NetName == '/USB2_DM_PROTECTED' || A.NetName == '/USB2_OTG0_DP' || A.NetName == '/USB2_OTG0_DM')")
+    (constraint track_width (min 0.125mm) (opt 0.125mm) (max 0.125mm)))
+(rule "PCIe module TX skew"
+    (condition "A.NetName == '/PCIE0_SOC_TXP' || A.NetName == '/PCIE0_SOC_TXN'")
+    (constraint skew (max 0.1524mm)))
+(rule "PCIe module RX skew"
+    (condition "A.NetName == '/PCIE0_SOC_RXP' || A.NetName == '/PCIE0_SOC_RXN'")
+    (constraint skew (max 0.1524mm)))
+(rule "PCIe socket TX skew"
+    (condition "A.NetName == '/PCIE0_TX_P_SOCKET' || A.NetName == '/PCIE0_TX_N_SOCKET'")
+    (constraint skew (max 0.1524mm)))
+(rule "PCIe socket RX skew"
+    (condition "A.NetName == '/PCIE0_RX_P_SOCKET' || A.NetName == '/PCIE0_RX_N_SOCKET'")
+    (constraint skew (max 0.1524mm)))
+(rule "PCIe reference clock skew"
+    (condition "A.NetName == '/PCIE0_SOC_REFCLKP' || A.NetName == '/PCIE0_SOC_REFCLKN'")
+    (constraint skew (max 0.3048mm)))
+(rule "USB module TX1 skew"
+    (condition "A.NetName == '/SSTX1P_DP_TX_D1P' || A.NetName == '/SSTX1N_DP_TX_D1N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB module TX2 skew"
+    (condition "A.NetName == '/SSTX2P_DP_TX_D3P' || A.NetName == '/SSTX2N_DP_TX_D3N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB module RX1 skew"
+    (condition "A.NetName == '/SSRX1P_DP_TX_D0P' || A.NetName == '/SSRX1N_DP_TX_D0N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB module RX2 skew"
+    (condition "A.NetName == '/SSRX2P_DP_TX_D2P' || A.NetName == '/SSRX2N_DP_TX_D2N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB connector TX1 skew"
+    (condition "A.NetName == '/USB_TX1_P' || A.NetName == '/USB_TX1_N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB connector TX2 skew"
+    (condition "A.NetName == '/USB_TX2_P' || A.NetName == '/USB_TX2_N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB connector RX1 skew"
+    (condition "A.NetName == '/USB_RX1_P' || A.NetName == '/USB_RX1_N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB connector RX2 skew"
+    (condition "A.NetName == '/USB_RX2_P' || A.NetName == '/USB_RX2_N'")
+    (constraint skew (max 0.1524mm)))
+(rule "USB2 connector skew"
+    (condition "A.NetName == '/USB2_PORT_DP' || A.NetName == '/USB2_PORT_DM'")
+    (constraint skew (max 0.508mm)))
+(rule "USB2 protected skew"
+    (condition "A.NetName == '/USB2_DP_PROTECTED' || A.NetName == '/USB2_DM_PROTECTED'")
+    (constraint skew (max 0.508mm)))
+(rule "USB2 module skew"
+    (condition "A.NetName == '/USB2_OTG0_DP' || A.NetName == '/USB2_OTG0_DM'")
+    (constraint skew (max 0.508mm)))

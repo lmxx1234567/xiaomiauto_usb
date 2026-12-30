@@ -251,6 +251,14 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     if ref in CONTROL_BARE:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)))
         f.Reference().SetTextThickness(mm(.1))
+    if ref in ("C1","C2","C3","C4","R3","R4","R5","R6"):
+        f.Reference().SetPosition(xy(x+1.7,y));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.11))
+    if ref in ("C9","C10","R8","R9"):
+        f.Reference().SetPosition(xy(x,y+2.35));f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.10));f.Reference().SetTextAngle(pcbnew.EDA_ANGLE(90,pcbnew.DEGREES_T))
+    if ref=="C10":
+        f.Reference().SetPosition(xy(x-1.1,y))
+    if ref=="C9":
+        f.Reference().SetPosition(xy(x,48.25));f.Reference().SetTextAngle(pcbnew.EDA_ANGLE(0,pcbnew.DEGREES_T))
     if ref=="R31": f.Reference().SetPosition(xy(x+3.1,y))
     if ref=="C30":
         f.Reference().SetPosition(xy(x-2.5,y+.5))

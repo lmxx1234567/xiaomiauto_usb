@@ -41,8 +41,8 @@ def esd_pins(nets):
 # ref, symbol, footprint, MPN/value, JLC, schematic origin, board origin/angle, pin map.
 PARTS=[
     ("J4","Connector:USB_C_Receptacle",USB,"105450-0101","C134092",(396.24,322.58),(4.55,52.0,-90),USB_PINS),
-    *[(f"C{i+1}","Device:C",CAP,"100nF 16V","C126523",(55.88+73.66*i,327.66),(17+2*i,46,0),{"1":a,"2":b}) for i,(a,b) in enumerate(TX)],
-    *[(f"R{i+3}","Device:R",RES,"0R","C17168",(55.88+73.66*i,375.92),(17+2*i,50,0),{"1":a,"2":b}) for i,(a,b) in enumerate(RX)],
+    *[(f"C{i+1}","Device:C",CAP,"100nF 16V","C126523",(55.88+73.66*i,327.66),(16.7,(17.48,17.48,22.28,22.28)[i]+(-.55 if i%2==0 else .55),0),{"1":a,"2":b}) for i,(a,b) in enumerate(TX)],
+    *[(f"R{i+3}","Device:R",RES,"0R","C17168",(55.88+73.66*i,375.92),(16.7,(15.08,15.08,19.88,19.88)[i]+(-.55 if i%2==0 else .55),0),{"1":a,"2":b}) for i,(a,b) in enumerate(RX)],
     ("D1","Power_Protection:TPD4E02B04DQA",ESD,"TPD4E02B04QDQARQ1","C1973193",(508.0,289.56),(12.6,48.0,0),esd_pins(("USB_TX1_P","USB_TX1_N","USB_RX2_P","USB_RX2_N"))),
     ("D2","Power_Protection:TPD4E02B04DQA",ESD,"TPD4E02B04QDQARQ1","C1973193",(508.0,350.52),(12.6,55.0,0),esd_pins(("USB_TX2_P","USB_TX2_N","USB_RX1_P","USB_RX1_N"))),
 ]

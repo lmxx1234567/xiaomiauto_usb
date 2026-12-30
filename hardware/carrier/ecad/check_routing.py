@@ -53,3 +53,52 @@ for t in b.GetTracks():
     if isinstance(t,p.PCB_VIA) or t.GetLayer()!=p.B_Cu or t.GetNetname()!="/3V3_PCIE" or t.GetWidth()<p.FromMM(.8):continue
     assert distance(sense,t.GetStart(),t.GetEnd())>p.FromMM(.5)+t.GetWidth()/2
 print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"standard vias, two contiguous inner GND plane fills; SSD and UI copper endpoints independently verified.")
+
+# First native high-speed launch segments; endpoints, width, length and
+# the actual filled L2 reference beneath each trace are checked independently.
+# The far sides of the series components are not yet wired.
+plane = zones[p.In1_Cu].GetFilledPolysList(p.In1_Cu)
+def launch_pair(conn, pins, refs, width, gap):
+    lengths=[]
+    core=[]
+    for pin, ref in zip(pins,refs):
+        expect(conn,pin,[(conn,pin),(ref,"1")])
+        a=b.FindFootprintByReference(conn).FindPadByNumber(pin)
+        tracks=[t for t in b.GetTracks() if t.GetNetCode()==a.GetNetCode()]
+        assert tracks and all(not isinstance(t,p.PCB_VIA) and
+                              t.GetLayer()==p.F_Cu and
+                              t.GetWidth()==p.FromMM(width) for t in tracks)
+        lengths.append(sum(p.ToMM(t.GetLength()) for t in tracks))
+        for t in tracks:
+            u,v=t.GetStart(),t.GetEnd()
+            d=math.hypot(v.x-u.x,v.y-u.y)
+            nx,ny=-(v.y-u.y)/d,(v.x-u.x)/d
+            for i in range(math.ceil(d/p.FromMM(.025))+1):
+                alpha=i/math.ceil(d/p.FromMM(.025))
+                for side in (-1,0,1):
+                    margin=p.FromMM(width/2+.10)*side
+                    q=p.VECTOR2I(round(u.x+alpha*(v.x-u.x)+margin*nx),
+                                 round(u.y+alpha*(v.y-u.y)+margin*ny))
+                    assert plane.Contains(q), (conn,pin,ref,q)
+        # Long straight core section at nominal pair gap; land approaches
+        # need separate 3-D launch/eye assessment, not a uniform-line claim.
+        core.append(max((t for t in tracks
+                         if (t.GetStart().x==t.GetEnd().x if conn=="J2"
+                             else t.GetStart().y==t.GetEnd().y)),
+                        key=lambda t:t.GetLength()))
+    assert abs(lengths[0]-lengths[1])<.1524
+    coord=(lambda t: t.GetStart().x) if conn=="J2" else (lambda t:t.GetStart().y)
+    assert abs(p.ToMM(abs(coord(core[0])-coord(core[1])))-width-gap)<1e-6
+    assert abs(core[0].GetLength()-core[1].GetLength())<p.FromMM(.001)
+    print(conn,pins,"to",refs,"width/gap",width,gap,
+          "lengths",[round(x,6) for x in lengths],
+          "nominal coupled straight",round(p.ToMM(core[0].GetLength()),6),
+          "zero signal vias; L2 sampled continuous")
+
+for pins,refs in [(("22","24"),("C9","C10")),(("16","18"),("R8","R9"))]:
+    launch_pair("J2",pins,refs,.145,.127)
+for pins,refs in [(("10","12"),("R3","R4")),(("16","18"),("C1","C2")),
+                  (("22","24"),("R5","R6")),(("28","30"),("C3","C4"))]:
+    launch_pair("J3",pins,refs,.125,.127)
+assert not (Counter([("J2",str(i)) for i in (7,8,13,14,19,20,25,26)]
+                   +[("J3",str(i)) for i in (8,14,20,26,32)])-gnd)

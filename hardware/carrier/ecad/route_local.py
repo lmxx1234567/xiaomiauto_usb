@@ -167,6 +167,63 @@ def route_local(board):
     for ref,x,y in (("C11",104.3,18),("C12",104.3,24),("C13",104.9,30)):
         bottom_gnd(ref,"2",x,y)
 
+    # PCIe transmit pair, module connector to AC coupling capacitors.
+    # 0.145 mm trace / 0.127 mm edge gap on the candidate 3313 stack.
+    # Symmetric short land escapes; no signal vias or layer transitions.
+    for pin,ref,sign in (("22","C9",1),("24","C10",-1)):
+        a=pad("J2",pin);b=pad(ref,"1")
+        assert a.GetNetCode()==b.GetNetCode()
+        x=36.59
+        points=[a.GetPosition(),xy(x+sign*.2,44.0),
+                xy(x+sign*.136,44.064),xy(x+sign*.136,45.75),
+                xy(x+sign*.55,46.164),b.GetPosition()]
+        tracks(a.GetNet(),p.F_Cu,points,.145)
+
+    # Receive pair: equal simultaneous translation before expanding to
+    # the 0402 resistor lands, leaving room for the transmit pair.
+    for pin,ref,sign in (("16","R8",1),("18","R9",-1)):
+        a=pad("J2",pin);b=pad(ref,"1")
+        assert a.GetNetCode()==b.GetNetCode()
+        x=37.79
+        points=[a.GetPosition(),xy(x+sign*.2,44.0),
+                xy(x+.5+sign*.2,44.5),xy(x+.5+sign*.136,44.564),
+                xy(x+.5+sign*.136,47.8),xy(x+.5+sign*.55,48.214),
+                b.GetPosition()]
+        tracks(a.GetNet(),p.F_Cu,points,.145)
+
+    # Four SuperSpeed module-side pairs. Spread their pair centers while
+    # still at 0.4 mm launch pitch; then converge to the nominal .252 mm
+    # pitch on straight sections before a short symmetric land expansion.
+    for n,refs,shift,center in (
+        (10,("R3","R4"),-1.8,16.88),(16,("C1","C2"),-.6,18.08),
+        (22,("R5","R6"),.6,19.28),(28,("C3","C4"),1.8,20.48)
+    ):
+        for i,ref in enumerate(refs):
+            a,b=pad("J3",str(n+2*i)),pad(ref,"1")
+            assert a.GetNetCode()==b.GetNetCode()
+            sign=2*i-1
+            x=11.48+abs(shift)
+            points=[a.GetPosition(),xy(11.48,center+sign*.2),
+                    xy(x,center+shift+sign*.2),
+                    xy(x+.074,center+shift+sign*.126),
+                    xy(15.2,center+shift+sign*.126),
+                    xy(15.624,center+shift+sign*.55),b.GetPosition()]
+            tracks(a.GetNet(),p.F_Cu,points,.125)
+    for n in ("8","14","20","26","32"):
+        a=pad("J3",n);assert a.GetNetname()=="/GND"
+        q=xy(9.47,p.ToMM(a.GetPosition().y)-100)
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),q],.15)
+        via(a.GetNet(),q)
+    # Adjacent CM4 grounds for PCIe launch. Four grounded plated vias in
+    # the space between the two connector rows, not in solder lands.
+    # Tent the through holes; assembly review of the mating cavity is open.
+    for n in ("8","14","20","26"):
+        a,b=pad("J2",n),pad("J2",str(int(n)-1))
+        assert a.GetNetname()==b.GetNetname()=="/GND"
+        q=xy(p.ToMM(a.GetPosition().x)-100,42.0)
+        tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),q,b.GetPosition()],.15)
+        via(a.GetNet(),q)
+
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
     # Final board must still pass return-path, current/thermal and DFM checks.

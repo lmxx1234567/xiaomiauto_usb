@@ -16,9 +16,9 @@ M2_PINS = dict.fromkeys(pin_positions(M2)) | {str(i):"GND" for i in GROUND} | {s
 assert len(M2_PINS)==67
 PARTS = [
     ("J5",M2,M2_FP,"APCI0079-P002A","C841651",(690.88,120.65),(93,26,90),M2_PINS),
-    ("C9","Device:C",CAP,"100nF 16V","C126523",(631.19,220.98),(37,46,0),{"1":"PCIE0_SOC_TXP","2":"PCIE0_TX_P_SOCKET"}),
-    ("C10","Device:C",CAP,"100nF 16V","C126523",(711.2,220.98),(40,46,0),{"1":"PCIE0_SOC_TXN","2":"PCIE0_TX_N_SOCKET"}),
-    *[(f"R{i+8}","Device:R",RES,"0R","C17168",(631.19+71.12*(i%3),271.78+50.8*(i//3)),(43+3*(i%3),46+4*(i//3),0),{"1":a,"2":b})
+    ("C9","Device:C",CAP,"100nF 16V","C126523",(631.19,220.98),(37.14,47,-90),{"1":"PCIE0_SOC_TXP","2":"PCIE0_TX_P_SOCKET"}),
+    ("C10","Device:C",CAP,"100nF 16V","C126523",(711.2,220.98),(36.04,47,-90),{"1":"PCIE0_SOC_TXN","2":"PCIE0_TX_N_SOCKET"}),
+    *[(f"R{i+8}","Device:R",RES,"0R","C17168",(631.19+71.12*(i%3),271.78+50.8*(i//3)),((38.84,49.5,-90) if i==0 else (37.74,49.5,-90) if i==1 else (43+3*(i%3),46+4*(i//3),0)),{"1":a,"2":b})
       for i,(a,b) in enumerate([
         ("PCIE0_SOC_RXP","PCIE0_RX_P_SOCKET"),("PCIE0_SOC_RXN","PCIE0_RX_N_SOCKET"),
         ("PCIE0_PERSTN","SSD_PERST_L"),("PCIE0_CLKREQN_M0","SSD_CLKREQ_L"),("PCIE0_WAKEN_M0","SSD_WAKE_L")])],
