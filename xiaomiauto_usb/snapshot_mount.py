@@ -58,9 +58,34 @@ def mount_identity(view,image,fd,*,mountinfo=Path("/proc/self/mountinfo"),
         raise SnapshotMountUnavailable("snapshot_mount_unavailable") from exc
 
 
+class PinnedView:
+    """A verified Linux mount descriptor, not a mutable pathname alias."""
+    def __init__(self,view,image,fd,identity):
+        self.view,self.image,self.fd,self.identity=view,image,fd,identity
+
+    def __fspath__(self):
+        if self.fd is None:
+            raise SnapshotMountUnavailable("snapshot_mount_unavailable")
+        return f"/proc/self/fd/{self.fd}"
+
+    def check(self):
+        """Reject detached/replaced views before authorizing progress."""
+        if self.fd is None or mount_identity(self.view,self.image,self.fd)!=self.identity:
+            raise SnapshotMountUnavailable("snapshot_mount_unavailable")
+        try:
+            new_fd=os.open(self.view,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        except OSError as exc:
+            raise SnapshotMountUnavailable("snapshot_mount_unavailable") from exc
+        try:
+            if mount_identity(self.view,self.image,new_fd)!=self.identity:
+                raise SnapshotMountUnavailable("snapshot_mount_unavailable")
+        finally:
+            os.close(new_fd)
+
+
 @contextlib.contextmanager
 def verified_view(item):
-    """Pin the mounted directory until processing finishes; recheck before ACK."""
+    """Access through the actual pinned mount; recheck before ACK."""
     item=Path(item)
     view=item/"view"
     image=item/"snapshot/disposable.img"
@@ -70,18 +95,15 @@ def verified_view(item):
         fd=os.open(view,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
     except OSError as exc:
         raise SnapshotMountUnavailable("snapshot_mount_unavailable") from exc
+    pinned=None
     try:
-        identity=mount_identity(view,image,fd)
-        yield view
-        # Normal unmount is blocked by the open fd. Detect a lazy detach or
-        # replacement even if the caller successfully processed the old view.
-        new_fd=os.open(view,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-        try:
-            if mount_identity(view,image,new_fd)!=identity:
-                raise SnapshotMountUnavailable("snapshot_mount_unavailable")
-        finally:
-            os.close(new_fd)
+        pinned=PinnedView(view,image,fd,mount_identity(view,image,fd))
+        pinned.check()
+        yield pinned
+        pinned.check()
     finally:
+        if pinned is not None:
+            pinned.fd=None
         os.close(fd)
 
 
