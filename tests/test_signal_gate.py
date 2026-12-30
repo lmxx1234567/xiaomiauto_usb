@@ -6,12 +6,12 @@ import time
 import unittest
 
 from bench.signal_replay import run
-from mvp.daemon import SIGNALS, SignalFile
-from mvp.manifest import MAX_CHUNK
-from mvp.policy import decide
-from mvp.queue import Queue, local_transport
-from mvp.signal_gate import SignalGate, Thresholds
-from mvp.worker import iteration
+from xiaomiauto_usb.daemon import SIGNALS, SignalFile
+from xiaomiauto_usb.manifest import MAX_CHUNK
+from xiaomiauto_usb.policy import decide
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.signal_gate import SignalGate, Thresholds
+from xiaomiauto_usb.worker import iteration
 from sim.model import encode,manifest
 
 

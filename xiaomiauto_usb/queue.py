@@ -486,7 +486,7 @@ class ProcessTransport:
         self.close()
 
 def local_transport(root, *, large_chunks=False):
-    args = [sys.executable,"-P","-m","mvp","serve",str(root)]
+    args = [sys.executable,"-P","-m","xiaomiauto_usb","serve",str(root)]
     if large_chunks is True:
         args.append("--large-chunks")
     return ProcessTransport(args,

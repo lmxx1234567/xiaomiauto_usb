@@ -12,12 +12,18 @@ old,new=(x.resolve(strict=True) for x in (a.baseline_source,a.candidate_source))
 work=a.work_dir.resolve(strict=True)
 if os.getuid()==0 or not work.is_dir() or shutil.disk_usage(work).free<3_000_000_000:
     raise RuntimeError("unprivileged disposable filesystem with at least 3 GB free required")
-if a.out.exists() or any(not (x/"mvp/micam.py").is_file() for x in (old,new)):
-    raise RuntimeError("new output and two identified parser source trees required")
+def package(source):
+    for name in ("xiaomiauto_usb","mvp"):
+        if (source/name/"micam.py").is_file():
+            return name
+    raise ValueError("missing parser package")
+if a.out.exists():
+    raise RuntimeError("new output required")
+packages={source:package(source) for source in (old,new)}
 script="""
-import json,sys,time
+import importlib,json,sys,time
 from pathlib import Path
-from mvp import micam
+micam=importlib.import_module(sys.argv[3]+'.micam')
 folder=Path(sys.argv[1]); profile=micam.Profile.load(sys.argv[2])
 stats={"source_hash_bytes":0,"source_hash_s":0.,"hash_calls":0,"probe_s":0.,"probe_calls":0}
 real_hash=micam.hash_file; real_probe=micam.probe_duration
@@ -76,7 +82,7 @@ with tempfile.TemporaryDirectory(dir=work,prefix="stage53-") as d:
         for case,folder in (("valid",complete),("unclosed_moov",partial),("missing_camera",missing)):
             for variant,source in order:
                 r=subprocess.run([sys.executable,"-P","-c",script,str(folder),
-                                  str(source/"contracts/examples/micam-candidate-profile.json")],
+                                  str(source/"contracts/examples/micam-candidate-profile.json"),packages[source]],
                                  cwd=root,env=os.environ|{"PYTHONPATH":str(source)},
                                  capture_output=True,text=True,check=True)
                 row=json.loads(r.stdout)|{"round":i+1,"variant":variant,"case":case}

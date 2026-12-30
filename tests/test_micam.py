@@ -7,9 +7,9 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-from mvp.manifest import digest, hash_file, verify
-from mvp.micam import Profile, event_manifest, probe_duration
-from mvp.queue import Queue, local_transport
+from xiaomiauto_usb.manifest import digest, hash_file, verify
+from xiaomiauto_usb.micam import Profile, event_manifest, probe_duration
+from xiaomiauto_usb.queue import Queue, local_transport
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"),"FFmpeg required for candidate media tests")
@@ -94,7 +94,7 @@ class TestMiCam(unittest.TestCase):
         # A mixed live snapshot can contain most bytes of an unclosed event.
         # The early negative filters may not build a partial manifest.
         last=self.event/"2026-01-01_01-01-00_RightBack.mp4"
-        with patch("mvp.micam.hash_file",side_effect=AssertionError("ineligible hash")):
+        with patch("xiaomiauto_usb.micam.hash_file",side_effect=AssertionError("ineligible hash")):
             last.unlink()
             with self.assertRaisesRegex(ValueError,"missing expected camera"):
                 event_manifest(self.event,self.profile)
@@ -112,7 +112,7 @@ class TestMiCam(unittest.TestCase):
         def probe(path):
             probes.append(path.name)
             return probe_duration(path)
-        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
             body,obj=event_manifest(self.event,self.profile,probe=probe)
         self.assertEqual(len(probes),8)
         self.assertEqual(hashed.call_count,9)
@@ -128,7 +128,7 @@ class TestMiCam(unittest.TestCase):
         # in a new independent view so same-name changes cannot be hidden.
         third=self.root/"third"
         shutil.copytree(self.view,third)
-        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
             self.assertEqual(self.queue.observe(third,"three",profile=self.profile)["staged"],0)
         self.assertEqual(hashed.call_count,9)
         spool=self.queue.spool/obj["device"]/obj["event"]
@@ -161,7 +161,7 @@ class TestMiCam(unittest.TestCase):
         os.utime(sidecar,ns=(before.st_atime_ns,before.st_mtime_ns))
         self.assertEqual(sidecar.stat().st_size,before.st_size)
         self.assertEqual(sidecar.stat().st_mtime_ns,before.st_mtime_ns)
-        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
             self.assertEqual(self.queue.observe(third,"three",profile=self.profile)["conflict"],1)
         self.assertEqual(hashed.call_count,9)
         spool=self.queue.spool/obj["device"]/obj["event"]
@@ -187,7 +187,7 @@ class TestMiCam(unittest.TestCase):
         os.utime(sidecar,ns=(before.st_atime_ns,before.st_mtime_ns))
         self.assertEqual(sidecar.stat().st_size,before.st_size)
         self.assertEqual(sidecar.stat().st_mtime_ns,before.st_mtime_ns)
-        with patch("mvp.micam.hash_file",wraps=hash_file) as hashed:
+        with patch("xiaomiauto_usb.micam.hash_file",wraps=hash_file) as hashed:
             self.assertEqual(observe(third,"three")["conflict"],1)
         self.assertEqual(hashed.call_count,9)
         self.assertEqual(verify(self.queue.spool/obj["device"]/obj["event"]),body)

@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mvp.daemon import Inbox, SIGNALS, run
-from mvp.manifest import verify
-from mvp.queue import ProcessTransport, Queue, local_transport
-from mvp.receiver import Receiver
-from mvp.timing import TimingLog
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, run
+from xiaomiauto_usb.manifest import verify
+from xiaomiauto_usb.queue import ProcessTransport, Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
+from xiaomiauto_usb.timing import TimingLog
 from sim.model import encode, manifest
 
 
@@ -75,7 +75,7 @@ class TestParallelDaemon(unittest.TestCase):
             if json.loads(frame)["op"]=="commit":
                 receipt.set()
             return reply
-        with patch("mvp.queue.verify",side_effect=source_verify),patch.object(ProcessTransport,"request",request):
+        with patch("xiaomiauto_usb.queue.verify",side_effect=source_verify),patch.object(ProcessTransport,"request",request):
             self.exercise()
         status=self.queue.status()
         self.assertEqual(status["verified"],2)
@@ -112,7 +112,7 @@ class TestParallelDaemon(unittest.TestCase):
             elif len(ops)==2:
                 self.assertEqual(op,"status","must recheck status after priority hold")
             return real_request(transport,frame)
-        with patch("mvp.queue.verify",side_effect=source_verify),patch.object(Queue,"locked",lock),patch.object(ProcessTransport,"request",request):
+        with patch("xiaomiauto_usb.queue.verify",side_effect=source_verify),patch.object(Queue,"locked",lock),patch.object(ProcessTransport,"request",request):
             self.exercise()
         self.assertEqual(self.queue.status()["verified"],2)
 
@@ -121,7 +121,7 @@ class TestParallelDaemon(unittest.TestCase):
             if path.parent==self.inbox/"00000000000000000001"/"view":
                 self.signals["recording_headroom"]=False
             return verify(path,body)
-        with patch("mvp.queue.verify",side_effect=changed):
+        with patch("xiaomiauto_usb.queue.verify",side_effect=changed):
             self.exercise(iterations=5,quota=0)
         self.assertNotIn("last_snapshot_sequence",self.queue.status()["status"])
         self.assertFalse((self.queue.spool/"demo/new").exists())
@@ -135,7 +135,7 @@ class TestParallelDaemon(unittest.TestCase):
             if src==self.inbox/"00000000000000000002"/"view/new":
                 raise OSError("injected stage failure")
             return real_copy(src,dst,*args,**kwargs)
-        with patch("mvp.queue.shutil.copytree",side_effect=fail):
+        with patch("xiaomiauto_usb.queue.shutil.copytree",side_effect=fail):
             with self.assertRaisesRegex(RuntimeError,"parallel scanner failed"):
                 self.exercise()
         self.assertEqual(self.queue.status()["status"]["last_snapshot_sequence"],f"{1:020}")

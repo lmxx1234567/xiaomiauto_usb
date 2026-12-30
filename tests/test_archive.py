@@ -8,15 +8,15 @@ from contextlib import nullcontext
 import unittest
 from pathlib import Path
 
-from mvp.manifest import digest, parse, verify
-from mvp.queue import Queue, local_transport
-from mvp.policy import decide
-from mvp.worker import iteration
-from mvp.loopback import Server, Transport
-from mvp.receiver import Receiver
+from xiaomiauto_usb.manifest import digest, parse, verify
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.policy import decide
+from xiaomiauto_usb.worker import iteration
+from xiaomiauto_usb.loopback import Server, Transport
+from xiaomiauto_usb.receiver import Receiver
 from sim.model import encode, manifest
 
-class TestMVP(unittest.TestCase):
+class TestArchive(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

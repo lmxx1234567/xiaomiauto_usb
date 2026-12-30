@@ -8,7 +8,7 @@ import unittest
 
 from bench.vehicle_host import movie_parts, remove_owned, simulate, source_probe, synthetic_movie, rolling_maximum, verify_report
 from bench.vehicle_host_replay import replay
-from mvp.micam import probe_duration
+from xiaomiauto_usb.micam import probe_duration
 
 
 class VehicleHost(unittest.TestCase):

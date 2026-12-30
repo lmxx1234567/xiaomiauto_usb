@@ -15,10 +15,10 @@ import time
 import unittest
 from unittest.mock import patch
 
-from mvp.daemon import Inbox, SIGNALS, run
-from mvp.manifest import MAX_CHUNK, verify
-from mvp.queue import Queue, local_transport, ssh_transport
-from mvp.session import ReusableSession
+from xiaomiauto_usb.daemon import Inbox, SIGNALS, run
+from xiaomiauto_usb.manifest import MAX_CHUNK, verify
+from xiaomiauto_usb.queue import Queue, local_transport, ssh_transport
+from xiaomiauto_usb.session import ReusableSession
 from sim.model import encode, manifest
 
 
@@ -182,7 +182,7 @@ class TestPersistentSession(unittest.TestCase):
             s.close()
 
     def test_ssh_pinning_options_unchanged_no_multiplexing(self):
-        with patch("mvp.queue.ProcessTransport") as factory:
+        with patch("xiaomiauto_usb.queue.ProcessTransport") as factory:
             ssh_transport("127.0.0.1","/pin","/identity","backup",2222)
         argv=factory.call_args.args[0]
         for option in ("StrictHostKeyChecking=yes","UserKnownHostsFile=/pin",
@@ -205,7 +205,7 @@ class TestPersistentSession(unittest.TestCase):
         program.write_text("#!"+sys.executable+"\n"
                            "import os,sys,time\n"
                            "from pathlib import Path\n"
-                           "from mvp.receiver import serve\n"
+                           "from xiaomiauto_usb.receiver import serve\n"
                            "Path(os.environ['TEST_PID']).write_text(str(os.getpid()))\n"
                            "class Slow:\n"
                            " def readline(self,n):\n"
@@ -219,7 +219,7 @@ class TestPersistentSession(unittest.TestCase):
         env=os.environ|{"PATH":str(bindir)+os.pathsep+os.environ["PATH"],
                          "TEST_PID":str(pidfile),"TEST_NAS":str(self.nas),
                          "PYTHONPATH":str(repo)}
-        args=[sys.executable,"-P","-m","mvp.daemon",
+        args=[sys.executable,"-P","-m","xiaomiauto_usb.daemon",
               "--queue",str(self.q.root),"--inbox",str(self.inbox),
               "--snapshot-kind","fixture","--signals",str(signals),
               "--candidate-profile",str(repo/"contracts/examples/micam-candidate-profile.json"),

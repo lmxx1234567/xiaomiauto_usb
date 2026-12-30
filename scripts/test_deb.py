@@ -21,6 +21,8 @@ def test(artifact):
         assert copyright_file.read_bytes()==(Path(__file__).resolve().parents[1]/"LICENSE").read_bytes()
         installed=root/"fs/usr/lib/xiaomiauto-usb"
         assert (installed/"LICENSE").read_bytes()==copyright_file.read_bytes()
+        assert (installed/"xiaomiauto_usb/__main__.py").is_file()
+        assert not (installed/"mvp").exists()
         executable=root/"fs/usr/bin/xiaomiauto-usb"
         assert executable.stat().st_mode & 0o111
         env=os.environ|{"XIAOMIAUTO_LIB_DIR":str(installed)}

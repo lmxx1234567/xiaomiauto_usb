@@ -13,11 +13,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mvp.daemon import SIGNALS
-from mvp.manifest import MAX_CHUNK, LARGE_CHUNK, MAX_MANIFEST, verify
-from mvp.queue import Queue, ProcessTransport, local_transport
-from mvp.receiver import MAX_FRAME, LARGE_FRAME, serve
-from mvp.worker import iteration
+from xiaomiauto_usb.daemon import SIGNALS
+from xiaomiauto_usb.manifest import MAX_CHUNK, LARGE_CHUNK, MAX_MANIFEST, verify
+from xiaomiauto_usb.queue import Queue, ProcessTransport, local_transport
+from xiaomiauto_usb.receiver import MAX_FRAME, LARGE_FRAME, serve
+from xiaomiauto_usb.worker import iteration
 from sim.model import encode, manifest
 
 
@@ -226,7 +226,7 @@ class TestNegotiatedChunks(unittest.TestCase):
                     failed+=1
                     raise OSError(errno.EIO,"injected payload fsync")
             return real(fd)
-        with patch("mvp.receiver.os.fsync",side_effect=fault):
+        with patch("xiaomiauto_usb.receiver.os.fsync",side_effect=fault):
             replies=self.serve_frames(nas,put,status,status,dict(status,op="commit"),
                                       large_chunks=True)
         self.assertEqual(failed,2)
@@ -244,12 +244,12 @@ class TestNegotiatedChunks(unittest.TestCase):
                              cwd=self.root,env=env,check=True,capture_output=True,text=True)
             return json.loads(r.stdout)
         q,nas,body=self.staged({"clip.mp4":b"a"*(2*LARGE_CHUNK)})
-        self.assertEqual(cmd("mvp","transfer",q.root,"--local",nas,"--allow",
+        self.assertEqual(cmd("xiaomiauto_usb","transfer",q.root,"--local",nas,"--allow",
                              "--quota",50000000,"--max-chunks",5,"--large-chunks"),"partial")
         u=q.status()["usage"][0]
         self.assertEqual(u["payload_attempted"],5*MAX_CHUNK)
         self.assertEqual(u["reserved_bytes"]-u["framed_request_bytes"],3*4096)
-        self.assertEqual(cmd("mvp","transfer",q.root,"--local",nas,"--allow",
+        self.assertEqual(cmd("xiaomiauto_usb","transfer",q.root,"--local",nas,"--allow",
                              "--quota",50000000,"--large-chunks"),"verified")
         self.assertEqual(verify(nas/"archive/demo/event"),body)
 
@@ -258,7 +258,7 @@ class TestNegotiatedChunks(unittest.TestCase):
         inbox.mkdir()
         sig=q.root.parent/"signals.json"
         sig.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
-        report=cmd("mvp.daemon","--queue",q.root,"--inbox",inbox,"--snapshot-kind","fixture",
+        report=cmd("xiaomiauto_usb.daemon","--queue",q.root,"--inbox",inbox,"--snapshot-kind","fixture",
                    "--signals",sig,"--candidate-profile",
                    repo/"contracts/examples/micam-candidate-profile.json",
                    "--local",nas,"--quota",50000000,"--reserve",0,

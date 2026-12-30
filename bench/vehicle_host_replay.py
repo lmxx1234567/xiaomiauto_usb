@@ -12,11 +12,11 @@ import time
 
 from bench.snapshot_fixture import publish
 from bench.vehicle_host import simulate,verify_report
-from mvp.manifest import digest, hash_file, verify
-from mvp.micam import Profile
-from mvp.queue import Queue, local_transport
-from mvp.receiver import Receiver
-from mvp.worker import iteration
+from xiaomiauto_usb.manifest import digest, hash_file, verify
+from xiaomiauto_usb.micam import Profile
+from xiaomiauto_usb.queue import Queue, local_transport
+from xiaomiauto_usb.receiver import Receiver
+from xiaomiauto_usb.worker import iteration
 
 
 def replay(out):
