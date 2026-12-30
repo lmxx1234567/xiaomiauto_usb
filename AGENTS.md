@@ -1,7 +1,7 @@
 # Repository contributor instructions
 
 ## Engineering
-- Use stable product/function names for source packages, directories, tests and documentation. Indicate maturity (MVP, preview, bench or qualified release) in version tags and release metadata, not implementation paths.
+- Use stable product/function names for source packages, directories, tests and documentation. Indicate maturity (MVP, preview, bench or qualified release) in version tags and release metadata, not implementation paths or product-facing device/service identities. Keep explicit disposable test markers independent of the product name.
 - Recording reliability comes first. Preserve source recordings, durable queue and verified receipt semantics. Never weaken integrity or safety checks to improve a benchmark.
 - Use scoped disposable fixtures, reproducible tests and minimal changes. Distinguish simulation, physical bench and vehicle-qualified results. Keep the relevant issue and Project status accurate; do not close a qualification issue before its acceptance criteria pass.
 - Review the full PR diff and relevant automated checks before merging. Include limitations and rollback instructions when relevant.

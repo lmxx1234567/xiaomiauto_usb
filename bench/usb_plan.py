@@ -8,7 +8,11 @@ import os
 import shlex
 from pathlib import Path
 
-GADGET = "/sys/kernel/config/usb_gadget/xiaomiauto_bench"
+from xiaomiauto_usb.identity import GADGET_NAME, PRODUCT_NAME
+
+GADGET = "/sys/kernel/config/usb_gadget/" + GADGET_NAME
+# Only a migration guard, never created by the current version.
+LEGACY_GADGET = "/sys/kernel/config/usb_gadget/xiaomiauto_bench"
 
 def commands(image, udc):
     image = Path(image)
@@ -25,6 +29,7 @@ def commands(image, udc):
     return [
         "test -d /sys/class/udc/" + q(udc),
         "test ! -e " + GADGET,
+        "test ! -e " + LEGACY_GADGET,
         "for f in /sys/kernel/config/usb_gadget/*/UDC; do [ ! -f \"$f\" ] || [ \"$(cat \"$f\")\" != " + q(udc) + " ] || exit 1; done",
         "mkdir " + GADGET,
         "cd " + GADGET,
@@ -32,7 +37,7 @@ def commands(image, udc):
         "printf 0x1d6b > idVendor",
         "printf 0x0104 > idProduct",
         "mkdir -p strings/0x409 configs/c.1/strings/0x409",
-        "printf xiaomiauto-bench > strings/0x409/product",
+        "printf %s " + q(PRODUCT_NAME) + " > strings/0x409/product",
         "printf bench-only > strings/0x409/serialnumber",
         "printf test > configs/c.1/strings/0x409/configuration",
         "mkdir functions/mass_storage.0",
@@ -52,6 +57,8 @@ def teardown_commands(image,udc):
     return [
         "cd "+GADGET,
         "test \"$(cat UDC)\" = "+q(udc),
+        "test \"$(cat strings/0x409/serialnumber)\" = bench-only",
+        "test \"$(cat strings/0x409/product)\" = "+q(PRODUCT_NAME),
         "test \"$(cat functions/mass_storage.0/lun.0/file)\" = "+q(str(image))+
         " || test -z \"$(cat functions/mass_storage.0/lun.0/file)\"",
         "printf '\\n' > UDC",

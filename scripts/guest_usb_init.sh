@@ -10,7 +10,7 @@ mount -t devtmpfs devtmpfs /dev
 sh /load-modules.sh
 mount -t configfs none /sys/kernel/config
 test -d /sys/class/udc/dummy_udc.0
-test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_bench
+test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_usb
 # Move only the seeded disposable file from initramfs into a fresh Btrfs
 # filesystem created on a sparse RAM-backed regular file in this guest.
 image=$(cat /image-path)
@@ -41,7 +41,7 @@ probe() {
          test -f "$ancestor/speed"; then
         if test "$(cat "$ancestor/idVendor")" = 1d6b &&
            test "$(cat "$ancestor/idProduct")" = 0104 &&
-           test "$(cat "$ancestor/product")" = xiaomiauto-bench &&
+           test "$(cat "$ancestor/product")" = "XiaomiAuto USB" &&
            test "$(cat "$ancestor/serial")" = bench-only; then
           test -z "$result" || return 2
           result="$(basename "$candidate") $(cat "$ancestor/speed")"
@@ -82,7 +82,7 @@ detach() {
   sync
   umount /host
   sh /usb-down.sh
-  test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_bench
+  test ! -e /sys/kernel/config/usb_gadget/xiaomiauto_usb
   count=0
   while test -n "$(probe)"; do
     count=$((count+1))
@@ -128,7 +128,7 @@ while test ! -f /tmp/writer-mutated; do
   sleep 0.1
 done
 test "$(probe)" = "$identity"
-test "$(cat /sys/kernel/config/usb_gadget/xiaomiauto_bench/UDC)" = dummy_udc.0
+test "$(cat /sys/kernel/config/usb_gadget/xiaomiauto_usb/UDC)" = dummy_udc.0
 test "$(cat /host/COW.BIN)" = changed-on-active-host
 test "$(sha256sum /frozen-view/COW.BIN | cut -d ' ' -f 1)" = "$(cat /expected-sha)"
 touch /tmp/reader-checked

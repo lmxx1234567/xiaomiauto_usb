@@ -16,9 +16,10 @@ import tempfile
 import time
 
 from xiaomiauto_usb.snapshot_mount import unescape
+from xiaomiauto_usb.identity import PRODUCT_NAME
 
 MIB=1024*1024
-BENCH_USB=("1d6b","0104","bench-only","xiaomiauto-bench")
+BENCH_USB=("1d6b","0104","bench-only",PRODUCT_NAME)
 
 
 def usb_identity(block_path):

@@ -6,7 +6,9 @@ import unittest
 
 from bench.prepare_image import prepare
 from bench.storage_plan import snapshot_commands,release_commands,remount_commands,resume_publish_commands
-from bench.usb_plan import commands,teardown_commands
+from bench.usb_plan import commands,teardown_commands,LEGACY_GADGET
+from xiaomiauto_usb.identity import GADGET_NAME,PRODUCT_NAME
+from bench.host_benchmark import BENCH_USB,usb_identity
 
 class TestBenchTools(unittest.TestCase):
     def test_new_image_only_and_format_target(self):
@@ -30,6 +32,11 @@ class TestBenchTools(unittest.TestCase):
             down=teardown_commands(image,"dummy-udc")
             snap=snapshot_commands(image,inbox,"00000000000000000001")
             self.assertIn("printf 0 > functions/mass_storage.0/lun.0/nofua",up)
+            self.assertIn("mkdir /sys/kernel/config/usb_gadget/"+GADGET_NAME,up)
+            self.assertIn("test ! -e "+LEGACY_GADGET,up)
+            self.assertIn("printf %s '"+PRODUCT_NAME+"' > strings/0x409/product",up)
+            self.assertIn("printf bench-only > strings/0x409/serialnumber",up)
+            self.assertIn('test "$(cat strings/0x409/serialnumber)" = bench-only',down)
             self.assertTrue(any("fsck.exfat -n" in line for line in snap))
             self.assertTrue(any("findmnt -n -T" in line and "-o UUID" in line for line in snap))
             self.assertFalse(any("stat -c %d" in line for line in snap))
@@ -42,6 +49,22 @@ class TestBenchTools(unittest.TestCase):
                 snapshot_commands(image,source,"00000000000000000001")
             with self.assertRaises(ValueError):
                 commands(image,"../escape")
+
+    def test_product_name_does_not_weaken_disposable_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for attr,value in zip(("idVendor","idProduct","serial","product"),BENCH_USB):
+                (root/attr).write_text(value)
+            (root/"speed").write_text("5000")
+            self.assertEqual(usb_identity(root)["speed_mbps"],5000)
+            # Production or arbitrary device serials cannot authorize a test write.
+            (root/"serial").write_text("production-device")
+            with self.assertRaises(ValueError):
+                usb_identity(root)
+            (root/"serial").write_text("bench-only")
+            (root/"product").write_text("different-device")
+            with self.assertRaises(ValueError):
+                usb_identity(root)
 
     def test_release_only_consumed_published_view(self):
         with tempfile.TemporaryDirectory() as d:
