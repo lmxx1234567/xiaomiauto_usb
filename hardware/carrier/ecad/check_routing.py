@@ -391,9 +391,19 @@ expect("U1","3",[("U1","3"),("U1","4"),("C7","1")])
 expect("U5","C2",[("U5","C2"),("U5","C3"),("U5","B3"),("C28","1")])
 expect("U5","A3",[("U5","A3"),("U5","A2"),("U5","B2"),("C29","1"),("R31","1")])
 expect("U5","B1",[("U5","B1"),("C30","1")])
-expect("R31","2",[("R31","2"),("U1","2")])
+expect("R31","2",[("R31","2"),("U1","2"),("R26","1"),("R27","1"),("R29","1")])
 assert not (Counter([("U10",str(n)) for n in (6,7,8,13,16,17,18,19,20,21)]
                     +[("U1",str(n)) for n in (8,9,15)]
                     +[("U5",n) for n in ("A1","A4","B4","C1","C4")]
                     +[(f"C{n}","2") for n in (5,6,7,8,28,29,30,45,46)])-gnd)
 print("Protected USB2, receiver CC and local VBUS sense paths verified; raw connector-side nets remain unrouted.")
+expect("U6","1",[("U6","1"),("U6","6"),("J3","98")])
+expect("U6","3",[("U6","3"),("R27","2"),("R28","1"),("C32","1")])
+expect("U6","4",[("U6","4"),("R29","2"),("R30","1"),("C33","1")])
+expect("U6","5",[("U6","5"),("C31","1")])
+assert not (Counter([("U6","2"),("R26","2"),("R28","2"),("R30","2"),
+                    ("C31","2"),("C32","2"),("C33","2")])-gnd)
+for pin,ref in (("9","R10"),("2","R11")):
+    expect("J2",pin,[("J2",pin),(ref,"1")])
+expect("J3","37",[("J3","37"),("R12","1")])
+print("Actual remote VBUS detector and module-side PCIe controls verified; no positive power net join.")

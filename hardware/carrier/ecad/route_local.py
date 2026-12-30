@@ -660,10 +660,9 @@ def route_local(board):
                b.GetPosition()],.125)
     g=pad("J2","7").GetNet()
     via(g,xy(29.4,45.3));via(g,xy(40.19,38.2))
-    # Connect the nearest module-side return contact with an ordinary via.
-    a=pad("J2","7");q=xy(39.1,39.4)
-    tracks(g,p.F_Cu,[a.GetPosition(),xy(39.59,39.89),q],.15)
-    via(g,q)
+    # J2.7 already connects directly to both planes via the existing
+    # connector-cavity return. The adjacent external transition return
+    # at x40.19/y38.2 is retained; avoid blocking the reset-pin fanout.
 
     # Provide the series protector's exposed-pad and receiver return paths.
     # Masked copper joins the EP to nearby same-net terminals; conventional
@@ -746,6 +745,65 @@ def route_local(board):
     tracks(n,p.F_Cu,[a.GetPosition(),qa],.2);via(n,qa)
     tracks(n,p.B_Cu,[qa,xy(25.25,52.6),qb],.2);via(n,qb)
     tracks(n,p.F_Cu,[qb,b.GetPosition()],.2)
+
+    # Remote VBUS detector, both open drain outputs wired together
+    # rather than driving 5 V into the SoM sense pin. Filtered divider
+    # inputs, their ground references, and local bypass are distinct.
+    route(("R26","1"),("R27","1"),((61.99,23.0),),width=.2)
+    route(("R26","1"),("R29","1"),((65.29,22.2),(68.59,22.2)),width=.2)
+    route(("R27","2"),("R28","1"),((63.01,25.2),(61.99,26.22)),width=.18)
+    route(("R28","1"),("C32","1"),width=.18)
+    route(("R28","1"),("U6","3"),((61.99,28.5),(64.45,28.5)),width=.18)
+    route(("R29","2"),("R30","1"),((69.61,25.2),(68.59,26.22)),width=.18)
+    route(("R30","1"),("C33","1"),width=.18)
+    route(("R30","1"),("U6","4"),((68.59,27.95),),width=.18)
+    route(("U6","1"),("U6","6"),width=.18)
+    route(("U6","5"),("C31","1"),((66.0,27.0),(66.0,29.32)),width=.2)
+    route(("U6","2"),("R28","2"),width=.2)
+    for ref,x,y in (("R28",62.9,26.2),("R30",69.61,27.75),("R26",66.31,23.8),
+                    ("C31",66.28,30.75),("C32",62.98,30.25),("C33",69.58,30.25)):
+        gnd_via(ref,"2",x,y,.18)
+    # Module-side PCIe low-speed control path. These retain individual
+    # series links and preserve the clock and data pairs.
+    a,b=pad("J2","9"),pad("R10","1");n=a.GetNet()
+    qa,qb=xy(38.15,39.25),xy(48.49,46.8)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(39.19,39.8),xy(38.85,39.8),qa],.15)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(38.15,37.3),xy(48.49,37.3),qb],.15)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
+    a,b=pad("J2","2"),pad("R11","1");n=a.GetNet()
+    qa,qb=xy(41.2,44.4),xy(42.49,49.2)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(40.79,44.0),qa],.15)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(41.2,47.91),qb],.15)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
+    a,b=pad("J3","37"),pad("R12","1");n=a.GetNet()
+    qa,qb=xy(50.0,32.5),xy(45.49,49.2)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(6.9,22.28),xy(6.9,13.8),
+                   xy(7.9,12.8),xy(48.5,12.8),xy(50,14.3),qa],.15)
+    via(n,qa);via(n,qb)
+    tracks(n,p.B_Cu,[qa,xy(50.0,47.5),xy(48.3,49.2),qb],.15)
+    tracks(n,p.F_Cu,[qb,b.GetPosition()],.15)
+
+    # Carry the open-drain detector output back to the exact module input.
+    # A local F/B/F/B crossing passes the existing presence/PCIe corridors
+    # without carving either reference plane or sharing the sense voltage.
+    a,b=pad("J3","98"),pad("U6","1");n=a.GetNet()
+    qa,qb,qc,qd=xy(51.5,36.7),xy(56.4,32.7),xy(60.4,29.7),xy(64.0,25.2)
+    tracks(n,p.F_Cu,[a.GetPosition(),xy(12.2,34.28),xy(14.62,36.7),qa],.15)
+    for q in (qa,qb,qc,qd):via(n,q)
+    tracks(n,p.B_Cu,[qa,xy(55.4,36.7),xy(56.4,35.7),qb],.15)
+    tracks(n,p.F_Cu,[qb,qc],.15)
+    tracks(n,p.B_Cu,[qc,xy(60.4,27.0),xy(62.2,25.2),qd],.15)
+    tracks(n,p.F_Cu,[qd,b.GetPosition()],.15)
+    # Protected high-impedance sense branch from the CC receiver node to
+    # the voltage-window divider. Nothing here provides positive power.
+    a,b=pad("U1","2"),pad("R26","1");n=a.GetNet()
+    qa,qb=xy(25.7,52.15),xy(61.4,31.0)
+    tracks(n,p.B_Cu,[qa,xy(26.7,52.15),xy(29,49.85),xy(59.5,49.85),
+                   xy(59.5,38.8),xy(57.5,36.8),xy(57.5,33.0),qb],.18)
+    via(n,qb)
+    tracks(n,p.F_Cu,[qb,xy(61.4,22.4),xy(64.69,22.4),b.GetPosition()],.18)
 
     # Plane reservations are full inside the edge clearance, rather than
     # fragmenting the high-speed return paths with an arbitrary power split.
