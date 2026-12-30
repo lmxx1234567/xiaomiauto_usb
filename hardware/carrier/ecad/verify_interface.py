@@ -1,6 +1,7 @@
 """Verify initial schematic-to-PCB contact assignment, not manufacturing validity."""
 import csv, pathlib, os, subprocess, tempfile, xml.etree.ElementTree as ET
 import pcbnew
+from usb_data import PARTS
 root=pathlib.Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300 and len({(r['connector'],r['physical_pin']) for r in rows})==300
@@ -28,4 +29,16 @@ with tempfile.TemporaryDirectory() as tmp:
             pad=board.FindFootprintByReference(ref).FindPadByNumber(str(pin))
             assert pad.GetNetname()==nets[ref,str(pin)]=="/"+net
     print("Strap endpoint parity: 2 components, 4 pads.")
+    for ref,_,_,_,_,_,_,pins in PARTS:
+        f=board.FindFootprintByReference(ref)
+        assert {p.GetNumber() for p in f.Pads()}==set(pins)
+        for p in f.Pads():
+            num=p.GetNumber()
+            net=pins[num]
+            actual=nets[ref,num]
+            if net is None:
+                assert actual.startswith("unconnected-") and not p.GetNetname(),(ref,num,actual)
+            else:
+                assert actual==p.GetNetname()=="/"+net,(ref,num,actual)
+    print(f"USB data block parity: {len(PARTS)} components, {sum(len(p[-1]) for p in PARTS)} logical pins.")
     print(f"Interface contact parity: 300 physical pads, {assigned} candidate net assignments; {300-assigned} unresolved. NOT a fabrication check.")

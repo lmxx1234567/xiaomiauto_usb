@@ -1,7 +1,7 @@
 # Carrier engineering baseline and fabrication-cost constraints
 
 **Status: editable A0 interface-capture work in progress. Not for fabrication or quotation as a completed board.**
-The native KiCad project currently contains three physically placed, 100-contact CM4 connectors and two reference-verified resistive straps. The power, USB3 and NVMe support circuits, final pin dispositions, routing, impedance stack and assembly checks are incomplete.
+The native KiCad project currently contains three physically placed, 100-contact CM4 connectors, two reference-verified resistive straps and the USB3 SuperSpeed data path (receptacle, coupling, isolation links and ESD). The CC/USB2 filter/VBUS protection/power and NVMe support circuits, final pin dispositions, routing, impedance stack and assembly checks are incomplete.
 
 ## Reference audit
 
@@ -22,6 +22,12 @@ The PADS reference carrier has **four copper layers**. This establishes a plausi
 - Reference GPIO_VREF strapped to module VCC_3V3_S0 via 0 Ω, alternatives not assumed. Reference BOM ID C3 53 uses 10 kΩ to ground. CM4_PWR_TEST C3 92 is a real power-enable circuit, not an arbitrary ground strap or NC. Review its behavior, rails and module sequencing before capture. The six 5 V module contacts are not an unlimited input rail: verify aggregate connector current derating and measured load. JLC lists 300 mA contact rating; the vendor specification and real load govern. Route SSD power separately.
 - Initial mechanical connector positions obtained by a proper rotation of the vendor carrier connector pattern, not by eye. The standard KiCad footprint and PADS land shape differ in pad length and center spacing but share pitch and nominal outer extents. Confirm manufacturer recommended land pattern, stencil, mating height, pin 1 and exact stack before freezing footprints. The mechanical holes are preliminary.
 
+## Captured SuperSpeed data path
+
+Native `usb_data.py` defines the independently audited mapping from the Radxa reference carrier, connector-side net labels and actual component designators. Four 100 nF AC-coupling capacitors on TX, four 0 Ω RX links retained for EVT debug, and two four-channel ESD arrays at the receptacle. The USB sink-only interface has no source-power switch or connection from VBUS to the module input at this stage. Both USB2 orientations share connector-side DP/DM; CC1/CC2 and USB_VBUS_IN deliberately remain pending their actual protection/control circuit. SBU A8/B8 intentionally NC (no alternate-mode feature); ESD NC pads left unused until route-through review. Shield is tied to connector local ground per reference shell bond; independent enclosure contact/ESD return review still required. The reference PADS J15 pads E1–E6 are ground.
+
+The selected stock KiCad Molex footprint has all 24 signal pads and four shield tabs; exact pin mapping and data arrays checked in exported schematic netlist against PCB. This is still an **unrouted** placement; not an impedance or fabrication approval. The USB body/front plane is slightly recessed at the side of the preliminary board outline, so mechanical enclosure opening and plug depth must be checked before layout freeze.
+
 ## JLC candidate sourcing (not an approved purchase BOM)
 
 | Function | Manufacturer part | JLC code | Status |
@@ -29,7 +35,10 @@ The PADS reference carrier has **four copper layers**. This establishes a plausi
 | CM4 sockets ×3 | Hirose DF40C-100DS-0.4V(51) | [C597931](https://jlcpcb.com/partdetail/HRS_Hirose-DF40C_100DS_0_4V_51/C597931) | Exact reference BOM, 0.4 mm pitch; vendor [rating](https://www.hirose.com/en/product/p/CL0684-4033-4-51) −55…85°C (supplier listing −35…85°C). Price/stock not verified at assembly checkout. |
 | CC control | onsemi FUSB302MPX | [C442699](https://jlcpcb.com/partdetail/onsemi-Fusb302mpx/C442699) | Reference part; −40…85°C, candidate actual sink-only firmware/power circuit. Listed US PCBA 1+ $0.8606, 100+ $0.5056, not a mainland order quote. |
 | Low-profile M-key socket | LOTES APCI0079-P002A | [C841651](https://jlcpcb.com/partdetail/Lotes-APCI0079P002A/C841651) | H3.2 class for double-sided module. Candidate to replace tall H8.5 reference socket; verify drawing/clearance/temp/current. Listed US PCBA 1+ $0.5113, 100+ $0.3273, not a mainland order quote. |
-| USB-C 24-contact receptacle | XUNPU TYPEC-324G-ECP24 | [C5454923](https://jlcpcb.com/partdetail/XUNPU-TYPEC_324GECP24/C5454923) | −40…85°C, 5 A power, USB 3.1 listed; confirm high-speed characteristics, exact footprint and supply. |
+| USB-C 24-contact receptacle (captured candidate) | Molex 105450-0101 | [C134092](https://jlcpcb.com/partdetail/MOLEX-1054500101/C134092) | Exact stock footprint; [Molex specification](https://www.molex.com/en-us/products/part-detail/1054500101) 10 Gbps, right-angle, -40…105°C latest English product page; supplier/regional older rating -30…85°C, use conservative range until confirmed. Listed JLC intl 100+ $0.5356; not mainland quote or production approval. |
+| TX coupling ×4 | Murata GCM155R71C104KA40D | [C126523](https://jlcpcb.com/partdetail/137803-GCM155R71C104KA40D/C126523) | AEC-Q200 series, 100 nF 16 V X7R, 0402; reference nominal circuit value. Review capacitance tolerance, bias and SI. |
+| SS ESD ×2 | TI TPD4E02B04QDQARQ1 | [C1973193](https://jlcpcb.com/partdetail/TPD4E02B04QDQARQ1/C1973193) | [TI automotive](https://www.ti.com/product/TPD4E02B04-Q1), 0.25 pF typical, ±3.6 V working, 10 Gbps rated, -40…125°C, DQA-10. No actual eye or system ESD test yet. |
+| Alternative USB-C 24-contact receptacle | XUNPU TYPEC-324G-ECP24 | [C5454923](https://jlcpcb.com/partdetail/XUNPU-TYPEC_324GECP24/C5454923) | −40…85°C, 5 A power, USB 3.1 listed; confirm high-speed characteristics, exact footprint and supply. |
 | Backup USB-C candidate | G-Switch GT-USB-7056 | [C963222](https://jlcpcb.com/partdetail/GSwitch-GT_USB7056/C963222) | −40…85°C, 5 A, 24 contacts, USB3 listed; check form factor/throughput. |
 | GPIO reference link | UNI-ROYAL 0402WGF0000TCE | [C17168](https://jlcpcb.com/partdetail/0402WGF0000TCE/C17168) | 0 Ω candidate; validate current and assembly. |
 | BOM-ID strap | UNI-ROYAL 0402WGF1002TCE | [C25744](https://jlcpcb.com/partdetail/26487-0402WGF1002TCE/C25744) | 10 kΩ 1% candidate. |

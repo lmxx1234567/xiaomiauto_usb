@@ -6,6 +6,7 @@ Unresolved pins are deliberately not marked NC. Do not export for manufacture.
 import csv,uuid,json,sys
 from pathlib import Path
 import pcbnew
+from usb_data import PARTS, stock_symbol, pin_positions
 
 root=Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
@@ -37,7 +38,7 @@ def symbol(c,embedded=False):
     a.append('))')
     return '\n'.join(a)
 (root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n)\n')
-(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")))\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
     ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (20, 36)),
@@ -53,7 +54,7 @@ res_symbol=device_lib[res_start:res_end].replace('(symbol "R"','(symbol "Device:
 page=u()
 s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A2")',
    '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
-   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,')']
+   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,'\n'.join(stock_symbol(n) for n in sorted({part[1] for part in PARTS}-{"Device:R"})),')']
 centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
 symbol_ids={}
 for c,(cx,cy) in enumerate(centers,1):
@@ -90,6 +91,46 @@ for idx,(ref,value,lcsc,n1,n2,_) in enumerate(passive_parts):
         y0=cy+sign*3.81;y1=cy+sign*10.16
         s.append(f'(wire (pts (xy {cx:.2f} {y0:.2f}) (xy {cx:.2f} {y1:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
         s.append(f'(label {q(net)} (at {cx:.2f} {y1:.2f} 0) (effects (font (size 1 1)) (justify left bottom)) (uuid {u()}))')
+for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
+    pos=pin_positions(lib_id)
+    assert set(pos)==set(pins),(ref,set(pos)^set(pins))
+    sid=u();part_ids[ref]=sid
+    # Stock symbols describe the pin functions; MPN/package properties
+    # identify the intended purchasable parts. All unsupported circuits
+    # terminate at explicit labeled nets rather than invented connections.
+    if ref.startswith(("C","R")):
+        rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
+        justify="(justify left)"
+    elif ref=="J4":
+        rx,ry,vx,vy=cx,cy-31.75,cx,cy-29.21
+        justify=""
+    else:
+        rx,ry,vx,vy=cx,cy-17.78,cx,cy-15.24
+        justify=""
+    s.append(f'(symbol (lib_id "{lib_id}") (at {cx} {cy} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {sid})'
+        f'(property "Reference" "{ref}" (at {rx} {ry} 0) (effects (font (size 1.27 1.27)) {justify}))'
+        f'(property "Value" "{value}" (at {vx} {vy} 0) (effects (font (size 1 1)) {justify}))'
+        f'(property "Footprint" "{fp}" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+        f'(property "LCSC" "{lcsc}" (at {cx} {cy} 0) (effects (font (size 1 1)) (hide yes)))'
+        + ''.join(f'(pin "{i}" (uuid {u()}))' for i in pins)
+        + f'(instances (project "carrier" (path "/{page}" (reference "{ref}") (unit 1)))))')
+    visited={}
+    for pin,net in pins.items():
+        x,y,angle=pos[pin]; x,y=cx+x,cy-y
+        key=(x,y)
+        if key in visited:
+            assert visited[key]==net
+            continue
+        visited[key]=net
+        if net is None:
+            s.append(f'(no_connect (at {x:.2f} {y:.2f}) (uuid {u()}))')
+            continue
+        dx,dy={0:(-5.08,0),90:(0,5.08),180:(5.08,0),270:(0,-5.08)}[angle]
+        ex,ey=x+dx,y+dy
+        s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
+        orient=180 if dx<0 else 0
+        justify="right" if dx<0 else "left"
+        s.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {orient}) (effects (font (size 1 1)) (justify {justify} bottom)) (uuid {u()}))')
 s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 250 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
@@ -119,6 +160,20 @@ for ref,value,lcsc,n1,n2,(x,y) in passive_parts:
     f.SetFPID(pcbnew.LIB_ID('Resistor_SMD','R_0402_1005Metric'));f.SetReference(ref);f.SetValue(value)
     link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link);f.SetPosition(xy(x,y));board.Add(f)
     for p,net in [('1',n1),('2',n2)]:f.FindPadByNumber(p).SetNet(net_objs['/'+net])
+for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
+    library,name=fp.split(":")
+    f=pcbnew.FootprintLoad(f'/usr/share/kicad/footprints/{library}.pretty',name)
+    f.SetFPID(pcbnew.LIB_ID(library,name));f.SetReference(ref);f.SetValue(value)
+    link=pcbnew.KIID_PATH();link.push_back(pcbnew.KIID(part_ids[ref]));f.SetPath(link)
+    f.SetPosition(xy(x,y));f.SetOrientationDegrees(angle);board.Add(f)
+    assert {p.GetNumber() for p in f.Pads()}==set(pins),ref
+    for p in f.Pads():
+        net=pins[p.GetNumber()]
+        if net is None:continue
+        net='/'+net
+        if net not in net_objs:
+            net_objs[net]=pcbnew.NETINFO_ITEM(board,net);board.Add(net_objs[net])
+        p.SetNet(net_objs[net])
 # Module hole positions are a provisional mechanical screen from reference carrier.
 for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm')
