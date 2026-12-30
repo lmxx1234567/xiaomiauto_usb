@@ -34,6 +34,8 @@ Compare successive views separated by the measured finalization interval. Check 
 
 ## Connectivity, scheduling and NAS
 
+See the [local Wi-Fi onboarding design](wifi-onboarding.md) for the temporary setup AP and station handoff.
+
 Use a configured vehicle hotspot as a client. Evaluate a private tunnel such as Tailscale or an existing VPN and rsync over SSH with pinned host identity and a restricted receiver. Do not expose NAS administration, SMB or SSH to the internet. Store secrets outside the repository. Keep the uploader unprivileged and use SQLite for restart reconciliation. Throttle background reads, checksums and uploads on storage latency, thermal pressure or low power. Alert on prolonged backlog without logging filenames or location.
 
 Estimate transferable GB/day as measured end-to-end MB/s × usable connected seconds / 1000. Remove boot and connection time. At 5 MB/s a daily 2 GB requires 400 seconds. Two minutes deliver only 0.6 GB. Measure tunnel overhead, retransmissions and the monthly tethering allowance. Keep a metered budget and queue work across resets. Plan NAS capacity for the retention period plus independent snapshots. Validate restores before declaring a backup usable.
