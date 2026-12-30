@@ -355,8 +355,17 @@ backlog in a disposable physical run (#47, #53) before enabling it by default.
 Append `--priority-stage` together with `--parallel` for a separate matched
 benchmark. Candidate identities from the queue only determine scan order:
 unrecorded candidates first, already-staged/verified records later. Every
-candidate still undergoes complete media probing and content hashing in the
-same pinned immutable view. Do not enable this mode for a running baseline.
+candidate still undergoes complete inventory validation and content hashing in
+the same pinned immutable view. A scanner-local, bounded positive media-probe
+cache is used only for verified pinned views: a previous path and size merely
+select hash-first ordering, and a newly computed full SHA-256 and size must
+match before a successful duration result is reused. New/changed clips are
+probed normally. The exact profile, executable identity and current duration
+threshold remain part of the check. A failed mount identity check clears the cache. It is not persisted, is not an
+observation, and cannot advance a cursor, replace independent views or skip
+spool verification. Incomplete inventory still fails before hashes and
+unchanged media in a non-pinned fixture is never cached by the queue. Do not
+enable this mode for a running baseline.
 
 Each newly validated candidate is applied under the existing durability lock
 and any eligible pending spool is committed before scanning older candidates.
@@ -373,8 +382,12 @@ stages already committed. Restart without the option to revert to P1.
 Timing mode adds `first_stage_commit_*_ns` and retains
 `stage_commit_*_ns` as the last durable stage timestamp in a scan. They
 may precede late validation, even when a later error prevents cursor commit.
-Staged bytes count only committed payload. This experiment targets queue
-latency, not reduced total read work. The actual CM4 recording/restore,
+Staged bytes count only committed payload. `media_probe_reused` counts positive
+results reused after full current hashing; `source_hash_bytes` still counts
+all hashed source bytes. Reproduce a matched synthetic diagnostic with
+`python3 -m bench.media_probe`. The hosted storage test also checks two
+actual read-only exFAT views and an independent archive restore. This optimization targets repeated probe overhead and
+queue latency, not reduced total content-read work. The actual CM4 recording/restore,
 queue latency, sustainable goodput and thermal gates remain open.
 
 Run a local matched diagnostic with

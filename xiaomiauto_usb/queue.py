@@ -24,6 +24,7 @@ from .timing import MAX_EVENT_PROOFS, phase
 class Queue:
     def __init__(self, root):
         self.timing = None
+        self._media_probe_cache = None
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.spool = self.root / "spool"
@@ -103,12 +104,24 @@ class Queue:
         """
         ident(snapshot_id)
         pinned = view if isinstance(view,PinnedView) else None
-        if pinned is not None:
-            pinned.check()
-        view = Path(view)
         def check_pinned():
             if pinned is not None:
-                pinned.check()
+                try:
+                    pinned.check()
+                except SnapshotMountUnavailable:
+                    if self._media_probe_cache is not None:
+                        self._media_probe_cache.clear()
+                    raise
+        check_pinned()
+        view = Path(view)
+        # Reuse only successful probe results for full SHA-verified media in
+        # distinct, verified immutable views on the opt-in priority scanner.
+        cache = None
+        if _priority_stage and profile is not None and pinned is not None:
+            from .micam import MediaProbeCache
+            if self._media_probe_cache is None:
+                self._media_probe_cache = MediaProbeCache()
+            cache = self._media_probe_cache
         if reserve < 0:
             raise ValueError("negative reserve")
         if (view.resolve().is_relative_to(self.root.resolve()) or
@@ -135,6 +148,8 @@ class Queue:
                     with phase(timing, "discover"):
                         return discover(pinned if pinned is not None else view,profile)
                 except SnapshotMountUnavailable:
+                    if cache is not None:
+                        cache.clear()
                     raise
                 except (ValueError,OSError):
                     unknown_layout = True
@@ -150,7 +165,9 @@ class Queue:
                     continue
                 try:
                     if profile is not None:
-                        if timing is None:
+                        if cache is not None:
+                            body,obj = event_manifest(folder,profile,timing=timing,_probe_cache=cache)
+                        elif timing is None:
                             body,obj = event_manifest(folder,profile)
                         else:
                             body,obj = event_manifest(folder,profile,timing=timing)
@@ -161,6 +178,8 @@ class Queue:
                         if obj["event"] != folder.name:
                             raise ValueError("event directory mismatch")
                 except SnapshotMountUnavailable:
+                    if cache is not None:
+                        cache.clear()
                     raise
                 except (ValueError,OSError):
                     check_pinned()

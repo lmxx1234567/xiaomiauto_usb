@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from xiaomiauto_usb.micam import probe_duration
-from xiaomiauto_usb.snapshot_mount import PinnedView, SnapshotMountUnavailable
+from xiaomiauto_usb.snapshot_mount import PinnedView, SnapshotMountUnavailable, mount_identity
 
 
 @unittest.skipUnless(sys.platform=="linux","Linux descriptor path proof")
@@ -37,6 +37,40 @@ class TestPinnedSnapshot(unittest.TestCase):
                 pinned.fd=None
                 with self.assertRaises(SnapshotMountUnavailable):
                     Path(pinned)
+            finally:
+                os.close(fd)
+
+    def test_mount_identity_rejects_nested_mount_ids_not_unrelated_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            view=root/"view"
+            view.mkdir()
+            image=root/"image"
+            image.touch()
+            fd=os.open(view,os.O_RDONLY|os.O_DIRECTORY)
+            try:
+                dev=os.fstat(fd).st_dev
+                device=f"{os.major(dev)}:{os.minor(dev)}"
+                fdinfo=root/"fdinfo"
+                fdinfo.mkdir()
+                (fdinfo/str(fd)).write_text("mnt_id: 20\n")
+                sysfs=root/"sys"
+                (sysfs/device/"loop").mkdir(parents=True)
+                (sysfs/device/"loop/backing_file").write_text(str(image)+"\n")
+                (sysfs/device/"ro").write_text("1\n")
+                mountinfo=root/"mountinfo"
+                selected=f"20 10 {device} / {view} ro - exfat loop0 ro\n"
+                sibling=f"21 10 {device} / {root/'view-other'} ro - exfat loop1 ro\n"
+                def check():
+                    return mount_identity(view,image,fd,mountinfo=mountinfo,
+                                          fdinfo=fdinfo,sysfs=sysfs)
+                mountinfo.write_text(selected+sibling)
+                self.assertEqual(check(),("20",device))
+                for child in (device,"0:99"):
+                    mountinfo.write_text(selected+sibling+
+                        f"22 20 {child} / {view/'nested'} ro - exfat loop2 ro\n")
+                    with self.assertRaises(SnapshotMountUnavailable):
+                        check()
             finally:
                 os.close(fd)
 
