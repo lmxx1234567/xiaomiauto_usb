@@ -34,7 +34,7 @@ Compare successive views separated by the measured finalization interval. Check 
 
 ## Connectivity, scheduling and NAS
 
-See the [local Wi-Fi onboarding design](wifi-onboarding.md) for the temporary setup AP and station handoff.
+See the [local Wi-Fi onboarding design](wifi-onboarding.md) for the temporary setup AP and station handoff, and [paired binary transport](paired-transport.md) for the optional tailnet/trusted-LAN path.
 
 Use a configured vehicle hotspot as a client. Evaluate a private tunnel such as Tailscale or an existing VPN and rsync over SSH with pinned host identity and a restricted receiver. Do not expose NAS administration, SMB or SSH to the internet. Store secrets outside the repository. Keep the uploader unprivileged and use SQLite for restart reconciliation. Throttle background reads, checksums and uploads on storage latency, thermal pressure or low power. Alert on prolonged backlog without logging filenames or location.
 
