@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="725" viewBox="0 0 1100 725" role="img" aria-labelledby="title desc">
   <title id="title">Double-sided compact carrier allocation</title>
-  <desc id="desc">Top and bottom projected views share board coordinates, showing SSD underneath CM4. Proposed 116 by 66 by 25 mm enclosure with nominal vertical allocations, not an actual PCB or fit validation.</desc>
+  <desc id="desc">Top and bottom projected views share board coordinates, showing SSD underneath CM4. Proposed 116 by 66 by 20 mm enclosure with nominal vertical allocations, not an actual PCB or fit validation.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#52606d"/>
@@ -28,7 +28,7 @@
   </defs>
   <rect width="1100" height="725" fill="#f6f8fa"/>
   <text x="42" y="37" font-size="24" font-weight="600">Compact carrier • double-sided allocation</text>
-  <text x="42" y="62" font-size="14" fill="#52606d">116 × 66 × 25 mm target body / 191.4 cm³ / not PCB artwork or verified fit</text>
+  <text x="42" y="62" font-size="14" fill="#52606d">116 × 66 × 20 mm target body / 153.1 cm³ / not PCB artwork or verified fit</text>
   <text x="290" y="94" class="label">TOP — fixed structural / thermal side</text>
   <text x="820" y="94" class="label">BOTTOM — removable service side (XY projection)</text>
   <g transform="translate(70 116)">
@@ -70,46 +70,56 @@
     <text x="489" y="120" class="size" transform="rotate(-90 489 120)">66 mm body / 60 mm carrier</text>
     <text x="220" y="280" class="size">Dashed circles: illustrative radius 3.5 mm projected mount keep-out</text>
   </g>
-  <text x="42" y="435" font-size="19" font-weight="600">Z-stack budget • 25 mm target</text>
+  <text x="42" y="435" font-size="19" font-weight="600">Direct-shell Z-stack budget • 20 mm target</text>
   <text x="42" y="457" font-size="12">Local stacks are ceilings; actual socket, mated connector, thermal interfaces, screws and reservoir need CAD.</text>
-  <!-- Section is schematic height scale = 6px/mm. -->
+  <!-- Schematic vertical scale 7.5 px/mm; horizontal position illustrative. -->
   <g transform="translate(72 480)">
-    <rect x="0" y="0" width="520" height="10.8" fill="#546c7c"/>
-    <rect x="0" y="10.8" width="520" height="10.8" fill="#eef2f4" stroke="#b8c3ca"/>
-    <rect x="16" y="10.8" width="300" height="10.8" fill="#9cafb0" stroke="#546c7c"/>
-    <rect x="10" y="10.8" width="6" height="121.2" fill="#546c7c"/>
-    <rect x="504" y="10.8" width="6" height="121.2" fill="#546c7c"/>
-    <rect x="16" y="21.6" width="300" height="72" rx="5" fill="#d6e8d8" stroke="#5c8f67"/>
-    <text x="166" y="50" class="label">SoM + heat path</text>
-    <text x="166" y="69" class="size">12 mm top ceiling</text>
-    <rect x="360" y="10.8" width="138" height="14" rx="3" fill="#fff0d8" stroke="#c88c31"/>
-    <text x="429" y="21" font-size="10" text-anchor="middle">OLED fixed to shell</text>
-    <path d="M 375 25 v 9 l -26 14 v 45" stroke="#c88c31" stroke-width="3" fill="none"/>
-    <text x="410" y="46" class="size">FPC (fixed side)</text>
-    <rect x="0" y="93.6" width="398" height="9.6" fill="#456e5e"/>
-    <rect x="398" y="93.6" width="106" height="9.6" fill="none" stroke="#456e5e" stroke-dasharray="4 3"/>
-    <rect x="16" y="103.2" width="350" height="28.8" rx="4" fill="#deebfb" stroke="#6997c3"/>
-    <text x="190" y="122" class="size">SSD + socket / thermal path • 4.8 mm ceiling</text>
-    <rect x="398" y="68" width="106" height="64" rx="4" fill="#f2e4ef" stroke="#a979a0" stroke-dasharray="4 3"/>
-    <text x="451" y="89" class="size">Protected</text>
-    <text x="451" y="103" class="size">reserve module</text>
-    <text x="451" y="118" font-size="10" text-anchor="middle">Notch option*</text>
-    <rect x="0" y="132" width="520" height="7.2" fill="#eef2f4" stroke="#b8c3ca"/>
-    <rect x="0" y="139.2" width="520" height="10.8" rx="4" fill="#b4c2cd" stroke="#52606d" stroke-dasharray="5 3"/>
+    <rect x="0" y="0" width="520" height="13.5" fill="#546c7c"/>
+    <rect x="10" y="13.5" width="6" height="123" fill="#546c7c"/>
+    <rect x="504" y="13.5" width="6" height="123" fill="#546c7c"/>
+    <!-- Carrier top at y58.5. SoM bottom 1.5 mm above it, PCB 1.2 mm, SoC 1.1 mm. -->
+    <rect x="30" y="47.25" width="38" height="11.25" rx="2" fill="#607884"/>
+    <rect x="277" y="47.25" width="38" height="11.25" rx="2" fill="#607884"/>
+    <rect x="24" y="38.25" width="300" height="9" fill="#7fa383" stroke="#5c8f67"/>
+    <rect x="95" y="30" width="122" height="8.25" fill="#d6e8d8" stroke="#5c8f67"/>
+    <rect x="244" y="25.5" width="38" height="12.75" fill="#d6e8d8" stroke="#5c8f67"/>
+    <!-- 1.4 mm local integral boss and 0.8 mm compressed pad. -->
+    <rect x="98" y="13.5" width="116" height="10.5" fill="#546c7c"/>
+    <rect x="98" y="24" width="116" height="6" fill="#9cafb0" stroke="#546c7c"/>
+    <text x="156" y="22" font-size="10" fill="white" text-anchor="middle">Shell boss</text>
+    <text x="156" y="37" font-size="10" text-anchor="middle">RK3576</text>
+    <text x="171" y="56" font-size="11" text-anchor="middle">1.5 mm B2B gap</text>
+    <rect x="360" y="13.5" width="138" height="14" rx="3" fill="#fff0d8" stroke="#c88c31"/>
+    <text x="429" y="24" font-size="10" text-anchor="middle">OLED fixed to shell</text>
+    <path d="M 375 27.5 v 7 l -26 10 v 14" stroke="#c88c31" stroke-width="3" fill="none"/>
+    <text x="335" y="31" class="size">FPC</text>
+    <rect x="0" y="58.5" width="398" height="12" fill="#456e5e"/>
+    <rect x="398" y="58.5" width="106" height="12" fill="none" stroke="#456e5e" stroke-dasharray="4 3"/>
+    <rect x="16" y="70.5" width="350" height="36" rx="4" fill="#deebfb" stroke="#6997c3"/>
+    <text x="190" y="91" class="size">SSD + socket / separate spreader • 4.8 mm budget</text>
+    <rect x="16" y="106.5" width="350" height="21" rx="3" fill="#e7ebed" stroke="#9daab2" stroke-dasharray="4 3"/>
+    <text x="190" y="120" class="size">2.8 mm shared contingency (location illustrative)</text>
+    <rect x="398" y="41" width="106" height="86.5" rx="4" fill="#f2e4ef" stroke="#a979a0" stroke-dasharray="4 3"/>
+    <text x="451" y="76" class="size">Protected</text>
+    <text x="451" y="91" class="size">reserve bay</text>
+    <text x="451" y="106" font-size="10" text-anchor="middle">Notch option*</text>
+    <rect x="0" y="127.5" width="520" height="9" fill="#eef2f4" stroke="#b8c3ca"/>
+    <rect x="0" y="136.5" width="520" height="13.5" rx="4" fill="#b4c2cd" stroke="#52606d" stroke-dasharray="5 3"/>
     <path d="M 272 150 v 22" stroke="#52606d" stroke-width="1.8" marker-end="url(#arrow)"/>
     <text x="272" y="189" class="label">Independent service cover</text>
     <line x1="-18" x2="-18" y1="0" y2="150" class="dim"/>
-    <text x="-32" y="75" class="size" transform="rotate(-90 -32 75)">25 mm</text>
-    <text x="540" y="9" font-size="12">Fixed upper housing 1.8</text>
-    <text x="540" y="23" font-size="12">Pad / clearance 1.8</text>
-    <text x="540" y="53" font-size="12">Top stack ≤12.0</text>
-    <text x="540" y="101" font-size="12">Carrier 1.6</text>
-    <text x="540" y="122" font-size="12">Bottom stack ≤4.8</text>
-    <text x="540" y="138" font-size="12">Lower clearance 1.2</text>
-    <text x="540" y="151" font-size="12">Removable cover 1.8</text>
-    <text x="760" y="58" font-size="13" font-weight="600">Fixed thermal stack</text>
-    <text x="760" y="79" font-size="12">No routine upper-side removal.</text>
-    <text x="760" y="96" font-size="12">SSD and reserve separately removable.</text>
+    <text x="-32" y="75" class="size" transform="rotate(-90 -32 75)">20 mm</text>
+    <text x="540" y="10" font-size="12">Fixed upper housing 1.8</text>
+    <text x="540" y="35" font-size="12">Upper envelope 6.0</text>
+    <text x="540" y="67" font-size="12">Carrier 1.6</text>
+    <text x="540" y="90" font-size="12">Bottom stack 4.8</text>
+    <text x="540" y="120" font-size="12">Shared margin 2.8</text>
+    <text x="540" y="136" font-size="12">Lower clearance 1.2</text>
+    <text x="540" y="150" font-size="12">Removable cover 1.8</text>
+    <text x="760" y="42" font-size="13" font-weight="600">Fixed shell = spreader</text>
+    <text x="760" y="64" font-size="12">SoC top nominal 3.8 mm</text>
+    <text x="760" y="81" font-size="12">Tall modeled part 4.4 mm</text>
+    <text x="760" y="98" font-size="12">Boss/pad dimensions conditional.</text>
   </g>
-  <text x="42" y="704" font-size="12" fill="#52606d">* Notch/bay and OLED stack are conditional. No hot swap; exact reserve and installed cable envelope not allocated.</text>
+  <text x="42" y="704" font-size="12" fill="#52606d">* 18 mm stretch or 22–25 mm contingency after verified reserve/thermal fit. No hot swap; installed cable envelope excluded.</text>
 </svg>
