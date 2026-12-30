@@ -109,6 +109,8 @@ jobs:
           sudo dpkg -i dist/*.deb
       - name: Verify Btrfs and exFAT on disposable loop files
         run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT bash scripts/ci_storage.sh
+      - name: Verify pinned media mount identity in a disposable private mount namespace
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT unshare --mount --propagation private -- env PYTHONPATH="$PWD" python3 -m scripts.ci_media_mount
       - name: Verify actual NAS ENOSPC and resume on disposable bounded tmpfs
         run: |
           root=$(mktemp -d /tmp/xiaomiauto-ci-nas-full.XXXXXXXX)

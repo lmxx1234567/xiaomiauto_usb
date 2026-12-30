@@ -63,3 +63,29 @@ unified appliance-wide traffic accounting across SSD replacement. A
 production adapter must prevent stale work after a selection change, retain
 the quota and credential state across replacement, and reconcile queue/view
 state before declaring readiness. These gates remain open.
+
+
+## Linux pinned-mount reference
+
+The separate `sim/media_mount.py` read-only fence checks an exact mounted
+root, filesystem/device and commissioning marker supplied by an independently
+verified local adapter. It pins the directory descriptor and Linux mount ID,
+opens relative components with no symlink following, requires regular
+single-link files on the same mount, and rechecks both the original pinned
+mount and the current mountpoint before and after access. An ordinary
+directory, nested bind mount (even on the same filesystem device), missing
+mount, replaced path, changed marker, symlink or hardlink is not a successful
+read. This does not itself prove physical SSD identity.
+
+The hosted storage workflow uses an isolated private mount namespace and
+two fresh tmpfs filesystems, never a block device. It deliberately detaches
+the first disposable mount while a file descriptor is open and mounts a
+second at the same path with a cloned marker. The pinned descriptor still
+references A's original bytes, while the context must reject successful
+return and the old mount expectation; a fresh independently selected B
+expectation can read only B. The negative controls include the same-device
+nested bind mount and a non-mount path. This establishes a local kernel
+mechanism, not physical media qualification. The production scanner,
+process-bound probes, queue/receipt reconciliation and cleanup still need
+a generation/mount fence across the actual durable commit; the fixture
+does not alter an existing gadget or receiver.
