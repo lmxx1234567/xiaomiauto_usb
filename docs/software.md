@@ -410,3 +410,6 @@ the existing request timeout and tick budget), so this
 is not a production policy/thermal or vehicle qualification. Full SHA-256
 restore, interruption, quota and pinning tests remain required before any
 future default change.
+
+For native-language component profiling, see the [native file/frame benchmark](../bench/native_io/README.md).
+It excludes transport and durability operations; the results cannot qualify the native data plane or change the default sender.
