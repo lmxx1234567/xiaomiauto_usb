@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 
 MAX_LOG_BYTES = 32 * 1024 * 1024
@@ -15,7 +16,7 @@ _RESULTS = frozenset((
     "invalid_receipt", "invalid_offset", "offset_changed", "source_changed",
     "snapshot_mount_unavailable", "snapshot_publish_incomplete",
     "snapshot_release_incomplete", "budget_empty", "policy_unknown",
-    "hold_budget_changed", "unknown_payload_budget",
+    "hold_budget_changed", "unknown_payload_budget", "capture_deferred",
 )) | frozenset(prefix + name for prefix in ("hold_", "unknown_") for name in (
     "power", "snapshot_safe", "recording_headroom", "thermal_headroom",
     "hotspot", "internet", "nas", "quota",
@@ -83,6 +84,7 @@ class TimingLog:
         if any(destination.is_relative_to(Path(root).resolve()) for root in excluded):
             raise ValueError("timing log must be outside queue/inbox/receiver")
         self.fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        self._lock = threading.RLock()
         self.max_bytes = max_bytes
         self.written = 0
 
@@ -90,6 +92,10 @@ class TimingLog:
         return TickTiming(tick) if self.fd is not None else None
 
     def finish(self, timing, result):
+        with self._lock:
+            self._finish(timing, result)
+
+    def _finish(self, timing, result):
         if self.fd is None or timing is None:
             return
         try:
@@ -116,9 +122,10 @@ class TimingLog:
             pass
 
     def close(self):
-        fd, self.fd = self.fd, None
-        if fd is not None:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
+        with self._lock:
+            fd, self.fd = self.fd, None
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass

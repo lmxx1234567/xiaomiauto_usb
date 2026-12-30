@@ -92,7 +92,7 @@ class Queue:
         self.db.commit()
 
     def observe(self, view, snapshot_id, *, reserve=0, profile=None,
-                _bench_before_apply=None):
+                _bench_before_apply=None, _scan_ready=None, _scan_check=None):
         """Observe immutable synthetic or explicitly profiled candidate views.
         Two different identifiers with identical validated manifests are required.
         Candidate layout is experimental and never automatically selected.
@@ -141,20 +141,26 @@ class Queue:
                     continue
                 yield folder,body,obj
 
-        # Experimental fixture-only benchmark entry point. No database reads
-        # or writes, recovery, copy, or source modification during pure scan.
-        # The normal daemon never supplies this callback and scans under lock.
+        # Opt-in prepared observation: pure immutable-view validation outside
+        # the metadata lock. Recovery, stage, and all database operations stay
+        # inside the original lock; the caller pins the view until commit.
         prepared = None
         if _bench_before_apply is not None:
             prepared = []
             manifest_bytes = 0
             with phase(timing, "bench_pure_scan"):
+                if _scan_check is not None:
+                    _scan_check()
                 for entry in scan():
+                    if _scan_check is not None:
+                        _scan_check()
                     if entry is not None:
                         manifest_bytes += len(entry[1])
                     if len(prepared) >= 256 or manifest_bytes > 16*1024*1024:
                         raise ValueError("bench scan exceeds bounded result size")
                     prepared.append(entry)
+            if _scan_ready is not None:
+                _scan_ready()
         with self.locked("observe"):
             if _bench_before_apply is not None:
                 _bench_before_apply()

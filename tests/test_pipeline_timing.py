@@ -58,7 +58,7 @@ class TestPipelineTiming(unittest.TestCase):
         sig.write_text(json.dumps(dict.fromkeys(SIGNALS,True)|{"observed_at_unix":time.time()}))
         return root,inbox,sig
 
-    def cli(self, name, *, timed):
+    def cli(self, name, *, timed, parallel=False):
         root,inbox,sig=self.lab(name)
         args=[sys.executable,"-P","-m","mvp.daemon","--queue",str(root/"queue"),
               "--inbox",str(inbox),"--snapshot-kind","fixture","--signals",str(sig),
@@ -66,6 +66,7 @@ class TestPipelineTiming(unittest.TestCase):
               "--quota","10000000","--reserve","0","--poll",".001","--iterations","2"]
         path=root/"timing.jsonl"
         if timed: args+=["--timing-log",str(path)]
+        if parallel: args+=["--parallel","--poll",".02","--iterations","120"]
         p=subprocess.run(args,cwd=self.root,env=os.environ|{"PYTHONPATH":str(self.repo)},
                          capture_output=True,text=True,check=True,timeout=30)
         q=Queue(root/"queue")
@@ -115,6 +116,15 @@ class TestPipelineTiming(unittest.TestCase):
         self.assertLessEqual(second["stage_commit_mono_ns"],second["cursor_commit_mono_ns"])
         self.assertLessEqual(second["cursor_commit_mono_ns"],second["receipt_commit_mono_ns"])
         self.assertLessEqual(second["receipt_commit_mono_ns"],second["end_mono_ns"])
+
+    def test_parallel_actual_cli_and_timing_roles(self):
+        output,err,path,usage,body=self.cli("parallel",timed=True,parallel=True)
+        self.assertEqual(err,"")
+        rows=[json.loads(line) for line in path.read_text().splitlines()]
+        self.assertEqual({row["role"] for row in rows},{"scanner","uploader"})
+        self.assertEqual(sum(row["counters"].get("staged_payload_bytes",0) for row in rows),self.payload)
+        self.assertEqual(sum(row["counters"].get("verified_receipt_payload_bytes",0) for row in rows),self.payload)
+        self.assertEqual({json.loads(line)["role"] for line in output.splitlines()},{"scanner","uploader"})
 
     def test_write_failure_disables_only_metrics_not_queue(self):
         root,inbox,sig=self.lab("write-fault")

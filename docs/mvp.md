@@ -307,3 +307,26 @@ sequence is included only for a chosen snapshot.
 Use matched timed versus untimed synthetic runs to check diagnostic overhead.
 This instrumentation is not a physical latency pass, a guarantee of
 network duty or a reason to change a running baseline. Related #47/#53.
+
+### Opt-in continuous P1 scheduler
+
+For disposable bench runs, append `--parallel` to the existing daemon command.
+The default remains the serial scheduler; remove the option and restart to
+revert. One scanner owns its own SQLite connection, pinned immutable view and
+cursor. One uploader owns the transport, interface meter and quota accounting.
+The scanner prepares a bounded result (256 entries / 16 MiB of manifest
+bytes) off the metadata lock, then gives stage publication priority over new
+network frames; an already-issued bounded request may finish. All durable
+copy/verification/fsync/rename/receipt operations retain the original locks.
+Signal loss, unavailable views and failed stage operations never acknowledge
+an unprocessed snapshot. A failed scanner stops the parallel daemon and leaves
+recovery to the next start. Do not run two daemon owners on one queue.
+
+With `--timing-log`, JSONL rows contain a `role` of `scanner` or `uploader`;
+tick counters are independent per role, so sum phase durations separately
+and use wall timestamps for overlap. The normal serial format is unchanged.
+Finite `--iterations` limits ticks independently for each role and is for
+diagnostics, not an automatic backlog drain; inspect verified receipts and
+pending events separately. The option is not vehicle-qualified; verify actual
+recording, complete restored SHA inventories, queue latency, throughput and
+backlog in a disposable physical run (#47, #53) before enabling it by default.

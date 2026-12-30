@@ -11,6 +11,7 @@ import json
 import re
 import signal
 import time
+import threading
 from pathlib import Path
 
 from .manifest import MAX_CHUNK
@@ -18,7 +19,7 @@ from .micam import Profile
 from .policy import decide
 from .session import ReusableSession
 from .queue import Queue, local_transport, ssh_transport
-from .worker import iteration
+from .worker import capture_allowed, iteration
 from .snapshot_mount import SnapshotMountUnavailable, verified_view
 from .timing import TimingLog, phase
 
@@ -123,9 +124,15 @@ class Inbox:
         yield None
 
 
-def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None):
+def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,reuse_ssh=False,large_chunks=False,timing_log=None,parallel=False,capture_signals=None):
     if poll <= 0 or iterations < 0 or quota < 0 or reserve < 0:
         raise ValueError("invalid service limits")
+    if parallel:
+        if capture_signals is None:
+            raise ValueError("parallel capture requires an independent signals provider")
+        return run_parallel(queue,inbox,signals,capture_signals,connect,profile=profile,
+                            quota=quota,reserve=reserve,poll=poll,iterations=iterations,
+                            reuse_ssh=reuse_ssh,large_chunks=large_chunks,timing_log=timing_log)
     session = ReusableSession(connect) if reuse_ssh else None
     if session is not None:
         connect = session
@@ -194,6 +201,169 @@ def run(queue,inbox,signals,connect,*,profile,quota,reserve,poll=5,iterations=0,
                 session.close()
 
 
+class CaptureDeferred(Exception):
+    """The capture gate closed; leave the current snapshot unacknowledged."""
+
+
+def run_parallel(queue,inbox,signals,capture_signals,connect,*,profile,quota,reserve,
+                 poll,iterations,reuse_ssh,large_chunks,timing_log):
+    """Opt-in P1: one scanner, one uploader, same existing durability locks.
+
+    Scanner owns its SQLite connection, pinned view and cursor. Uploader owns
+    transport and metering. No shared transaction or mutable scan result.
+    Stage priority prevents further network frames while a validated view
+    awaits the metadata lock. An in-flight bounded request may finish.
+    """
+    stop=threading.Event()
+    stage=threading.Event()
+    provider_ready=threading.Event()
+    wake=threading.Event()
+    failures=[]
+    output_lock=threading.Lock()
+    session=ReusableSession(connect) if reuse_ssh else None
+    if session is not None:
+        connect=session
+
+    def report(role,worker,result):
+        timing,worker.timing=worker.timing,None
+        if timing_log is not None:
+            timing_log.finish(timing,result)
+        with output_lock:
+            print(json.dumps(dict(result,role=role),separators=(",",":")),flush=True)
+
+    def begin(role,worker,i):
+        worker.timing=timing_log.begin(i+1) if timing_log is not None else None
+        if worker.timing is not None:
+            worker.timing.fields["role"]=role
+
+    def scan():
+        scanner=None
+        try:
+            scanner=Queue(queue.root)
+            source=Inbox(scanner,inbox.root,kind=inbox.kind,verify=inbox.verify)
+            i=0
+
+            def check():
+                if stop.is_set() or not capture_allowed(capture_signals()):
+                    raise CaptureDeferred()
+
+            def prioritize():
+                check()
+                stage.set()
+
+            while not stop.is_set() and (iterations==0 or i<iterations):
+                result={"capture":None,"transfer":"idle"}
+                consumed=False
+                begin("scanner",scanner,i)
+                try:
+                    check()
+                    provider_ready.clear()
+                    with phase(scanner.timing,"capture_window"), source.next() as snapshot:
+                        provider_ready.set()
+                        wake.set()
+                        if snapshot is not None:
+                            path,ident=snapshot
+                            with phase(scanner.timing,"observe"):
+                                result["capture"]=scanner.observe(
+                                    path,ident,reserve=reserve,profile=profile,
+                                    _bench_before_apply=check,_scan_ready=prioritize,
+                                    _scan_check=check)
+                            consumed=True
+                except CaptureDeferred:
+                    provider_ready.clear()
+                    result["transfer"]="capture_deferred"
+                except SnapshotMountUnavailable as exc:
+                    provider_ready.clear()
+                    reason=str(exc)
+                    if reason not in ("snapshot_publish_incomplete","snapshot_release_incomplete"):
+                        reason="snapshot_mount_unavailable"
+                    with scanner.locked("error"):
+                        scanner._set("warning",reason)
+                        scanner._set("snapshot_provider",reason)
+                        scanner.db.commit()
+                    result["transfer"]=reason
+                except BaseException:
+                    stop.set()
+                    result["transfer"]="adapter_error"
+                    raise
+                finally:
+                    stage.clear()
+                    wake.set()
+                    report("scanner",scanner,result)
+                i+=1
+                if not consumed:
+                    stop.wait(poll)
+        except BaseException as exc:
+            failures.append(exc)
+            stop.set()
+            wake.set()
+        finally:
+            stage.clear()
+            if scanner is not None:
+                scanner.db.close()
+
+    def permitted():
+        if stop.is_set() or stage.is_set() or not provider_ready.is_set():
+            return {}
+        return signals()
+
+    with (queue.root/".daemon.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        thread=threading.Thread(target=scan,name="snapshot-scanner")
+        thread.start()
+        try:
+            i=0
+            while not stop.is_set() and (iterations==0 or i<iterations):
+                if stage.is_set():
+                    wake.wait(min(poll,0.1))
+                    wake.clear()
+                    continue
+                begin("uploader",queue,i)
+                result=None
+                try:
+                    try:
+                        result=iteration(queue,permitted,lambda:contextlib.nullcontext(None),connect,
+                                         quota=quota,reserve=reserve,max_chunks=16,profile=profile,
+                                         large_chunks=large_chunks)
+                    except (OSError,ValueError):
+                        with queue.locked("error"):
+                            queue._set("warning","adapter_error")
+                            queue.db.commit()
+                        result={"capture":None,"transfer":"adapter_error"}
+                    if session is not None:
+                        keep=False
+                        if result["transfer"]=="partial":
+                            try:
+                                keep=bool(decide(permitted(),16*MAX_CHUNK).bytes)
+                            except (OSError,ValueError):
+                                pass
+                        if not keep:
+                            with phase(queue.timing,"transport_close"):
+                                session.close()
+                finally:
+                    if result is None:
+                        result={"capture":None,"transfer":"adapter_error"}
+                    report("uploader",queue,result)
+                i+=1
+                if result["transfer"] not in ("partial","verified"):
+                    wake.wait(poll)
+                    wake.clear()
+            # Finite diagnostic runs give both roles their bounded ticks.
+            if iterations and not stop.is_set():
+                thread.join()
+        finally:
+            stop.set()
+            wake.set()
+            try:
+                if session is not None:
+                    session.close()
+            finally:
+                # Never release ownership while a pinned view or worker is live.
+                thread.join()
+        if failures:
+            raise RuntimeError("parallel scanner failed") from None
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--queue",required=True)
@@ -208,6 +378,8 @@ def main():
     p.add_argument("--iterations",type=int,default=0)
     p.add_argument("--large-chunks",action="store_true",
                    help="bench opt-in: negotiate 1 MiB chunks, same 4 MiB tick")
+    p.add_argument("--parallel",action="store_true",
+                   help="bench opt-in: overlap immutable scan and bounded upload ticks")
     p.add_argument("--timing-log",type=Path,
                    help="bench opt-in: new private bounded aggregate JSONL timing log")
     p.add_argument("--meter-ledger",type=Path)
@@ -239,6 +411,7 @@ def main():
     queue=Queue(a.queue)
     inbox=Inbox(queue,a.inbox,kind=a.snapshot_kind)
     signals=SignalFile(a.signals,a.max_age)
+    capture_signals=signals
     ledger=None
     if a.meter_ledger is not None:
         from .interface_meter import Ledger,MeteredSignals
@@ -249,7 +422,8 @@ def main():
     try:
         run(queue,inbox,signals,connect,profile=Profile.load(a.candidate_profile),
             quota=a.quota,reserve=a.reserve,poll=a.poll,iterations=a.iterations,reuse_ssh=bool(a.ssh),
-            large_chunks=a.large_chunks,timing_log=timing_log)
+            large_chunks=a.large_chunks,timing_log=timing_log,parallel=a.parallel,
+            capture_signals=capture_signals)
     finally:
         if timing_log is not None:
             timing_log.close()
