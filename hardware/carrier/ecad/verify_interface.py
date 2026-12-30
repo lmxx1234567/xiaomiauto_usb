@@ -4,7 +4,8 @@ import pcbnew
 from usb_data import PARTS as USB_PARTS
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, BARE
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS
+from vbus_data import PARTS as VBUS_PARTS
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS
 root=pathlib.Path(__file__).resolve().parent
 rows=list(csv.DictReader((root/'cm4-contacts.csv').open()))
 assert len(rows)==300 and len({(r['connector'],r['physical_pin']) for r in rows})==300
@@ -140,7 +141,48 @@ with tempfile.TemporaryDirectory() as tmp:
         assert nets[ref,pin]=="/"+net,(ref,pin)
     for pin in (77,79,81,83,85,87):
         assert nets["J1",str(pin)]=="/+5V_INPUT"
-    assert {k for k,n in nets.items() if n=="/USB_VBUS_IN"}=={("J4",p) for p in ("A4","A9","B4","B9")}
+    assert {k for k,n in nets.items() if n=="/USB_VBUS_IN"}=={("J4",p) for p in ("A4","A9","B4","B9")}|{("U5",p) for p in ("B3","C2","C3")}|{("C28","1")}
+    # Exact TI YZ0012 pinout and sense-only boundary. VBUS cannot directly
+    # reach any appliance rail, VCONN pin, or CM4 contact.
+    expected={
+        "/USB_VBUS_OVP_OUT":{("U5","A2"),("U5","A3"),("U5","B2"),("C29","1"),("R31","1")},
+        "/USB_VBUS_LDO_UNUSED":{("U5","B1"),("C30","1")},
+        "/USB_VBUS_SENSE_PROTECTED":{("R31","2"),("U1","2"),("R26","1"),("R27","1"),("R29","1")},
+        "/USB_VBUS_UV_SENSE":{("R27","2"),("R28","1"),("C32","1"),("U6","3")},
+        "/USB_VBUS_OV_SENSE":{("R29","2"),("R30","1"),("C33","1"),("U6","4")},
+        "/USB2_OTG0_VBUSDET":{("U6","1"),("U6","6"),("J3","98")},
+        "/VCONN_NO_SOURCE_REVIEW":{("U1","12"),("U1","13")},
+    }
+    for name,endpoints in expected.items():
+        assert {k for k,n in nets.items() if n==name}==endpoints,name
+    for pin in ("A1","A4","B4","C1","C4"):
+        assert nets["U5",pin]=="/GND"
+    assert nets["U6","5"]=="/VCC_3V3_S0" and nets["U6","2"]=="/GND"
+    for ref in ("C28","C29","C30","C31","C32","C33","R26","R28","R30"):
+        assert nets[ref,"2"]=="/GND"
+    mm=pcbnew.FromMM
+    f=board.FindFootprintByReference("U5")
+    for y,row in zip((-.4,0,.4),"ABC"):
+        for i,x in enumerate((-.6,-.2,.2,.6),1):
+            pad=f.FindPadByNumber(f"{row}{i}")
+            assert pad.GetPosition()-f.GetPosition()==pcbnew.VECTOR2I(mm(x),mm(y))
+            assert pad.GetSize()==pcbnew.VECTOR2I(mm(.225),mm(.225))
+    paste=[p for p in f.Pads() if not p.GetNumber()]
+    assert len(paste)==12 and all(p.GetSize()==pcbnew.VECTOR2I(mm(.25),mm(.25)) for p in paste)
+    assert all(p.IsOnLayer(pcbnew.F_Paste) and not p.IsOnLayer(pcbnew.F_Cu) for p in paste)
+    paths={frozenset((tuple(t.GetStart()),tuple(t.GetEnd()))) for t in board.GetTracks()
+           if t.GetLayer()==pcbnew.F_Cu and t.GetWidth()==mm(.2)}
+    for a,b in (("A2","A3"),("A2","B2"),("B3","C3"),("C3","C2"),("A4","B4"),("B4","C4")):
+        p1,p2=f.FindPadByNumber(a),f.FindPadByNumber(b)
+        assert frozenset((tuple(p1.GetPosition()),tuple(p2.GetPosition()))) in paths
+    f=board.FindFootprintByReference("U6")
+    for i in range(1,7):
+        x=-1.35 if i<=3 else 1.35
+        y=(i-2)*.95 if i<=3 else (5-i)*.95
+        p=f.FindPadByNumber(str(i))
+        assert p.GetPosition()-f.GetPosition()==pcbnew.VECTOR2I(mm(x),mm(y))
+        assert p.GetSize()==pcbnew.VECTOR2I(mm(1.1),mm(.6))
+    print("USB VBUS sense-only: exact isolation, open-drain window, manufacturer land and stencil checked.")
     for ref in ("U2","U3"):
         f=board.FindFootprintByReference(ref)
         for pin,x in [("5",-.25),("6",.25)]:

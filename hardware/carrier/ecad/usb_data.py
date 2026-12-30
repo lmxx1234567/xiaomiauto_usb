@@ -52,7 +52,7 @@ PARTS=[
 CC_FP="Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm"
 CC_PINS={
     "1":"USB_CC2","14":"USB_CC2","10":"USB_CC1","11":"USB_CC1",
-    "2":"USB_VBUS_SENSE_PROTECTED", # raw VBUS remains isolated until protected sensing circuit
+    "2":"USB_VBUS_SENSE_PROTECTED", # sense-only protection captured separately in vbus_data.py
     "3":"VCC_3V3_S0","4":"VCC_3V3_S0",
     "5":"USBCC_INT_L","6":"I2C6_SCL_M3","7":"I2C6_SDA_M3",
     "8":"GND","9":"GND","15":"GND",

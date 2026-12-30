@@ -9,12 +9,15 @@ import pcbnew
 from usb_data import PARTS as USB_PARTS, stock_symbol, pin_positions
 from nvme_data import PARTS as NVME_PARTS, BOTTOM
 from power_data import PARTS as POWER_PARTS, efuse_symbol, FUSE, BARE, buck_symbol, BUCK, BUCK_PINS
-PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS
+from vbus_data import PARTS as VBUS_PARTS, CUSTOM as VBUS_CUSTOM, native_symbol as vbus_symbol
+PARTS=USB_PARTS+NVME_PARTS+POWER_PARTS+VBUS_PARTS
 stock_native_symbol=stock_symbol
 def stock_symbol(n):
+    if n in VBUS_CUSTOM: return vbus_symbol(n,True)
     return efuse_symbol(True) if n==FUSE else buck_symbol(True) if n==BUCK else stock_native_symbol(n)
 stock_native_pin_positions=pin_positions
 def pin_positions(n):
+    if n in VBUS_CUSTOM:return {p:(x,y,a) for p,_,_,x,y,a in VBUS_CUSTOM[n][0]}
     if n==FUSE:
         from power_data import FUSE_PINS
         return {p:(x,y,a) for p,_,_,x,y,a in FUSE_PINS}
@@ -50,7 +53,7 @@ def symbol(c,embedded=False):
         a.append(f'(pin passive line (at {x} {y:.2f} {angle}) (length 7.62) (name {q(r["reference_net"])} (effects (font (size 1.0 1.0)))) (number "{p}" (effects (font (size 1.0 1.0)))))')
     a.append('))')
     return '\n'.join(a)
-(root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n'+efuse_symbol()+'\n'+buck_symbol()+'\n)\n')
+(root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n'+efuse_symbol()+'\n'+buck_symbol()+'\n'+'\n'.join(vbus_symbol(n) for n in VBUS_CUSTOM)+'\n)\n')
 (root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
@@ -65,7 +68,7 @@ res_start=device_lib.index('(symbol "R"\n')
 res_end=device_lib.index('\n\t(symbol "',res_start+1)
 res_symbol=device_lib[res_start:res_end].replace('(symbol "R"','(symbol "Device:R"',1)
 page=u()
-s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A1")',
+s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A0")',
    '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
    '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,'\n'.join(stock_symbol(n) for n in sorted({part[1] for part in PARTS}-{"Device:R"})),')']
 centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
@@ -115,7 +118,10 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
     if ref.startswith(("C","R")):
         rx,ry,vx,vy=cx+5.08,cy-1.27,cx+5.08,cy+1.27
         justify="(justify left)"
-    elif ref in ("U2","U3","U4"):
+    elif ref=="U6":
+        rx,ry,vx,vy=cx+13.97,cy-13.97,cx+13.97,cy-11.43
+        justify="(justify left)"
+    elif ref in ("U2","U3","U4","U5"):
         rx,ry,vx,vy=cx,cy-12.7,cx,cy-10.16
         justify=""
     elif ref in BARE:
@@ -157,10 +163,11 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
         dx,dy={0:(-5.08,0),90:(0,5.08),180:(5.08,0),270:(0,-5.08)}[angle]
         ex,ey=x+dx,y+dy
         s.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
-        orient=90 if ref=="U1" and dy<0 else 180 if dx<0 else 0
+        orient=90 if (ref=="U1" and dy<0) or (ref=="U5" and dy>0) else 180 if dx<0 else 0
         justify="right" if dx<0 else "left"
         s.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {orient}) (effects (font (size 1 1)) (justify {justify} bottom)) (uuid {u()}))')
 s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; unallocated pins intentionally open pending module review, support circuits and routing." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+s.append(f'(text "USB VBUS sense only - independent supply; never connect to the appliance 5 V input" (at 850.9 228.6 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
 
@@ -219,6 +226,11 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
     if ref in BARE:f.SetAttributes(f.GetAttributes()|pcbnew.FP_EXCLUDE_FROM_BOM|pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     if ref in BOTTOM:f.Flip(f.GetPosition(),False)
     f.SetOrientationDegrees(angle)
+    if ref=="R31": f.Reference().SetPosition(xy(x+3.1,y))
+    if ref=="C30":
+        f.Reference().SetPosition(xy(x-2.5,y+.5))
+        f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)))
+        f.Reference().SetTextThickness(mm(.1))
     if ref.startswith("R") and int(ref[1:])>=13:
         f.Reference().SetTextSize(pcbnew.VECTOR2I(mm(.8),mm(.8)));f.Reference().SetTextThickness(mm(.1))
     mechanical={"MP1","MP2"} if ref=="J5" else set()
@@ -230,6 +242,20 @@ for ref,lib_id,fp,value,lcsc,_,(x,y,angle),pins in PARTS:
         if p.GetNumber() in mechanical:continue
         net=pins[p.GetNumber()]
         assign(p,singleton[ref,p.GetNumber()] if net is None else "/"+net)
+# Route the three same-net ball clusters within the sense protector.
+# Center balls share immediately adjacent same-net edge balls, so no
+# through-ball trace, via-in-pad or finer HDI process is needed here.
+f=board.FindFootprintByReference("U5")
+for a,b in (("A2","A3"),("A2","B2"),("B3","C3"),("C3","C2"),("A4","B4"),("B4","C4")):
+    p1,p2=f.FindPadByNumber(a),f.FindPadByNumber(b)
+    assert p1.GetNetCode()==p2.GetNetCode()
+    track=pcbnew.PCB_TRACK(board)
+    track.SetStart(p1.GetPosition())
+    track.SetEnd(p2.GetPosition())
+    track.SetWidth(mm(.2))
+    track.SetLayer(pcbnew.F_Cu)
+    track.SetNet(p1.GetNet())
+    board.Add(track)
 # Module hole positions are a provisional mechanical screen from reference carrier.
 for idx,(x,y) in enumerate([(9.5,8.5),(57.5,8.5),(9.5,41.5),(57.5,41.5)],1):
     f=pcbnew.FootprintLoad('/usr/share/kicad/footprints/MountingHole.pretty','MountingHole_2.7mm')
