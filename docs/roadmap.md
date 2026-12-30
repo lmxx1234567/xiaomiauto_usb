@@ -8,6 +8,7 @@ Each row can start immediately. The last column states what must be true before 
 | [area:hardware #3](https://github.com/lmxx1234567/xiaomiauto_usb/issues/3) | Compare board schematics, SSD endurance, power paths and enclosure options. | Deliver a bench BOM to USB. Check the measured vehicle power envelope before installation. |
 | [area:usb #4](https://github.com/lmxx1234567/xiaomiauto_usb/issues/4) | Automate gadget setup, teardown and host tests on disposable images. | Hand storage the image lifecycle and state the pressure metrics. Physical qualification needs a SuperSpeed peripheral board. |
 | [area:storage #5](https://github.com/lmxx1234567/xiaomiauto_usb/issues/5) | Exercise partial writes and wraparound on a local disk image. | Provide isolated views and a release protocol. Validate crash behavior against the USB writer. |
+| [area:storage #92](https://github.com/lmxx1234567/xiaomiauto_usb/issues/92) | Model explicit medium commissioning, interrupted replacement, isolated pending work and receipt/cursor scope. | Preserve appliance identity and prove two-media replacement/recovery before user-service hardware qualification. |
 | [area:events #6](https://github.com/lmxx1234567/xiaomiauto_usb/issues/6) | Group synthetic segments, views and metadata. | Emit a stable manifest. Enable vehicle-specific rules only after #1 confirms the layout. |
 | [area:state #7](https://github.com/lmxx1234567/xiaomiauto_usb/issues/7) | Replay noisy and missing signals and implement scheduling decisions. | Feed upload a reason and byte budget. Calibrate with #2 and USB latency results. |
 | [area:upload #8](https://github.com/lmxx1234567/xiaomiauto_usb/issues/8) | Exercise persistence, retry and quota accounting with a local sink. | Connect the hotspot and tunnel adapters. Match receipts with #9 before releasing queued copies. |
@@ -41,7 +42,7 @@ flowchart LR
     Sim["Simulator extensions #13"] -. supports .-> Components
 ```
 
-The simulator extensions (#13, #31) and host-only preparation can progress independently. The present active bench is Pi 5 host / CM4 device; [host bench guide](pi5-host-bench-zh.md). The dotted line indicates shared test tooling.
+The simulator extensions (#13, #31) and host-only preparation can progress independently. Use a verified reference host with the CM4 device; a macOS host and the [optional Pi 5/Linux host](pi5-host-bench-zh.md) are distinct test environments. Host compatibility, negotiated link rate and sustained durable write performance must be established on the actual selected host. The dotted line indicates shared test tooling.
 
 ## Story tracking
 
