@@ -27,7 +27,7 @@ Manufacturer pin numbers below are from the [official pinout workbook V1.20](htt
 | USB2 OTG0 | 2 | 101 ID, 103 DM, 105 DP | Workbook alternate-function cell for DM is inconsistent with the actual net; module and carrier schematics connect OTG0 DM. Verify against selected module/ECO, not spreadsheet alone. |
 | Type-C SS orientation 1 | 3 | RX 10/12 P/N, TX 16/18 P/N | Native combo PHY; route both orientations, no DP on this carrier. |
 | Type-C SS orientation 2 | 3 | RX 22/24 P/N, TX 28/30 P/N | Follow validated PHY orientation/polarity and TX AC-coupling network; check USB3 loss/ESD and differential impedance. |
-| Type-C control | 3 | 7/9 I2C2 SCL/SDA, 35 USBCC_INT_L, 11 TYPEC5V_PWREN_H, 98 USB2_OTG0_VBUSDET | Reference FUSB302 communicates CC and role. Reuse supported detection logic or validate alternative; never enable source switch in recording mode. Verify VBUS detector levels; do not connect 5 V directly to a signal pin. |
+| Type-C control | 1,3 | C1 35/36 I2C6_M3 SCL/SDA; C3 35 USBCC_INT_L, 11 TYPEC5V_PWREN_H, 98 USB2_OTG0_VBUSDET | Reference FUSB302 communicates CC and role. Reuse supported detection logic or validate alternative; never enable source switch in recording mode. Verify VBUS detector levels; do not connect 5 V directly to a signal pin. |
 | SSD PCIe0 | 2 | 102 CLKREQ#, 109 PERST#, 110/112 REFCLK P/N, 116/118 RX P/N, 122/124 TX P/N | Map root TX to SSD RX and vice versa with correct coupling, clock, reset sequencing and PCIe impedance. |
 | SSD additional controls | 3 | 37 PCIE0_WAKEN, 76 PCIE0_PWREN_H | SSD power sequencing and wake requirements, independent of USB. |
 | OLED I²C8 | 1 | 56 SCL, 58 SDA | Pull-ups to verified IO domain; I²C addresses and driver/pinmux confirmed on actual firmware. |
@@ -35,6 +35,8 @@ Manufacturer pin numbers below are from the [official pinout workbook V1.20](htt
 | UART0 | 1 | 55 TX, 51 RX | Verify logic domain and isolate debug access; do not attach RS-232 levels. |
 | Recovery/strap | 1,3 | C1: 92 RESET_L, 93 MASKROM, 99 PWRON_L, 100 EXT_RST; C3: 92 CM4_PWR_TEST | Reproduce verified sequencing and test strap behavior; no direct strap forcing before schematic review. |
 | Cooling | 3 | 84 FAN-PWM | Optional transistor/power stage, independent fail-safe thermal policy, not a supply pin. |
+
+The editable [ECAD interface baseline](../hardware/carrier/ecad/SOURCING.md) captures all three connectors; it is not a completed schematic or manufacturable board. The actual V1.10 PADS and Altium PCB imports identify the CC controller at I2C6 (C1 35/36), not I2C2 RTC (C3 7/9).
 
 Check the J1/J2/J3 connector part, mated-height family, orientation, retention and contact ratings directly from the mechanical files and vendor drawing; review schematics against the exact SoM revision. The reference designs contain multiple voltage domains, load switches and default source-mode circuitry. Before schematic capture, build a complete per-pin connectivity matrix including non-whitelisted pins, supply directions, pull requirements and NC handling; verify against a second review of module schematic and updated hardware documentation. Use a stack-up from the PCB fabricator, controlled USB/PCIe differential impedance, continuous return reference planes, short paths, ESD at the connector and keep-outs from switching nodes. The reference carrier's source switch is not a single-cable sink design.
 

@@ -1,0 +1,9 @@
+# Local CAD/export diagnostics; only sanitized release package after review.
+carrier.net
+carrier.xml
+interface-erc.rpt
+interface-drc.json
+*.kicad_prl
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
