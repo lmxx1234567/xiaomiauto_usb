@@ -41,6 +41,18 @@ expect("U4","6",[("U4","6"),("R22","2"),("R23","1"),("C25","2")])
 expect("L2","2",[(ref,"1" if ref!="L2" else "2")
                  for ref in ("L2","C26","C27","R22","C25","C11","C12","C13")]
        +[("J5",n) for n in ("2","4","12","14","16","18","70","72","74")])
+for resistor,pin in (("R10","50"),("R11","52"),("R12","54")):
+    expect(resistor,"2",[(resistor,"2"),("J5",pin)])
+for ref,num,pin in (("C35","1","2"),("C35","2","3"),("C36","1","4"),("C36","2","5"),
+                    ("C39","1","27"),("C40","1","28")):
+    expect(ref,num,[(ref,num),("J6",pin)])
+    net=b.FindFootprintByReference(ref).FindPadByNumber(num).GetNetCode()
+    path=[t for t in b.GetTracks() if t.GetNetCode()==net]
+    assert path and all(not isinstance(t,p.PCB_VIA) and t.GetLayer()==p.F_Cu for t in path)
+    length=sum(p.ToMM(t.GetLength()) for t in path)
+    assert length<6,(ref,num,length)
+expect("U7","5",[("U7","5"),("C37","1")])
+expect("U8","5",[("U8","5"),("C38","1"),("R46","1"),("J6","6")])
 expect("R35","1",[("R35","1"),("R34","2"),("C34","1")])
 expect("R35","2",[("R35","2"),("D6","1"),("SW1","1"),("SW1","1")])
 for r,d in (("R36","D7"),("R37","D8"),("R38","D9")):
