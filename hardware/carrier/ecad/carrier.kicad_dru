@@ -75,3 +75,9 @@
   (constraint hole_size (min 0.20mm))
   (constraint via_diameter (min 0.45mm))
   (constraint annular_width (min 0.125mm)))
+
+(rule "Raw Type-C fine mechanical escape"
+  (condition "A.Type == 'Via' && (A.NetName == '/USB2_PORT_DP' || A.NetName == '/USB2_PORT_DM' || A.NetName == '/USB_CC2' || A.NetName == '/USB_VBUS_IN')")
+  (constraint hole_size (min 0.20mm))
+  (constraint via_diameter (min 0.45mm))
+  (constraint annular_width (min 0.125mm)))

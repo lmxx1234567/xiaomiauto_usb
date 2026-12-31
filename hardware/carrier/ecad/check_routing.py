@@ -32,6 +32,14 @@ for u,rs,rc,cs in (("U2",13,24,14),("U3",17,25,18)):
     expect(u,"2",[(u,"2"),(f"R{rs+2}","1"),(f"R{rc}","2")])
     expect(u,"7",[(u,"7"),(u,"7"),(f"C{cs+1}","1")])
     expect(u,"9",[(u,"9"),(f"R{rs+3}","1")])
+# Both plug orientations physically reach the same protected receiver
+# input, through two matched-count fine via transitions from the B row.
+expect("U10","1",[("U10","1"),("J4","A6"),("J4","B6")])
+expect("U10","2",[("U10","2"),("J4","A7"),("J4","B7")])
+expect("J4","A4",[("J4","A4"),("J4","B9"),("J4","A9"),("J4","B4"),
+                  ("U5","B3"),("U5","C2"),("U5","C3"),("C28","1")])
+expect("U10","4",[("U10","4"),("J4","A5")])
+expect("U10","5",[("U10","5"),("J4","B5")])
 expect("Q1","1",[("Q1","1"),("R32","2"),("R33","1")])
 expect("Q1","3",[("Q1","3"),("R17","1")])
 expect("J3","92",[("J3","92"),("R33","2")])
@@ -88,7 +96,14 @@ assert set(zones)=={p.In1_Cu,p.In2_Cu}
 for layer,z in zones.items():
     assert z.GetNetname()=="/GND" and z.IsFilled()
     assert z.GetFilledPolysList(layer).OutlineCount()==1
-    assert z.GetFilledArea()/p.FromMM(1)**2>6300
+    # Area is a geometric coverage indicator, not a channel acceptance
+    # metric. Preserve the 0.5 mm edge inset (109 x 59 mm nominal zone),
+    # a continuous plane, and the stricter sampled reference checks below.
+    # Added plated transitions reduce the filled area by their antipads.
+    area=z.GetFilledArea()/p.FromMM(1)**2
+    assert area/(109*59)>.975,(layer,area)
+    print("Inner GND plane",layer,"area mm2",round(area,3),
+          "coverage of inset zone",round(area/(109*59)*100,3),"%")
 vias=[t for t in b.GetTracks() if isinstance(t,p.PCB_VIA)]
 assert vias
 small=[v for v in vias if v.GetDrillValue()!=p.FromMM(.3) or v.GetWidth(p.F_Cu)!=p.FromMM(.6)]
@@ -97,13 +112,21 @@ assert {(v.GetNetname(),v.GetPosition().x,v.GetPosition().y) for v in small}=={
     ("/USB_RX1_N",p.FromMM(107.025),p.FromMM(150.3)),
     ("/USB_TX2_N",p.FromMM(107.025),p.FromMM(153.7)),
     ("/USB_TX2_P",p.FromMM(107.025),p.FromMM(154.3)),
+    ("/USB2_PORT_DP",p.FromMM(107.11),p.FromMM(152.22)),
+    ("/USB2_PORT_DP",p.FromMM(107.765),p.FromMM(152.0)),
+    ("/USB2_PORT_DM",p.FromMM(107.04),p.FromMM(151.65)),
+    ("/USB2_PORT_DM",p.FromMM(108.4),p.FromMM(152.0)),
+    ("/USB_CC2",p.FromMM(106.975),p.FromMM(152.8)),
+    ("/USB_CC2",p.FromMM(108.45),p.FromMM(152.6)),
+    ("/USB_VBUS_IN",p.FromMM(113.295),p.FromMM(153.45)),
+    ("/USB_VBUS_IN",p.FromMM(109.2),p.FromMM(150.45)),
 }
 assert all(v.GetDrillValue()==p.FromMM(.2) and v.GetWidth(p.F_Cu)==p.FromMM(.45) for v in small)
 # Ensure the local fine-drill escape is outside EVERY connector solder
 # landing, not an unfilled via-in-pad. Rectangular pad boxes are conservative.
 for v in small:
     q=v.GetPosition()
-    for a in b.FindFootprintByReference("J4").Pads():
+    for a in (a for f in b.GetFootprints() for a in f.Pads() if a.GetNumber()):
         box=a.GetBoundingBox()
         dx=max(box.GetX()-q.x,0,q.x-box.GetRight())
         dy=max(box.GetY()-q.y,0,q.y-box.GetBottom())
@@ -121,7 +144,7 @@ assert any(v.GetPosition()==sense and v.GetNetname()=="/3V3_PCIE" for v in vias)
 for t in b.GetTracks():
     if isinstance(t,p.PCB_VIA) or t.GetLayer()!=p.B_Cu or t.GetNetname()!="/3V3_PCIE" or t.GetWidth()<p.FromMM(.8):continue
     assert distance(sense,t.GetStart(),t.GetEnd())>p.FromMM(.5)+t.GetWidth()/2
-print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"through vias (four fine mechanical escapes), two contiguous inner GND plane fills; input/eFuse/SoM/SSD/display-supply/UI endpoints independently verified.")
+print("Actual local copper:",len(list(b.GetTracks()))-len(vias),"segments,",len(vias),"through vias (twelve fine mechanical escapes), two contiguous inner GND plane fills; input/eFuse/SoM/SSD/display-supply/UI endpoints independently verified.")
 
 # First native high-speed launch segments; endpoints, width, length and
 # the actual filled L2 reference beneath each trace are checked independently.
@@ -242,13 +265,13 @@ def full_usb_pair(refs,conn,tvs,land_a,land_b):
           "pair skew",round(abs(channels[0]-channels[1]),6),"mm")
 
 for refs,conn,tvs,io,nc in (
-    (("C1","C2"),("A2","A3"),"D1",("1","2"),("10","9")),
-    (("R5","R6"),("A11","A10"),"D1",("5","4"),("6","7")),
+    (("C1","C2"),("A2","A3"),"D1",("4","5"),("7","6")),
+    (("R5","R6"),("A11","A10"),"D10",("2","1"),("9","10")),
     (("R3","R4"),("B11","B10"),"D2",("5","4"),("6","7")),
     (("C3","C4"),("B2","B3"),"D2",("1","2"),("10","9")),
 ):
     full_usb_pair(refs,conn,tvs,io,nc)
-assert not (Counter([("D1","3"),("D1","8"),("D2","3"),("D2","8"),
+assert not (Counter([("D1","3"),("D1","8"),("D2","3"),("D2","8"),("D10","3"),("D10","8"),
                    ("J4","A1"),("J4","A12"),("J4","B1"),("J4","B12")])-gnd)
 
 # Long-run unrelated-signal separation, evaluated on actual copper edges
@@ -418,7 +441,7 @@ expect("U1","3",[("J1","84"),("J1","86"),("R1","1"),
                  ("U1","3"),("U1","4"),("C7","1"),("C8","1"),
                  ("C46","1"),("U10","10"),("R7","1"),("R47","1"),
                  ("U6","5"),("C31","1")])
-expect("U5","C2",[("U5","C2"),("U5","C3"),("U5","B3"),("C28","1")])
+expect("U5","C2",[("U5","C2"),("U5","C3"),("U5","B3"),("C28","1"),("J4","A4"),("J4","A9"),("J4","B4"),("J4","B9")])
 expect("U5","A3",[("U5","A3"),("U5","A2"),("U5","B2"),("C29","1"),("R31","1")])
 expect("U5","B1",[("U5","B1"),("C30","1")])
 expect("R31","2",[("R31","2"),("U1","2"),("R26","1"),("R27","1"),("R29","1")])
@@ -426,7 +449,67 @@ assert not (Counter([("U10",str(n)) for n in (6,7,8,13,16,17,18,19,20,21)]
                     +[("U1",str(n)) for n in (8,9,15)]
                     +[("U5",n) for n in ("A1","A4","B4","C1","C4")]
                     +[(f"C{n}","2") for n in (5,6,7,8,28,29,30,45,46)])-gnd)
-print("Protected USB2, receiver CC and local VBUS sense paths verified; raw connector-side nets remain unrouted.")
+# Calculate actual USB2 A/B orientation path lengths and via counts from
+# physical routed segments. The aggregate DRC skew on a branched net alone
+# does not establish the orientation-specific differential skew.
+import heapq
+from collections import defaultdict
+orientation={}
+for port, contacts in (("1",("A6","B6")),("2",("A7","B7"))):
+    dest=b.FindFootprintByReference("U10").FindPadByNumber(port)
+    net=dest.GetNetCode()
+    edges=defaultdict(list)
+    def key(layer,q):return (layer,q.x,q.y)
+    def edge(a,z,mm,nvias):
+        edges[a].append((z,mm,nvias));edges[z].append((a,mm,nvias))
+    for t in b.GetTracks():
+        if t.GetNetCode()!=net:continue
+        if isinstance(t,p.PCB_VIA):
+            edge(key(p.F_Cu,t.GetPosition()),key(p.B_Cu,t.GetPosition()),0,1)
+        else:
+            assert t.GetWidth()==p.FromMM(.125)
+            edge(key(t.GetLayer(),t.GetStart()),key(t.GetLayer(),t.GetEnd()),p.ToMM(t.GetLength()),0)
+    for contact in contacts:
+        source=b.FindFootprintByReference("J4").FindPadByNumber(contact)
+        target=key(p.F_Cu,dest.GetPosition())
+        todo=[(0,0,key(p.F_Cu,source.GetPosition()))];seen=set()
+        while todo:
+            d,v,node=heapq.heappop(todo)
+            if node in seen:continue
+            seen.add(node)
+            if node==target:
+                orientation[contact]=(d,v);break
+            for z,w,n in edges[node]:heapq.heappush(todo,(d+w,v+n,z))
+        else:raise AssertionError(("raw USB2 disconnected",contact))
+for pin_a,pin_b,n in (("A6","A7",0),("B6","B7",2)):
+    assert orientation[pin_a][1]==orientation[pin_b][1]==n
+    assert abs(orientation[pin_a][0]-orientation[pin_b][0])<=.508,(pin_a,pin_b,orientation)
+print("Raw USB2 actual orientation paths (planar mm, transitions):",orientation)
+# Sample the actual adjacent filled reference on both external layers.
+# Non-ground plated transition neighborhoods remain separate SI gates.
+for port in ("1","2"):
+    net=b.FindFootprintByReference("U10").FindPadByNumber(port).GetNetCode()
+    good=excluded=0
+    nonground=[v.GetPosition() for v in vias if v.GetNetname()!="/GND"]
+    for t in b.GetTracks():
+        if isinstance(t,p.PCB_VIA) or t.GetNetCode()!=net:continue
+        a,z=t.GetStart(),t.GetEnd();d=math.hypot(z.x-a.x,z.y-a.y)
+        if not d:continue
+        nx,ny=-(z.y-a.y)/d,(z.x-a.x)/d
+        fill=zones[p.In1_Cu if t.GetLayer()==p.F_Cu else p.In2_Cu].GetFilledPolysList(p.In1_Cu if t.GetLayer()==p.F_Cu else p.In2_Cu)
+        samples=math.ceil(d/p.FromMM(.025))
+        for i in range(samples+1):
+            x,y=a.x+(z.x-a.x)*i/samples,a.y+(z.y-a.y)*i/samples
+            if any((x-q.x)**2+(y-q.y)**2<p.FromMM(.85)**2 for q in nonground):
+                excluded+=1;continue
+            good+=1
+            for side in (-1,0,1):
+                m=p.FromMM(.125/2+.10)*side
+                assert fill.Contains(p.VECTOR2I(round(x+m*nx),round(y+m*ny))),("raw USB2 reference",port,x,y)
+    assert good>0
+    print("Raw USB2",port,"adjacent-plane samples",good,"clear",excluded,"near transition")
+
+print("Protected USB2, complete connector raw data/CC and sense-only VBUS paths verified; physical qualification remains open.")
 expect("U6","1",[("U6","1"),("U6","6"),("J3","98")])
 expect("U6","3",[("U6","3"),("R27","2"),("R28","1"),("C32","1")])
 expect("U6","4",[("U6","4"),("R29","2"),("R30","1"),("C33","1")])

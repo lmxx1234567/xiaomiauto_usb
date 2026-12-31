@@ -373,34 +373,27 @@ def route_local(board):
         via(a.GetNet(),q)
     gnd_via("J1","98",21.59,7.93,.15)
 
-    # Type-C A-row SuperSpeed paths use the TVS manufacturer's explicitly
-    # permitted flow-through lands, avoiding a discrete protection stub.
-    # The NC terminals are isolated within the package; the PCB joins each
-    # corresponding pair of lands externally on the same named signal.
-    for i,(a,d,other) in enumerate((("A2","1","10"),("A3","2","9"))):
-        sign=2*i-1; q=pad("J4",a); t=pad("D1",d); u=pad("D1",other)
-        assert q.GetNetCode()==t.GetNetCode()==u.GetNetCode()
-        y=49.75
-        tracks(q.GetNet(),p.F_Cu,[q.GetPosition(),xy(8.5,y+sign*.25),
-            xy(8.624,y+sign*.126),xy(11.4,y+sign*.126),
-            xy(11.524,y+sign*.25),t.GetPosition(),u.GetPosition(),
-            xy(13.6,y+sign*.25),xy(14.5,y+sign*.4)],.125)
-        via(q.GetNet(),xy(14.5,y+sign*.4))
-    # Connector A10/A11 order is N/P. The identical TVS channels are
-    # mapped in that order to prevent a physical pair crossover.
+    # A-row pair-local TVS placement: TX at the upper edge and RX at
+    # the lower edge leave a straight central route for USB2/CC/VBUS.
+    # Unused channels and flow-through pads remain explicitly unconnected.
+    for pins,ref,pins_a,pins_b,cy in (
+        (("A2","A3"),"D1",("4","5"),("7","6"),49.75),
+        (("A10","A11"),"D10",("1","2"),("10","9"),54.25),
+    ):
+        for i,(pin,io,nc) in enumerate(zip(pins,pins_a,pins_b)):
+            sign=2*i-1; a=pad("J4",pin);t=pad(ref,io);u=pad(ref,nc)
+            assert a.GetNetCode()==t.GetNetCode()==u.GetNetCode()
+            tracks(a.GetNet(),p.F_Cu,[a.GetPosition(),xy(8.5,cy+sign*.25),
+                xy(8.624,cy+sign*.126),xy(11.4,cy+sign*.126),
+                xy(11.524,cy+sign*.25),t.GetPosition(),u.GetPosition(),
+                xy(13.6,cy+sign*.25),xy(14.5,cy+sign*.4)],.125)
+            via(a.GetNet(),xy(14.5,cy+sign*.4))
+    gnd_via("D1","3",10.65,49.0,.2)
+    gnd_via("D1","8",13.55,49.0,.2)
+    gnd_via("D10","3",10.65,55.0,.2)
+    gnd_via("D10","8",13.55,55.0,.2)
     import math
     half=.126*math.sqrt(2)
-    for i,(a,d,other) in enumerate((("A10","4","7"),("A11","5","6"))):
-        sign=2*i-1; q=pad("J4",a); t=pad("D1",d); u=pad("D1",other)
-        assert q.GetNetCode()==t.GetNetCode()==u.GetNetCode()
-        x=8.5+.25-half
-        tracks(q.GetNet(),p.F_Cu,[q.GetPosition(),xy(8.5,54.25+sign*.25),
-            xy(x,54.25+sign*half),xy(x+3,51.25+sign*half),
-            xy(x+3+.25-half,51.25+sign*.25),t.GetPosition(),u.GetPosition(),
-            xy(13.6,51.25+sign*.25),xy(14.5,51.25+sign*.4)],.125)
-        via(q.GetNet(),xy(14.5,51.25+sign*.4))
-    gnd_via("D1","3",10.65,50.5,.2)
-    gnd_via("D1","8",13.55,50.5,.2)
 
     # Two A-row SuperSpeed pairs use a continuous B.Cu channel between
     # the module launch via pair and the connector/TVS via pair. Preserve
@@ -440,7 +433,7 @@ def route_local(board):
                 (x,mid+1+excursion),*points[index+1:]]
     for refs,cy,vx,cx,dy,start_side,p_sign in (
         (("C1","C2"),17.48,22.0,19.5,49.75,-1,1),
-        (("R5","R6"),19.88,20.5,22.5,51.25,1,-1),
+        (("R5","R6"),19.88,20.5,22.5,54.25,1,-1),
     ):
         # F.Cu straight/symmetric land-to-via escapes.
         for i,ref in enumerate(refs):
@@ -450,14 +443,17 @@ def route_local(board):
                    xy(vx-.3,cy+sign*.4),q],.125)
             via(a.GetNet(),q)
         # Coupled route begins/ends after a symmetric via-pitch transition.
-        center=chamfer([(vx+start_side*.274,cy),(cx,cy),
-                        (cx,dy),(14.774,dy)])
+        if refs==("R5","R6"):
+            center=chamfer([(vx+start_side*.274,cy),(cx,cy),
+                (cx,51.25),(15.55,51.25),(15.55,dy),(14.774,dy)],.3)
+        else:
+            center=chamfer([(vx+start_side*.274,cy),(cx,cy),(cx,dy),(14.774,dy)])
         paths=[offset(center,p_sign*.126),offset(center,-p_sign*.126)]
         if abs(length(paths[0])-length(paths[1]))>.0005:
             short=min(range(2),key=lambda i:length(paths[i]))
             # The shorter vertical conductor lies to the west in RX2.
-            assert refs==("R5","R6") and short==1
-            paths[short]=equalize_vertical(paths[short],abs(length(paths[0])-length(paths[1])),-1)
+            assert refs==("R5","R6")
+            paths[short]=equalize_vertical(paths[short],abs(length(paths[0])-length(paths[1])),1 if short==0 else -1)
         assert abs(length(paths[0])-length(paths[1]))<.0005
         for i,ref in enumerate(refs):
             a=pad(ref,"2"); sign=2*i-1
@@ -468,7 +464,7 @@ def route_local(board):
         g=pad("D1","3").GetNet()
         via(g,xy(vx+.75,cy) if start_side==-1 else xy(vx,cy-1.2))
     via(pad("D1","3").GetNet(),xy(14.5,48.5))
-    via(pad("D1","3").GetNet(),xy(14.5,52.5))
+
 
     # B-row connector pads sit in the staggered inner row. The footprint
     # forbids copper/vias under the body, so escape BETWEEN the rows using
@@ -495,7 +491,7 @@ def route_local(board):
         tracks(g,p.F_Cu,[pad("J4",b).GetPosition(),q,pad("J4",a).GetPosition()],.2)
         via(g,q)
     # A short low-inductance return on each side of the TVS package.
-    for num,x in (("3",8.8),("8",11.2)):
+    for num,x in (("3",9.1),("8",11.2)):
         a=pad("D2",num);q=xy(x,52.5)
         tracks(a.GetNet(),p.B_Cu,[a.GetPosition(),q],.2);via(a.GetNet(),q)
 
@@ -525,6 +521,69 @@ def route_local(board):
                    xy(10.626,dy+end_sign*.25),b.GetPosition()],.125)
         g=pad("D2","3").GetNet()
         via(g,xy(vx+.75,cy) if start_side==-1 else xy(vx,cy-1.2))
+
+    # Join both staggered VBUS lands per orientation, then independently
+    # escape duplicate USB2 contacts. No signal or power via is in a solder
+    # landing. VBUS remains sense-only; four contacts are not yet all joined.
+    for a,c,y in (("A4","B9",50.75),("A9","B4",53.25)):
+        n=pad("J4",a).GetNet()
+        tracks(n,p.F_Cu,[pad("J4",c).GetPosition(),xy(7.05,y),pad("J4",a).GetPosition()],.18)
+    # D+ and D- both have two fine plated transitions on the inner row.
+    for inner,outer,first,last,corners in (
+        ("B6","A6",(7.11,52.22),(7.765,52.0),()),
+        ("B7","A7",(7.04,51.65),(8.4,52.0),((7.66,51.52),(8.15,51.52))),
+    ):
+        a,b=pad("J4",inner),pad("J4",outer);n=a.GetNet()
+        tracks(n,p.F_Cu,[a.GetPosition(),xy(*first)],.125)
+        via(n,xy(*first),small=True);via(n,xy(*last),small=True)
+        tracks(n,p.B_Cu,[xy(*first),*[xy(*z) for z in corners],xy(*last)],.125)
+        tracks(n,p.F_Cu,[xy(*last),b.GetPosition()],.125)
+    # Staggered CC2 inner-row exit between the joined VBUS and D+ lands.
+    n=pad("J4","B5").GetNet()
+    qa,qb=xy(6.975,52.8),xy(8.45,52.6)
+    tracks(n,p.F_Cu,[pad("J4","B5").GetPosition(),qa],.15);via(n,qa,small=True)
+    tracks(n,p.B_Cu,[qa,xy(7.3,52.65),xy(8.2,52.65),qb],.15);via(n,qb,small=True)
+    qc,qd=xy(13.4,52.77),xy(15.4,56.0)
+    tracks(n,p.F_Cu,[qb,xy(8.95,53.1),xy(13.07,53.1),qc],.15);via(n,qc);via(n,qd)
+    tracks(n,p.B_Cu,[qc,xy(13.7,53.07),xy(13.7,53.95),xy(12.9,54.75),xy(12.9,55.5),
+                   xy(13.4,56.0),qd],.15)
+    tracks(n,p.F_Cu,[qd,pad("U10","5").GetPosition()],.15)
+    # CC1 receiver exit uses the corridor between the bias and CC2
+    # return vias. The remaining long route arrives on B.Cu.
+    n=pad("U10","4").GetNet()
+    qp=xy(15.0,55.4)
+    tracks(n,p.F_Cu,[pad("U10","4").GetPosition(),xy(16.0,55.4),xy(15.9,55.5),
+                   xy(15.4,55.5),xy(15.3,55.4),qp],.15);via(n,qp)
+    qr=xy(13.6,50.75)
+    tracks(n,p.F_Cu,[pad("J4","A5").GetPosition(),xy(8.25,51.0),xy(8.3,50.95),xy(13.0,50.95),qr],.15)
+    via(n,qr)
+    tracks(n,p.B_Cu,[qr,xy(14.0,51.15),xy(14.0,54.75),xy(14.1,54.95),
+                   xy(14.1,55.4),qp],.15)
+    # Lower connector VBUS group reaches the local input sense capacitor.
+    # Sense-only 0.18 mm route; not rated to feed appliance/SSD power.
+    n=pad("J4","A9").GetNet()
+    qv=xy(13.295,53.45)
+    tracks(n,p.F_Cu,[pad("J4","A9").GetPosition(),xy(13.0,53.5),qv],.18);via(n,qv,small=True)
+    n=pad("J4","A4").GetNet()
+    qtop=xy(9.2,50.45)
+    tracks(n,p.F_Cu,[pad("J4","A4").GetPosition(),xy(8.15,50.5),qtop],.18)
+    via(n,qtop,small=True)
+    # Join both connector VBUS groups to the local OVP input with a
+    # shared, sense-only trunk (no duplicate closed copper loops). A standard
+    # via on the existing input neck bypasses the adjacent LDO-output trace.
+    qin,qm,qjoin=xy(16.8,47.6),xy(14.9,47.6),xy(10.9,47.6)
+    tracks(n,p.F_Cu,[xy(16.8,47.3),qin],.18);via(n,qin);via(n,qm);via(n,qjoin)
+    tracks(n,p.B_Cu,[qin,xy(16.6,47.8),xy(15.1,47.8),qm],.18)
+    tracks(n,p.F_Cu,[qm,xy(13.7,47.9),xy(13.4,47.6),qjoin],.18)
+    tracks(n,p.B_Cu,[qjoin,xy(10.4,48.1),xy(9.6,48.1),xy(9.2,48.5),qtop],.18)
+    tracks(n,p.B_Cu,[xy(10.9,47.6),xy(9.3,47.6),xy(8.6,46.9),xy(6.1,46.9),xy(6.1,47.0),xy(6.0,47.1),xy(6.0,56.9),xy(6.1,57.0),xy(6.1,57.1),xy(8.6,57.1),xy(10.2,55.5),xy(10.4,55.5),xy(10.5,55.6),xy(10.8,55.6),xy(10.9,55.5),xy(11.0,55.5),xy(13.1,53.4),xy(13.3,53.4),qv],.15)
+    raw_usb2=[
+        [(7.765, 51.5), (8.3, 51.5), (8.8, 51.749), (11.4, 51.749), (11.5, 51.649), (11.9, 51.649), (12.0, 51.749), (13.545062958289837, 51.749), (13.898652487279744, 51.895461578420736), (15.479538421579266, 53.47634751272025), (15.626, 53.82993704171016), (15.626, 54.16780909114099), (15.73219090885901, 54.274), (16.0, 54.274), (16.4, 54.2)],
+        [(8.4, 52.0), (8.8, 52.001), (13.494937041710163, 52.001), (13.755905953947412, 52.109096862806425), (15.265903137193577, 53.61909404605258), (15.374, 53.880062958289834), (15.374, 54.27219090885901), (15.627809091140989, 54.525999999999996), (16.0, 54.525999999999996), (16.4, 54.6)],
+    ]
+    for k,path in enumerate(raw_usb2,1):
+        n=pad("U10",str(k)).GetNet()
+        tracks(n,p.F_Cu,[xy(*z) for z in path],.125)
 
     # PCIe reference clock to the M-key socket. A single standard PTH
     # transition per conductor lands in the cavity between the socket rows,
