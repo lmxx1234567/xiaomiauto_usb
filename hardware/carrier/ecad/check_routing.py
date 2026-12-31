@@ -65,16 +65,16 @@ iref_tracks=[t for t in b.GetTracks() if t.GetNetCode()==iref]
 assert all(not isinstance(t,p.PCB_VIA) and t.GetLayer()==p.F_Cu for t in iref_tracks)
 assert sum(p.ToMM(t.GetLength()) for t in iref_tracks)<5
 expect("U7","5",[("U7","5"),("C37","1"),("U9","3"),("C43","1"),("R44","1"),("R45","1"),("R43","1"),("J6","9"),("J6","11")])
-expect("U7","3",[("U7","3"),("R40","1")])
+expect("U7","3",[("U7","3"),("R40","1"),("J1","24")])
 expect("U9","6",[("U9","6"),("R41","1")])
-expect("Q2","1",[("Q2","1"),("R42","1")])
+expect("Q2","1",[("Q2","1"),("R42","1"),("J1","31")])
 expect("Q2","3",[("Q2","3"),("R43","2"),("J6","14")])
 expect("U9","4",[("U9","4"),("R45","2"),("J6","19")])
 expect("U9","5",[("U9","5"),("R44","2"),("J6","18")])
 expect("U9","1",[("U9","1"),("J1","58")])
 expect("U9","8",[("U9","8"),("J1","56")])
 expect("U8","5",[("U8","5"),("C38","1"),("R46","1"),("J6","6")])
-expect("R35","1",[("R35","1"),("R34","2"),("C34","1")])
+expect("R35","1",[("R35","1"),("R34","2"),("C34","1"),("J1","30")])
 expect("R35","2",[("R35","2"),("D6","1"),("SW1","1"),("SW1","1")])
 for r,d in (("R36","D7"),("R37","D8"),("R38","D9")):
     expect(r,"2",[(r,"2"),(d,"2")])
@@ -521,6 +521,25 @@ for pin,ref in (("9","R10"),("2","R11")):
 expect("J3","37",[("J3","37"),("R12","1")])
 print("Actual remote VBUS detector and module-side PCIe controls verified; no positive power net join.")
 expect("R1","2",[("R1","2"),("J1","78"),("C44","1"),("U9","7"),("R34","1")])
-expect("U1","5",[("U1","5"),("R7","2")])
+expect("U1","5",[("U1","5"),("R7","2"),("J3","35")])
 assert not (Counter([("C44","2")])-gnd)
 print("Exact module 3.3 V rail and GPIO reference strap remain distinct from each other and from SSD/USB power.")
+
+# Native module interface and external low-speed routes.  No schematic-only
+# claim: every named endpoint participates in its expected copper component.
+for start, endpoints in (
+    (("U1","6"), (("U1","6"),("J1","35"))),
+    (("U1","7"), (("U1","7"),("J1","36"))),
+    (("U10","9"), (("U10","9"),("R47","2"),("R48","1"))),
+    (("R48","2"), (("R48","2"),("J1","46"))),
+    (("R2","1"), (("R2","1"),("J3","53"))),
+    (("R37","1"), (("R37","1"),("J1","21"))),
+    (("R38","1"), (("R38","1"),("J1","28"))),
+):
+    expect(*start,endpoints)
+module_ground=Counter((ref, a.GetNumber()) for ref in ("J1","J2","J3")
+                      for a in b.FindFootprintByReference(ref).Pads()
+                      if a.GetNetname()=="/GND")
+assert not (module_ground-gnd), module_ground-gnd
+assert ("TP3","1") in gnd and ("R2","2") in gnd
+print("All module ground contacts and service ground, BOM strap, CC I2C/IRQ/fault, OLED logic/reset and two status LED controls physically wired.")
