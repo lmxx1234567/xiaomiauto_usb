@@ -14,6 +14,15 @@ python3 -m sim scenarios/recovery.json
 python3 -m sim scenarios/integrity.json
 ```
 
+For a standalone, credential-free recovery walkthrough using generated MP4 clips, use a fresh output directory:
+
+```sh
+python3 -m sim scenarios/recovery.json --out runs/demo
+python3 -m xiaomiauto_usb.demo --out runs/micam-demo
+```
+
+Inspect `runs/demo/nas/archive/one/` and the final JSON trace. The scenario simulates offline queueing, source overwrite, interrupted upload and a lost receipt. These are synthetic development fixtures; no vehicle, privileged mounts or network access are needed. For physical development, see the [CM4 bring-up guide](cm4-bench-bringup.md), [synthetic USB host guide](pi5-host-bench-zh.md), and [package build and verification](package.md).
+
 To try the filesystem/SQLite/NAS subprocess path with real byte fixtures:
 
 ```sh
