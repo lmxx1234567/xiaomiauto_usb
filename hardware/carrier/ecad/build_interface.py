@@ -59,12 +59,13 @@ def symbol(c,embedded=False):
         x=-50.8 if p%2 else 50.8
         y=62.23-2.54*((p-1)//2)
         angle=0 if p%2 else 180
-        # Passive until exact SoM electrical domains/directions are reviewed.
-        a.append(f'(pin passive line (at {x} {y:.2f} {angle}) (length 7.62) (name {q(r["reference_net"])} (effects (font (size 1.0 1.0)))) (number "{p}" (effects (font (size 1.0 1.0)))))')
+        # Verified shared module supply: one representative driver, other contact is a passive duplicate.
+        kind="power_out" if c==1 and p==84 else "power_in" if c==1 and p==77 else "passive"
+        a.append(f'(pin {kind} line (at {x} {y:.2f} {angle}) (length 7.62) (name {q(r["reference_net"])} (effects (font (size 1.0 1.0)))) (number "{p}" (effects (font (size 1.0 1.0)))))')
     a.append('))')
     return '\n'.join(a)
 (root/'Carrier.kicad_sym').write_text('(kicad_symbol_lib (version 20251024) (generator kicad_symbol_editor)\n'+'\n'.join(symbol(c) for c in (1,2,3))+'\n'+efuse_symbol()+'\n'+buck_symbol()+'\n'+'\n'.join(vbus_symbol(n) for n in VBUS_CUSTOM)+'\n)\n')
-(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")) (lib (name "Transistor_FET")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Transistor_FET.kicad_sym")(options "")(descr "KiCad FET symbols")) (lib (name "Switch")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym")(options "")(descr "KiCad switch symbols")))\n')
+(root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Carrier")(type "KiCad")(uri "${KIPRJMOD}/Carrier.kicad_sym")(options "")(descr "CM4 carrier interface draft")) (lib (name "Device")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Device.kicad_sym")(options "")(descr "KiCad standard device symbols")) (lib (name "Connector")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Connector.kicad_sym")(options "")(descr "KiCad standard connectors")) (lib (name "Power_Protection")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Power_Protection.kicad_sym")(options "")(descr "KiCad standard protection symbols")) (lib (name "Interface_USB")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Interface_USB.kicad_sym")(options "")(descr "KiCad standard USB interfaces")) (lib (name "Transistor_FET")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Transistor_FET.kicad_sym")(options "")(descr "KiCad FET symbols")) (lib (name "power")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/power.kicad_sym")(options "")(descr "KiCad power annotations")) (lib (name "Switch")(type "KiCad")(uri "${KICAD10_SYMBOL_DIR}/Switch.kicad_sym")(options "")(descr "KiCad switch symbols")))\n')
 # Reference-supported resistive straps, using the verified module power and ADC nets.
 passive_parts = [
     ("R1", "0R", "C17168", "VCC_3V3_S0", "GPIO_VREF", (30, 14)),
@@ -80,7 +81,7 @@ res_symbol=device_lib[res_start:res_end].replace('(symbol "R"','(symbol "Device:
 page=u()
 s=[f'(kicad_sch (version 20250114) (generator eeschema) (uuid {page}) (paper "A0")',
    '(title_block (title "CM4 carrier interface - engineering draft") (rev "A0") (comment 1 "NOT FOR FABRICATION: unresolved electrical review and routing"))',
-   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,'\n'.join(stock_symbol(n) for n in sorted({part[1] for part in PARTS}-{"Device:R"})),')']
+   '(lib_symbols','\n'.join(symbol(c,True) for c in (1,2,3)),res_symbol,stock_symbol('power:PWR_FLAG'),'\n'.join(stock_symbol(n) for n in sorted({part[1] for part in PARTS}-{"Device:R"})),')']
 centers=[(105.41,140.97),(295.91,140.97),(486.41,140.97)]
 symbol_ids={}
 for c,(cx,cy) in enumerate(centers,1):
@@ -191,6 +192,25 @@ for ref,lib_id,fp,value,lcsc,(cx,cy),_,pins in PARTS:
 s.append(f'(text "NOT FOR FABRICATION: provisional reference connectivity; NC marks are intentional omitted lanes; other unallocated pins remain open pending review." (at 30 220 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(text "USB VBUS sense only - independent supply; never connect to the appliance 5 V input" (at 850.9 228.6 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
 s.append(f'(text "Module presence and service controls - no live module/SSD removal; UART only powered 3.3 V TTL" (at 30.48 624.84 0) (effects (font (size 2 2)) (justify left)) (uuid {u()}))')
+# ERC source declarations for intentionally passive physical boundaries.
+# EVT input/return are external calibrated supply; USB_VBUS_IN is from
+# the USB host, sense-only; 3V3_PCIE is the U4/L2 converter output;
+# GPIO_VREF is fed by the verified zero-ohm R1 strap. Do not add an
+# output flag to the intentionally unpowered VCONN review net.
+for i,(net,cx,cy) in enumerate([
+    ("EVT_5V_RAW",50.8,579.12),("GND",177.8,579.12),
+    ("USB_VBUS_IN",304.8,579.12),("3V3_PCIE",431.8,579.12),
+    ("GPIO_VREF",558.8,579.12)],1):
+    cy=round(cy/1.27)*1.27
+    ref=f"#FLG{i:02}"
+    sid=u()
+    s.append(f'(symbol (lib_id "power:PWR_FLAG") (at {cx:.2f} {cy:.2f} 0) (unit 1) (in_bom no) (on_board no) (dnp no) (uuid {sid})'
+             f'(property "Reference" "{ref}" (at {cx:.2f} {cy-1.905:.3f} 0) (effects (font (size 1.27 1.27)) (hide yes)))'
+             f'(property "Value" "PWR_FLAG" (at {cx:.2f} {cy-3.81:.2f} 0) (effects (font (size 1.27 1.27))))'
+             f'(pin "1" (uuid {u()})) (instances (project "carrier" (path "/{page}" (reference "{ref}") (unit 1)))))')
+    ey=cy+5.08
+    s.append(f'(wire (pts (xy {cx:.2f} {cy:.2f}) (xy {cx:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {u()}))')
+    s.append(f'(label {q(net)} (at {cx:.2f} {ey:.2f} 0) (effects (font (size 1 1)) (justify left bottom)) (uuid {u()}))')
 s.append(f'(sheet_instances (path "/" (page "1"))))')
 (root/'carrier.kicad_sch').write_text('\n'.join(s)+'\n')
 

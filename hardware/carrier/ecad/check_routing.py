@@ -543,3 +543,14 @@ module_ground=Counter((ref, a.GetNumber()) for ref in ("J1","J2","J3")
 assert not (module_ground-gnd), module_ground-gnd
 assert ("TP3","1") in gnd and ("R2","2") in gnd
 print("All module ground contacts and service ground, BOM strap, CC I2C/IRQ/fault, OLED logic/reset and two status LED controls physically wired.")
+
+for pin,ref in (("55","TP4"),("51","TP5"),("93","TP6"),("99","TP8")):
+    expect("J1",pin,[("J1",pin),(ref,"1")])
+    net=b.FindFootprintByReference("J1").FindPadByNumber(pin).GetNetCode()
+    signal=[t for t in b.GetTracks() if t.GetNetCode()==net]
+    assert sum(isinstance(t,p.PCB_VIA) for t in signal)==1
+    length=sum(p.ToMM(t.GetLength()) for t in signal if not isinstance(t,p.PCB_VIA))
+    print(ref,"internal service trace",round(length,3),"mm; one ordinary via")
+for ref,x in (("TP3",44),("TP4",35),("TP5",39),("TP6",20),("TP7",27),("TP8",16),("TP9",31)):
+    f=b.FindFootprintByReference(ref)
+    assert f.GetLayer()==p.B_Cu and f.GetPosition()==p.VECTOR2I(p.FromMM(100+x),p.FromMM(101.5))

@@ -49,6 +49,6 @@ for i,(label,net) in enumerate([
     ("PWRON_SERVICE","PWRON_L"),
     ("RESET_MON_1V8","RESET_L"),
 ]):
-    PARTS.append((f"TP{3+i}","Connector:TestPoint",TP_FP,label,"N/A",(55.88+i*109.22,741.68),(47.5+i*4,55.5,0),{"1":net}))
+    PARTS.append((f"TP{3+i}","Connector:TestPoint",TP_FP,label,"N/A",(55.88+i*109.22,741.68),((44,35,39,20,27,16,31)[i],1.5,0),{"1":net}))
 BARE={f"TP{i}" for i in range(3,10)}
 BOTTOM=BARE.copy()

@@ -47,11 +47,11 @@ PARTS=[
   {"1":"SYS_5V_PROTECTED","2":"GND","3":PUMP,"4":None,"5":V2}),
  # OE shares pump-enable; software first enables VDD1, waits for rails,
  # then enables VDD2 and bus. TCA9406 tolerates 5.5 V on OE.
- ("U9",XLAT,XLAT_FP,"TCA9406DCUR","C840107",(1038.86,686.56),(78,29,0),
+ ("U9",XLAT,XLAT_FP,"TCA9406DCUR","C840107",(1038.86,687.07),(78,29,0),
   {"1":"I2C8_SDA_M1","2":"GND","3":V1,"4":"OLED_SDA","5":"OLED_SCL",
    "6":PUMP,"7":"GPIO_VREF","8":"I2C8_SCL_M1"}),
  ("Q2","Transistor_FET:AO3400A","Package_TO_SOT_SMD:SOT-23","AO3400A","C20917",
-  (1122.68,686.56),(106,28,0),{"1":RESET,"2":"GND","3":"OLED_RESET_L"}),
+  (1122.68,687.07),(106,28,0),{"1":RESET,"2":"GND","3":"OLED_RESET_L"}),
 ]
 # Defined MCU GPIO lows, always-off hardware before pinmux. Reset is active high
 # from SoM through NMOS (OLED sees an active-low, 3.0 V open-drain reset).
