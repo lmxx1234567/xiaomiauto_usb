@@ -1,7 +1,7 @@
-# Backup software
+# Software development
 
 Current releases remain bench previews; this guide describes the backup software, not vehicle-qualified firmware. It does not access the live recording volume or presume a Xiaomi
-folder layout. No vehicle support or performance gate is claimed.
+folder layout. No vehicle qualification is claimed.
 
 ## Run
 
@@ -21,7 +21,7 @@ python3 -m sim scenarios/recovery.json --out runs/demo
 python3 -m xiaomiauto_usb.demo --out runs/micam-demo
 ```
 
-Inspect `runs/demo/nas/archive/one/` and the final JSON trace. The scenario simulates offline queueing, source overwrite, interrupted upload and a lost receipt. These are synthetic development fixtures; no vehicle, privileged mounts or network access are needed. For physical development, see the [CM4 bring-up guide](cm4-bench-bringup.md), [synthetic USB host guide](pi5-host-bench-zh.md), and [package build and verification](package.md).
+Inspect `runs/demo/nas/archive/one/` and the final JSON trace. The scenario simulates offline queueing, source overwrite, interrupted upload and a lost receipt. These are synthetic development fixtures; no vehicle, privileged mounts or network access are needed. For physical development, see the [hardware guide](hardware.md), [synthetic USB host guide](validation.md#synthetic-usb-host), and [package build and verification](deployment.md).
 
 To try the filesystem/SQLite/NAS subprocess path with real byte fixtures:
 
@@ -69,7 +69,7 @@ quarantined without blocking later pending events. SQLite tracks pending,
 verified, last verification, attempted payload, framed request bytes, reserved
 budget and warnings. Orphaned durable spools reconcile after restart.
 
-For a future private NAS test, the receiver supports a bounded JSON-lines
+For a private, disposable NAS test, the receiver supports a bounded JSON-lines
 protocol over an SSH subprocess. Use a dedicated unprivileged account with
 its own archive directory, a preverified pinned host key and dedicated key
 restricted to a forced command (no PTY, forwarding or interactive shell).
@@ -89,30 +89,35 @@ hostnames or keys belong in the repo. The budget charges the complete
 serialized outbound request before transmission plus configurable per-request
 overhead, including retries. It is **not** measured carrier usage: framing,
 SSH handshakes, inbound messages, tunnel overhead and retransmissions require
-an interface-level byte counter in T03. Current base64 framing may limit
-throughput; T03 must compare to the reference transport. A bounded cooperative worker checks recording/thermal headroom before staging,
+an interface-level byte counter in T03. T03 compares the default Base64 path with optional binary transport. A bounded cooperative worker checks recording/thermal headroom before staging,
 and rechecks all signals before opening a connection. It fails closed on unknown inputs; `--allow` is a manual bench permit, **not**
 an unattended scheduler.
 
-## Evidence matrix
 
-| Workstream | Implemented in this prototype | Remaining |
-|---|---|---|
-| #6 parser | Synthetic manifest validation, two independent view IDs, conflict detection | Real layout, view closure, media validation (T01) |
-| #7 policy | Fail-closed decision model and bounded cooperative worker | Fresh sensor adapter, throttling, automatic loop |
-| #8 queue | SQLite, durable spool, offsets, conservative application accounting | Meter interface, automatic reconnect, throughput |
-| #9 receiver | Strict paths, SHA-256, fsync+rename, idempotent receipt, restore | Restricted SSH/TLS route qualification, adversarial and full-disk tests |
-| #10/#13 QA | Actual subprocess transfers, TCP loopback drops, filesystem/SQLite and worker tests | Process crash at every boundary, real scenario adapter parity |
-| #4/#5 USB | Reviewable lab-only gadget-plan generator | SuperSpeed UDC, safe power, disposable image snapshot consistency |
-| #1/#2 field | Owner test cards | Measured source and hotspot evidence |
-| #11/#12/#14 | Not tested | Bench, pilot and fixed-config 30-day test |
 
-No requirement is marked release-passed solely on this evidence.
+## Offline simulation
+
+The reference model uses explicit JSON steps and synthetic event markers; no actual vehicle layout, sockets or physical power transitions are implied. Unit tests also cover the actual queue/receiver adapters. Consult the requirements for remaining fault and field coverage.
+
+### Timeline
+
+A scenario is a JSON array. Each step advances only when invoked. An optional `expect` object checks any exact trace fields and exits nonzero on mismatch. Each trace row contains the step index, result, cumulative payload bytes sent, queued IDs and verified IDs.
+
+| Operation | Inputs and effects |
+|---|---|
+| begin | Provide an event ID, optional views array (default front) and kind (sentry or drive). Writes the first half of every clip. |
+| finish | Provide event and optional view. The last finished view seals a sentry event. |
+| set | Change boolean power, hotspot, internet, nas, full, hot, busy or quota. Initially all paths and quota are available. Pressure and full flags start false. |
+| tick | Stage eligible events and advance one transfer by up to limit bytes. Optional lose_ack drops the post-commit response. |
+| overwrite | Remove one event from the simulated vehicle volume only. A staged copy survives. |
+| corrupt | Flip a byte in a staged NAS part for the named event and view. |
+
+Use fresh workspaces and trusted synthetic fixtures only. On simulated power loss, open clips are abandoned, ticks stop and queued files persist. This models logical interruption between steps. It cannot reproduce a torn physical write. The receiver and vehicle adapters can be supplied to `sim.model.Lab`. The CLI does not change host Wi-Fi, mount volumes or control real power.
 
 ## Experimental MiCam candidate profile
 
 Public SU7 observations suggest `MiCam/SentryClips`; see
-[prior research](field-research.md). A testable adapter is now available via
+[prior research](validation.md#prior-public-evidence). A testable adapter is now available via
 the explicit [candidate profile](../contracts/examples/micam-candidate-profile.json).
 Its nested event folders, timestamp grammar, four camera suffixes, sidecar
 allowlist and minimum clip duration are engineering assumptions, **not**
@@ -137,7 +142,7 @@ probes are early negative filters before payload hashing: rejected partial
 events need not read their full contents. Every accepted candidate still
 hashes every file in each independent immutable view, including already
 staged event names, and must satisfy the existing two-view proof, conflict
-detection and full durable spool verification. No metadata cache is used.
+detection and full durable spool verification. The optional positive media-probe cache requires full current content hashing; no metadata-only integrity shortcut is used.
 
 To run the candidate adapter against already-isolated test views:
 
@@ -163,7 +168,7 @@ and cursor acknowledgement. An unmounted READY view is held for recovery. Do not
 The daemon records the last processed sequence in SQLite after staging returns.
 An incomplete lower sequence is not skipped; the provider must supply
 monotonic sequences, manage view storage and release acknowledged snapshots. See
-[isolated storage recovery](storage-recovery.md) for the conservative COW
+[isolated storage recovery](storage.md) for the conservative COW
 reserve check, interrupted publication and release reconciliation.
 
 The policy provider atomically replaces a private JSON signal file with
@@ -211,47 +216,61 @@ ends at sixty seconds (an in-flight request retains its existing timeout).
 No OpenSSH control multiplexing or cached offsets are used. The local adapter
 and standalone transfer command retain per-tick/process behavior.
 
-For isolated chunk-size A/B tests only, both endpoints may opt in:
-append `--large-chunks` to the fixed receiver command (`xiaomiauto-usb serve
-/absolute/disposable/archive --large-chunks`) and to the sender's `daemon`
-or `transfer` command. The local adapter's opt-in starts its own explicitly
-enabled disposable receiver. SSH receiver configuration remains administrator
-controlled; the sender never changes the remote command. Defaults are still
-256 KiB. Only an exact authenticated status capability of 1,048,576 bytes
-allows 1 MiB chunks, and only with sender opt-in; absent, malformed or
-unsupported capability falls back to 256 KiB (ambiguous duplicate JSON keys
-are rejected). New receivers advertise the
-optional field only when enabled; old clients ignore it. Both keep the same
-manifest, offsets, per-frame precharge, fsync-before-ACK and receipt checks.
-The daemon's **4 MiB maximum payload per tick** and any smaller policy limit
-remain unchanged, and standalone `--max-chunks N` still caps payload at
-`N × 256 KiB` as well as the request count. No larger chunk is supported by the legacy command.
-The opt-in JSON receiver admits up to a 4 MiB serialized request frame (legacy
-limit 2.5 MiB); receiver validates actual decoded payload separately. A
-failed frame does not silently retry at a larger size. The opt-in increases
-only the maximum single in-flight request (1 MiB), which still has the original
-request timeout and cannot be revoked halfway through. Measure throughput and
-recording interference on a disposable bench before adopting this setting.
-The producer cursor acknowledges a consumed
-view, not an archived event; possible low-space/source-rotation gaps are latched
-in status. Reauthentication after holds/scans, base64 framing and staging I/O remain throughput
-concerns pending T03/T04/T02 measurements.
+For a non-default SSH port use `--ssh-port` and a pinned known-hosts entry for the corresponding bracketed port form. The isolated hosted SSH test uses a fresh loopback-only server, disposable keys and fixed forced command; verifies wrong host pin and unauthorized client rejection, shell denial, reconnect and full archive restore. Do not run it on user/NAS SSH infrastructure. A consumed provider cursor is not the same as a verified archive receipt; warnings report possible low-space/source-rotation gaps.
 
-Run `python3 -m bench.transfer_scale` for a 100 MiB local subprocess bench.
-Review evidence: 25 receiver starts across 400 payload chunks, zero repeated
-sender hash bytes during transfer, no starts on three idle polls, and a
-byte-verified archive. Cloud filesystem timing is not vehicle throughput.
+## Synthetic signal replay and payload throttling
 
+`xiaomiauto-usb signal-replay` runs the explicit fixture
+`scenarios/signals.json` through the calibratable observation filter, real
+worker, SQLite queue and isolated receiver. It exercises separate power,
+snapshot, USB headroom, temperature, hotspot, internet, NAS and quota states;
+weak link, loss/flapping, missing samples, restart and time gaps; a declared
+lock flag is annotation only. Thresholds and byte limits in the fixture are
+synthetic, **not calibrated safe YU7 values**. Recovery requires consecutive
+fresh affirmative observations. Negative or unknown signals hold immediately.
+A new process starts with no recovered readiness.
 
-For an isolated SSH verification in the hosted CI job, the test starts a
-dedicated loopback OpenSSH server with disposable host and client keys and a
-fixed forced receiver. A wrong server pin or unauthorized client key must
-fail; a shell command must not execute with the restricted key. The queue
-then resumes after a partial encrypted transfer and verifies the archive.
-The test is guarded against execution on normal machines and does not alter
-user/NAS SSH configuration. Production account permissions and the vehicle
-tunnel remain separate qualification. For a non-default server port use
-`--ssh-port` and pin the host entry in the corresponding bracketed port form.
+The optional unsigned integer `payload_budget_bytes` in a fresh signal record
+caps the current tick's acknowledged-transfer budget; 0 defers, invalid values
+are unknown/deferred, and absence keeps the existing chunk budget. The worker
+reports allow, defer or throttle and reason; it rechecks before connecting and
+before each request. A mid-tick lower budget pauses instead of overshooting the
+new per-tick limit in further requests; an already in-flight chunk cannot be
+recalled. Per-tick limit is not a carrier byte meter or a guaranteed bit/s
+rate. Real provider calibration and independent interface accounting remain
+required. Do not feed synthetic affirmative observations to a vehicle worker.
+
+## Optional whole-interface usage guard
+
+On the dedicated Linux board, the independent kernel interface counter ledger
+reads RX + TX bytes for the selected interface, without modifying networking.
+It conservatively includes unrelated traffic on that interface, and is not
+the carrier's billed byte count. First use requires an explicit conservative reconciled usage baseline. At
+a UTC month rollover with proven continuous counters, all bytes since the last
+prior-period sample are conservatively charged to the new month and work can
+resume automatically. If continuity is unknown, a fresh reconciled baseline
+is required. Unknown identity,
+counter reset, or missing sample pauses transfers. Restarting the worker or
+ledger cannot silently clear an existing usage value. A reset that happened
+and recovered to larger counters between polls is not necessarily detectable.
+Use a dedicated metered interface where practicable.
+
+```sh
+# Example on a disposable bench; set a confirmed/conservative total from
+# the independent meter, not an arbitrary zero for a pre-used allowance.
+xiaomiauto-usb interface-meter --ledger BENCH/meter.sqlite --interface lo   --limit 104857600 --reconciled-used 0
+xiaomiauto-usb interface-meter --ledger BENCH/meter.sqlite --interface lo   --limit 104857600
+```
+
+Configure the optional daemon arguments `--meter-ledger`,
+`--meter-interface`, `--meter-limit` together; `--meter-guard` reserves
+4 MiB by default. The independent meter can only restrict the external quota
+signal and never turns a false/unknown quota into true. Existing application
+frame accounting remains independent. It cannot guarantee no carrier
+overshoot from concurrent outside traffic, in-flight frames or billing
+differences; those need physical calibration and a guard below the plan limit.
+Actual hosted Linux loopback counter assertions require exposed kernel sysfs;
+a development container that lacks sysfs explicitly skips only that test.
 
 ## Optional pipeline timing (disposable bench)
 
@@ -336,153 +355,28 @@ Use matched timed versus untimed synthetic runs to check diagnostic overhead.
 This instrumentation is not a physical latency pass, a guarantee of
 network duty or a reason to change a running baseline. Related #47/#53.
 
-### Opt-in continuous P1 scheduler
+## Matched performance experiments
 
-For disposable bench runs, append `--parallel` to the existing daemon command.
-The default remains the serial scheduler; remove the option and restart to
-revert. One scanner owns its own SQLite connection, pinned immutable view and
-cursor. One uploader owns the transport, interface meter and quota accounting.
-The scanner prepares a bounded result (256 entries / 16 MiB of manifest
-bytes) off the metadata lock, then gives stage publication priority over new
-network frames; an already-issued bounded request may finish. All durable
-copy/verification/fsync/rename/receipt operations retain the original locks.
-Signal loss, unavailable views and failed stage operations never acknowledge
-an unprocessed snapshot. A failed scanner stops the parallel daemon and leaves
-recovery to the next start. Do not run two daemon owners on one queue.
+Defaults are unchanged. Enable these flags only on a separate disposable configuration and use the same payload, scheduling, full SHA checks, quota, durability and receiver scope for a matched control. Revert by stopping and restarting with the original flags; do not alter a running baseline. In-flight bounded requests may complete.
 
-With `--timing-log`, JSONL rows contain a `role` of `scanner` or `uploader`;
-tick counters are independent per role, so sum phase durations separately
-and use wall timestamps for overlap. The normal serial format is unchanged.
-Finite `--iterations` limits ticks independently for each role and is for
-diagnostics, not an automatic backlog drain; inspect verified receipts and
-pending events separately. The option is not vehicle-qualified; verify actual
-recording, complete restored SHA inventories, queue latency, throughput and
-backlog in a disposable physical run (#47, #53) before enabling it by default.
+| Option | Boundary |
+|---|---|
+| `--parallel` | One scanner and one uploader with independent SQLite connections. Prepared result bounded to 256 entries / 16 MiB of manifests; stages preempt new frames, retaining all durable locks, verification and cursor rules. A failed scanner stops the daemon. |
+| `--parallel --priority-stage` | Prioritize unstaged candidates, but validate every inventory and hash on each distinct pinned view. A bounded positive duration/probe cache is reused only after matching full current file SHA and size with matching profile and executable identity; invalid mount clears it. Early publication still uses independent durable spool SHA and original commit/cursor semantics. |
+| `--large-chunks` | Sender and dedicated receiver opt-in; exact authenticated capability allows 1 MiB, otherwise 256 KiB. Serialized JSON frame ceiling 4 MiB vs 2.5 MiB legacy. 4 MiB tick cap and smaller policy limits unchanged; legacy standalone `--max-chunks N` still caps to N × 256 KiB/request count. |
+| `--binary-frames` | Explicit pinned SSH only, dedicated binary receiver; bounded versioned raw payload plus JSON metadata, exact precharge and no automatic fallback. |
+| `--binary-frames --large-chunks --wide-binary` | Dedicated receiver also explicitly enables wide binary; up to 4 MiB per frame, same 4 MiB tick cap, timeout and precharge/receipt semantics. Not a default. |
+| `--reuse-status` | Requires pinned SSH wide binary options; one-use in-memory offset checkpoint bound to same manifest, budget, session, quota period and exact receiver ACK. Invalid/missing reply, hold, scan, expiry, path/adapter change or new connection requires fresh STATUS. No stored offsets or weaker receiver fsync. |
 
-### Experimental priority staging
-
-Append `--priority-stage` together with `--parallel` for a separate matched
-benchmark. Candidate identities from the queue only determine scan order:
-unrecorded candidates first, already-staged/verified records later. Every
-candidate still undergoes complete inventory validation and content hashing in
-the same pinned immutable view. A scanner-local, bounded positive media-probe
-cache is used only for verified pinned views: a previous path and size merely
-select hash-first ordering, and a newly computed full SHA-256 and size must
-match before a successful duration result is reused. New/changed clips are
-probed normally. The exact profile, executable identity and current duration
-threshold remain part of the check. A failed mount identity check clears the cache. It is not persisted, is not an
-observation, and cannot advance a cursor, replace independent views or skip
-spool verification. Incomplete inventory still fails before hashes and
-unchanged media in a non-pinned fixture is never cached by the queue. Do not
-enable this mode for a running baseline.
-
-Each newly validated candidate is applied under the existing durability lock
-and any eligible pending spool is committed before scanning older candidates.
-The uploader may resume during subsequent validation. Failed/aborted views
-leave their cursor unchanged; an early durable stage remains recoverable
-and an identical snapshot ID cannot count as another independent observation.
-Missing/invalid observation cleanup is delayed until the complete view has
-been scanned. All candidate limits, stage verification, same-name conflict
-handling and receipt/accounting rules remain in force. The 256-entry inventory
-limit is checked before early staging; if the aggregate 16 MiB manifest
-limit is exceeded later, no cursor is acknowledged, even if valid early
-stages already committed. Restart without the option to revert to P1.
-
-Timing mode adds `first_stage_commit_*_ns` and retains
-`stage_commit_*_ns` as the last durable stage timestamp in a scan. They
-may precede late validation, even when a later error prevents cursor commit.
-Staged bytes count only committed payload. `media_probe_reused` counts positive
-results reused after full current hashing; `source_hash_bytes` still counts
-all hashed source bytes. Reproduce a matched synthetic diagnostic with
-`python3 -m bench.media_probe`. The hosted storage test also checks two
-actual read-only exFAT views and an independent archive restore. This optimization targets repeated probe overhead and
-queue latency, not reduced total content-read work. The actual CM4 recording/restore,
-queue latency, sustainable goodput and thermal gates remain open.
-
-Run a local matched diagnostic with
-`python3 -m bench.priority_stage --old-events 8 --repeats 3`.
-It creates private temporary synthetic MP4 views and cloned queue states,
-alternates scheduler order, verifies the staged manifest and checks that
-both schedulers probe/hash exactly the same source bytes and files.
-Compare the first durable stage time and full scan time separately.
-It does not exercise USB recording, remote upload or CM4 timing.
-
-### Binary framing control (measurement only)
-
-`python3 -m bench.binary_framing compare --size-mib 32 --repeats 3` compares
-the existing Base64 JSON transport against an explicit raw-binary request
-format with the same source, full hashes, durable receiver, chunk size,
-tick budget and quota overhead. Each trial restores and independently
-verifies the archive. The local command uses subprocess pipes, not SSH.
-The isolated OpenSSH CI harness repeats the comparison with the same
-pinned host/client keys and restricted forced command, binding only
-loopback. Application frame bytes are not network or carrier bytes.
-
-The experimental format has a fixed version marker and bounded network-byte-
-order header/payload lengths. Metadata remains JSON, payload is raw bytes;
-responses remain JSON with an explicit binary version field. Malformed,
-truncated or mismatched frames fail closed. The exact serialized frame and
-overhead are durably charged before send. No protocol autodetection,
-fallback, public listener, Tailscale login, or additional trust assumption
-is introduced. To run a separate concurrent recording diagnostic, explicitly
-append `--binary-frames` to a daemon command configured with pinned
-`--ssh` and a dedicated binary receiver entry. It works with the existing
-serial/parallel scheduler and optional priority staging, preserving the
-normal capture, quota, frame permission, timeout and receipt logic.
-A mismatched peer fails closed (no automatic protocol fallback); use only
-a dedicated experimental receiver, never a production service. The CLI
-rejects `--binary-frames` without SSH. The receiver entry remains a bench
-command and normal daemon and container defaults remain unchanged.
-This experiment does not qualify the eventual paired LAN/tailnet transport
-or vehicle performance.
-
-For a separate binary-only chunk coalescing experiment, run
-`python3 -m bench.binary_framing compare --wide --size-mib 32 --repeats 3`.
-It compares 1 MiB and 4 MiB maximum raw binary payloads with the same
-4 MiB transfer-tick budget, alternating isolated queues and destinations.
-An explicit sender and receiver opt-in (`--wide-binary` for the fixed
-benchmark receiver, plus `--large-chunks`) is required; the daemon enables
-it only with explicit `--binary-frames --large-chunks --wide-binary` and
-pinned SSH credentials. The legacy command does not support it. Malformed or unsupported advertisement
-never increases the legacy limit. Each frame is still precharged in
-a durable transaction before send, each part is synced before acknowledgement,
-and every tick reconciles STATUS. Policy remains checked before each frame;
-the experimental maximum in-flight PUT grows from 1 MiB to 4 MiB (bounded by
-the existing request timeout and tick budget), so this
-is not a production policy/thermal or vehicle qualification. Full SHA-256
-restore, interruption, quota and pinning tests remain required before any
-future default change.
-
-For native-language component profiling, see the [native file/frame benchmark](../bench/native_io/README.md).
-It excludes transport and durability operations; the results cannot qualify the native data plane or change the default sender.
-
-### Adjacent status reuse (explicit experiment)
-
-`--reuse-status` is an independent opt-in for the wide binary pinned SSH
-bench only (requires `--ssh --large-chunks --binary-frames --wide-binary`).
-Normally each bounded tick requests STATUS, which syncs every existing part
-and its directory tree. This experiment keeps one in-memory, one-use offset
-checkpoint after a healthy partial tick, using the last validated STATUS and
-only exact receiver acknowledgements for subsequent PUTs. It is bound to the
-same manifest, budget, frame mode, quota period and still-live borrowed SSH
-process. A missed/changed/invalid response, policy hold or capture priority,
-adapter failure, expiry, new session, or changed checkpoint key prevents
-reuse. Scanner interruptions invalidate the checkpoint without cancelling
-in-flight requests. No offsets are saved to disk or shared between sessions.
-
-Every transmitted PUT and COMMIT is still individually checked by policy,
-precharged durably before transmission, and processed by the unchanged
-receiver. The receiver validates the expected offset and syncs data before
-acknowledgement; an offset mismatch forces reconciliation. Independent full
-file SHA-256, receiver durability, receipt verification, and source retention
-remain mandatory. No new control message, expanded tick, or default change.
-The optional timing log counts `status_reused` and actual `request_status`;
-compare the same payload, receiver and mode against the default control.
-For an isolated matched file/subprocess comparison with independent restore:
+Use both endpoints for negotiation tests; the sender cannot change the remote command. Status fields, acknowledged offsets and frame bytes do not establish verified archive goodput. No larger-than-negotiated chunks, unbounded speculative work, or integrity shortcuts. The following runs are synthetic only; the relevant scripts create independent disposable test data and restores.
 
 ```sh
+python3 -m bench.transfer_scale
+python3 -m bench.media_probe
+python3 -m bench.priority_stage --old-events 8 --repeats 3
+python3 -m bench.binary_framing compare --size-mib 32 --repeats 3
+python3 -m bench.binary_framing compare --wide --size-mib 32 --repeats 3
 python3 -m bench.binary_framing compare --status-reuse --size-mib 128 --repeats 3
 ```
 
-Loopback results are a protocol comparison, not vehicle or concurrent
-archive goodput qualification.
+Repeat on actual physical DUT under matched [T02–T05](requirements.md#acceptance-procedures) capture/transfer load before claiming a performance gate. Compare independent restores, queue latency, recording throughput and flush tails, CPU/RSS, temperature and backlog. The [native file/frame benchmark](../bench/native_io/README.md) excludes transport and durability and cannot by itself justify native data-plane migration. See the [detailed prior experiment reference](https://github.com/lmxx1234567/xiaomiauto_usb/blob/9a769f7ff8243ef28800f593938782b3844e491e/docs/software.md) and the live owning issues (#47, #53, #73) for exact historical controls and measurements.

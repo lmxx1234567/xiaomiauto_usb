@@ -14,7 +14,7 @@ After one-time setup, an owner should be able to leave a compact SSD enclosure p
 
 ## When we can claim success
 
-For a documented vehicle, firmware, board and storage combination, demonstrate automatic USB capture, sustained recording during backup and recovery after outages. Complete the [release qualification](docs/acceptance.md) and restore the entire test cohort independently. Publish the measured operating envelope and instructions to return to the original drive.
+For a documented vehicle, firmware, board and storage combination, demonstrate automatic USB capture, sustained recording during backup and recovery after outages. Complete the [release qualification](docs/requirements.md#acceptance-procedures) and restore the entire test cohort independently. Publish the measured operating envelope and instructions to return to the original drive.
 
 A manual export path can support assisted backup. It cannot satisfy the unattended goal. A hotspot that shuts off when parked allows delayed delivery only if it comes back automatically and provides enough transfer time.
 

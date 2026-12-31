@@ -65,7 +65,7 @@ See the [live project board](https://github.com/users/lmxx1234567/projects/3/vie
 
 We welcome Xiaomi EV owners, embedded hardware engineers, storage and networking developers, and anyone interested in self-hosted systems.
 
-- **Vehicle owners:** help document original-drive recording layouts and power/hotspot behavior for specific vehicle and firmware combinations. Start with [capture #1](https://github.com/lmxx1234567/xiaomiauto_usb/issues/1), [connectivity #2](https://github.com/lmxx1234567/xiaomiauto_usb/issues/2), and the [Chinese field test guidance](docs/owner-test-zh.md).
+- **Vehicle owners:** help document original-drive recording layouts and power/hotspot behavior for specific vehicle and firmware combinations. Start with [capture #1](https://github.com/lmxx1234567/xiaomiauto_usb/issues/1), [connectivity #2](https://github.com/lmxx1234567/xiaomiauto_usb/issues/2), and the [Chinese field test guidance](docs/validation.md#owner-test-zh).
 - **Hardware engineers:** review the [custom carrier #26](https://github.com/lmxx1234567/xiaomiauto_usb/issues/26), source power budget, protection, thermal design, enclosure and component selection.
 - **Software engineers:** help improve [recording-safe event staging #53](https://github.com/lmxx1234567/xiaomiauto_usb/issues/53), [durable transfer #47](https://github.com/lmxx1234567/xiaomiauto_usb/issues/47), [SSD replacement #92](https://github.com/lmxx1234567/xiaomiauto_usb/issues/92), [Wi-Fi setup #46](https://github.com/lmxx1234567/xiaomiauto_usb/issues/46) and [private connectivity #60](https://github.com/lmxx1234567/xiaomiauto_usb/issues/60).
 - **QA and documentation contributors:** help reproduce failures, verify restoration, improve deployment instructions and document compatibility.
@@ -74,7 +74,7 @@ Pick an [open issue](https://github.com/lmxx1234567/xiaomiauto_usb/issues) and s
 
 ## Documentation
 
-[Vision](VISION.md) · [System design](docs/design.md) · [Requirements](docs/requirements.md) · [Acceptance criteria](docs/acceptance.md) · [Software development](docs/software.md) · [NAS deployment](server/README.md) · [Hardware development](docs/cm4-bench-bringup.md) · [Packages and releases](docs/release.md)
+[Vision](VISION.md) · [System design](docs/design.md) · [Requirements and acceptance](docs/requirements.md) · [Storage](docs/storage.md) · [Software development](docs/software.md) · [NAS deployment](server/README.md) · [Hardware development](docs/hardware.md) · [Deployment and releases](docs/deployment.md) · [Validation](docs/validation.md)
 
 ## License
 
