@@ -1,6 +1,8 @@
 # An unattended backup drive for Xiaomi EVs
 
-After one-time setup, an owner should be able to leave the device plugged in, use the car normally and recover a complete sentry event from a remote NAS without handling the drive. The device uses the car's own hotspot. A trip home should never be a prerequisite.
+Dashcams record continuously to finite storage. When the recording volume fills, the vehicle's retention cycle can overwrite older footage, including recordings an owner may later need. XiaomiAuto USB aims to preserve important events before that happens by pairing standard vehicle-facing USB storage with Xiaomi-specific event parsing and a durable, resumable backup path to an owner-controlled NAS.
+
+After one-time setup, an owner should be able to leave a compact SSD enclosure plugged in, use the car normally and recover a complete sentry event from a remote NAS without handling the drive. The device uses the car's own hotspot; a trip home should never be a prerequisite. A verified NAS archive can outlive the vehicle's recording cycle and be retained indefinitely under the owner's retention policy. This is a goal within a measured power, connectivity and storage envelope, not a guarantee that a powered-off device can capture overwritten footage.
 
 ## What the owner can count on
 
