@@ -13,7 +13,7 @@ List prerequisites and the fixture or stand-in that allows an independent start.
 
 ## Acceptance
 
-List applicable requirement IDs from docs/requirements.md and test IDs from docs/acceptance.md.
+List applicable requirement and test IDs from docs/requirements.md.
 
 - [ ] Expected behavior is reproducible.
 - [ ] Failure and recovery paths are covered.
